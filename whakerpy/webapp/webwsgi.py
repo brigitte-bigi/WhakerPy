@@ -275,12 +275,9 @@ class WSGIApplication(object):
         query = environ.get("QUERY_STRING", "")
         allowed, content, status, mime = self.__policy.check(requested_path, query, environ)
         if allowed is False:
-            headers = HTTPDHandlerUtils.build_default_headers(
-                filepath,
-                content,
-                browser_cache=False,
-                varnish=False
-            )
+            headers = list()
+            if mime is not None:
+                headers.append(('Content-Type', mime))
             start_response(repr(status), headers)
             return content
         return None

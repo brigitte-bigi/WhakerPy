@@ -264,6 +264,7 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
 
         # 2) Check policy compliance
         allowed = True
+        mime_type = "text/html"
         if hasattr(self.server, 'policy_check') is True:
             allowed, content, status, mime = self.server.policy_check(
                 self.path, query_string, self.headers)
@@ -272,8 +273,10 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
             # 3) Process POST body and build the dynamic page.
             events, accept = handler_utils.process_post(self.rfile)
             content, status = self._bakery(handler_utils, events, accept)
+        else:
+            mime_type = mime
 
-        self._response(content, status.code, "text/html")
+        self._response(content, status.code, mime_type)
 
     # -----------------------------------------------------------------------
 

@@ -188,8 +188,8 @@ class TestHTTPDHandler(unittest.TestCase):
 
     def test_blacklisted_page_answer(self):
         content, status = HTTPDHandlerUtils.blacklisted_page_answer()
-        self.assertEqual(status.code, 418)
-        self.assertIsInstance(content, bytes)
+        self.assertEqual(status.code, 403)
+        self.assertEqual(content, b"")
 
     # ---------------------------------------------------------------------------
 

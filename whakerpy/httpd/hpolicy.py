@@ -31,6 +31,7 @@
 """
 
 from __future__ import annotations
+import logging
 import re
 from urllib.parse import urlsplit
 from urllib.parse import urlunsplit
@@ -101,9 +102,9 @@ class HTTPDPolicy:
 
         Returned values are:
             - allowed: (bool) True if request is accepted
-            - content: (bytes|None) HTML bytes if rejected, otherwise None
+            - content: (bytes|None) Response body if rejected, otherwise None
             - status: (HTTPDStatus|None) Status if rejected, otherwise None
-            - mime_type: (str|None) Mime if rejected, otherwise None
+            - mime_type: (str|None) Mime of the body, None if the body is empty
 
         :param path: (str) Normalized URL path (without query).
         :param query_string: (str) Raw query string (without '?').
@@ -121,8 +122,10 @@ class HTTPDPolicy:
         # 1) Blacklist
         if self.__blacklist_enabled is True:
             if self.__blacklist.match(path) is True or self.__blacklist.match(user_agent) is True:
+                logging.warning("Blacklisted request rejected: path '{:s}', "
+                                "User-Agent '{:s}'".format(path, user_agent))
                 content, status = HTTPDHandlerUtils.blacklisted_page_answer()
-                return False, content, status, "text/html"
+                return False, content, status, None
 
         # 2) Signed URLs
         ttl_seconds = self.__signed_url_cfg.get("ttl", None)

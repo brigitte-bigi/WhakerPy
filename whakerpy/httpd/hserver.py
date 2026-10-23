@@ -98,9 +98,9 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
 
         Returned values are:
             - allowed: (bool) True if request is accepted
-            - content: (bytes|None) HTML bytes if rejected, otherwise None
+            - content: (bytes|None) Response body if rejected, otherwise None
             - status: (HTTPDStatus|None) Status if rejected, otherwise None
-            - mime_type: (str|None) Mime if rejected, otherwise None
+            - mime_type: (str|None) Mime of the body, None if the body is empty
 
         :param path: (str) Normalized URL path (without query).
         :param query_string: (str) Raw query string (without '?').

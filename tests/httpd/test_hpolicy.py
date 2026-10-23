@@ -74,9 +74,9 @@ class TestHTTPDPolicy(unittest.TestCase):
         self.policy.configure({"blacklist": ["/admin"]})
         allowed, content, status, mime_type = self.policy.check("/admin/panel", "", {})
         self.assertFalse(allowed)
-        self.assertEqual(status.code, 418)
-        self.assertEqual(mime_type, "text/html")
-        self.assertIsInstance(content, bytes)
+        self.assertEqual(status.code, 403)
+        self.assertIsNone(mime_type)
+        self.assertEqual(content, b"")
 
     # -----------------------------------------------------------------------
 
@@ -85,7 +85,7 @@ class TestHTTPDPolicy(unittest.TestCase):
         allowed, content, status, mime_type = self.policy.check(
             "/page.html", "", {"User-Agent": "Mozilla/5.0 EvilBot/1.0"})
         self.assertFalse(allowed)
-        self.assertEqual(status.code, 418)
+        self.assertEqual(status.code, 403)
 
     # -----------------------------------------------------------------------
 
