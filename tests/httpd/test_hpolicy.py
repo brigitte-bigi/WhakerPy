@@ -156,6 +156,36 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_check_logs_the_client_address(self):
+        self.policy.configure({"blacklist_path": ["/wp-login.php"]})
+        with self.assertLogs(level="WARNING") as captured:
+            self.policy.check("/wp-login.php", "", {}, "198.51.100.7")
+        self.assertIn("198.51.100.7", captured.output[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_check_logs_the_relayed_address(self):
+        self.policy.configure({"blacklist": ["EvilBot"]})
+        with self.assertLogs(level="WARNING") as captured:
+            self.policy.check("/index.html", "",
+                              {"User-Agent": "EvilBot", "X-Forwarded-For": "203.0.113.9"},
+                              "198.51.100.7")
+        self.assertIn("198.51.100.7", captured.output[0])
+        self.assertIn("203.0.113.9", captured.output[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_check_logs_the_relayed_address_of_an_environ(self):
+        self.policy.configure({"blacklist_path": ["/wp-login.php"]})
+        with self.assertLogs(level="WARNING") as captured:
+            self.policy.check("/wp-login.php", "",
+                              {"HTTP_X_FORWARDED_FOR": "203.0.113.9"},
+                              "198.51.100.7")
+        self.assertIn("198.51.100.7", captured.output[0])
+        self.assertIn("203.0.113.9", captured.output[0])
+
+    # -----------------------------------------------------------------------
+
     def test_check_client_address_not_a_string_raises(self):
         self.policy.configure({})
         with self.assertRaises(TypeError):

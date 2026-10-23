@@ -145,6 +145,7 @@ class HTTPDPolicy:
             raise TypeError("HTTPDPolicy.check: client_address must be a string.")
 
         user_agent = self._get_user_agent(headers)
+        client = self._get_client_address(headers, client_address)
 
         # 1) Temporary ban of a client address
         if self.__banlist_enabled is True:
@@ -158,7 +159,8 @@ class HTTPDPolicy:
         if self.__blacklist_agent_enabled is True:
             if self.__blacklist_agent.match(user_agent) is True:
                 logging.warning("Blacklisted user agent rejected: '{:s}' "
-                                "for path '{:s}'".format(user_agent, path))
+                                "for path '{:s}' from {:s}"
+                                "".format(user_agent, path, client))
                 content, status = HTTPDHandlerUtils.blacklisted_page_answer()
                 return False, content, status, None
 
@@ -166,7 +168,8 @@ class HTTPDPolicy:
         if self.__blacklist_path_enabled is True:
             if self.__blacklist_path.match(path) is True:
                 logging.warning("Blacklisted path rejected: '{:s}' "
-                                "for user agent '{:s}'".format(path, user_agent))
+                                "for user agent '{:s}' from {:s}"
+                                "".format(path, user_agent, client))
                 if self.__banlist_enabled is True:
                     self.__banlist.add(client_address)
                 content, status = HTTPDHandlerUtils.blacklisted_page_answer()
@@ -284,6 +287,50 @@ class HTTPDPolicy:
 
     # -----------------------------------------------------------------------
     # Private
+    # -----------------------------------------------------------------------
+
+    def _get_client_address(self, headers, client_address: str) -> str:
+        """Return the address of the client, and the relayed one if any.
+
+        A relay in front of the server announces the address of the visitor
+        in the "X-Forwarded-For" header. Both are returned, because only
+        the first one is the address the ban list records.
+
+        :param headers: (Any) Object or dict supporting get().
+        :param client_address: (str) The address the request came from.
+        :return: (str) The address, and the relayed one between parentheses.
+
+        """
+        forwarded = self._get_forwarded_for(headers)
+        if len(forwarded) == 0:
+            return client_address
+
+        return client_address + " (X-Forwarded-For: " + forwarded + ")"
+
+    # -----------------------------------------------------------------------
+
+    def _get_forwarded_for(self, headers) -> str:
+        """Extract X-Forwarded-For from headers/environ.
+
+        :param headers: (Any) Object or dict supporting get().
+        :return: (str) X-Forwarded-For or empty string.
+
+        """
+        if headers is None:
+            return ""
+
+        # http.server headers: "X-Forwarded-For"
+        # WSGI environ: "HTTP_X_FORWARDED_FOR"
+        for key in ("X-Forwarded-For", "HTTP_X_FORWARDED_FOR"):
+            try:
+                value = headers.get(key, "")
+            except Exception:
+                return ""
+            if type(value) is str and len(value) > 0:
+                return value
+
+        return ""
+
     # -----------------------------------------------------------------------
 
     def _get_user_agent(self, headers) -> str:
