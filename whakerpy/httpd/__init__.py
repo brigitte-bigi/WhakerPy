@@ -41,6 +41,8 @@ from .handler import HTTPDHandler
 from .hserver import BaseHTTPDServer
 from .hresponse import BaseResponseRecipe
 from .hblacklist import Blacklist
+from .hblacklist import BlackListAgent
+from .hblacklist import BlackListPath
 from .hsignedurl import SignedURL
 from .hpolicy import HTTPDPolicy
 
@@ -54,6 +56,8 @@ __all__ = (
     "HTTPDHandlerUtils",
     "BaseHTTPDServer",
     "Blacklist",
+    "BlackListAgent",
+    "BlackListPath",
     "SignedURL",
     "HTTPDPolicy"
 )

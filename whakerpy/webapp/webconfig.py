@@ -88,6 +88,7 @@ class WebSiteData:
         # Stored sections of the configuration -- if any
         self.signed_url = None
         self.blacklist = None
+        self.blacklist_path = None
 
         # Load configuration from a JSON file
         if json_filename is not None:
@@ -106,6 +107,8 @@ class WebSiteData:
 
             if "blacklist" in section:
                 self.blacklist = section["blacklist"]
+            if "blacklist_path" in section:
+                self.blacklist_path = section["blacklist_path"]
             if "signed_url" in section:
                 self.signed_url = section["signed_url"]
 

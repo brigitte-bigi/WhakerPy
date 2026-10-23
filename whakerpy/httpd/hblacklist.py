@@ -2,7 +2,7 @@
 :filename: whakerpy.httpd.hblacklist.py
 :author: Brigitte Bigi
 :contact: contact@sppas.org
-:summary: Manager of a list of websites to be blacklisted.
+:summary: Managers of the lists of user agents and URL paths to be rejected.
 
 ..
     -------------------------------------------------------------------------
@@ -38,29 +38,21 @@ import logging
 
 
 class Blacklist:
-    """Manager of a list of blacklisted websites.
+    """Manager of a list of entries to be rejected.
 
-    A blacklist is a set of URL paths that can be blacklisted by a website,
-    managed as a persistent set of URL paths to be rejected.
+    A blacklist is a set of entries, each one a plain string, configured
+    from a dictionary or loaded from a file. This class is the base of the
+    blacklists of the package: what an entry is tested against, and with
+    which rule, is the matter of each subclass.
 
-    The blacklist stores URL paths as strings, for example:
-        - /bot.html
-        - /admin/
-        - /foo/bar
-
-    A match can be:
-        - exact match
-        - parent-path match
-
-    Example:
-        If '/admin' is in the blacklist, then '/admin', '/admin/', and
-        '/admin/page.html' are considered blacklisted.
+    BlackListAgent tests an entry against a User-Agent header.
+    BlackListPath tests an entry against a URL path.
 
     """
 
     def __init__(self) -> None:
         """Create an empty blacklist."""
-        self.__blacklist = set()
+        self._blacklist = set()
 
     # -----------------------------------------------------------------------
 
@@ -82,7 +74,7 @@ class Blacklist:
                 out.add(it)
                 logging.info("Blacklisted entry '" + it + "'")
 
-        self.__blacklist = out
+        self._blacklist = out
         return len(out)
 
     # -----------------------------------------------------------------------
@@ -101,7 +93,7 @@ class Blacklist:
         if type(value) is not str:
             raise TypeError("Value must be a string.")
 
-        for entry in self.__blacklist:
+        for entry in self._blacklist:
             if entry in value:
                 return True
 
@@ -139,13 +131,13 @@ class Blacklist:
 
     def __contains__(self, item):
         """Return True if the given URL path exists in the blacklist."""
-        return item in self.__blacklist
+        return item in self._blacklist
 
     def __str__(self):
-        return str(self.__blacklist)
+        return str(self._blacklist)
 
     def __repr__(self):
-        return "Blacklist: " + str(self.__blacklist)
+        return self.__class__.__name__ + ": " + str(self._blacklist)
 
     # -----------------------------------------------------------------------
     # Private
@@ -159,7 +151,7 @@ class Blacklist:
                 if len(s) == 0 or s.startswith("#"):
                     continue
                 items.add(s)
-        self.__blacklist = items
+        self._blacklist = items
         return len(items)
 
     # -----------------------------------------------------------------------
@@ -182,3 +174,60 @@ class Blacklist:
             raise TypeError("JSON key 'WhakerPy' must be a dict.")
 
         return self.configure(_section)
+
+# ---------------------------------------------------------------------------
+
+
+class BlackListAgent(Blacklist):
+    """Manager of a list of user agents to be rejected.
+
+    An entry is a plain string token, for example 'SemrushBot'. The rule is
+    the one of the base class, a substring search, because the name of an
+    agent is written inside a longer header value.
+
+    """
+
+# ---------------------------------------------------------------------------
+
+
+class BlackListPath(Blacklist):
+    """Manager of a list of URL paths to be rejected.
+
+    An entry is a folder name, a file name or an extension, written the way
+    it appears in the path, for example:
+        - /wp-login.php
+        - /.git/
+        - .php
+
+    A match can be:
+        - exact match
+        - parent-path match
+        - extension match
+
+    Example:
+        If '/admin' is in the blacklist, then '/admin', '/admin/' and
+        '/admin/page.html' are considered blacklisted. If '.php' is in the
+        blacklist, then '/index.php' and '/wp/admin.php' are too.
+
+    """
+
+    def match(self, value: str) -> bool:
+        """Override. Return True if an entry starts or ends the given path.
+
+        The middle of a path is never tested: an entry rejects the path it
+        names, and nothing else.
+
+        :param value: (str) A URL path to test, without its query string.
+        :return: (bool) True if blacklisted, False otherwise.
+
+        """
+        if type(value) is not str:
+            raise TypeError("Value must be a string.")
+
+        for entry in self._blacklist:
+            if value.startswith(entry) is True:
+                return True
+            if value.endswith(entry) is True:
+                return True
+
+        return False

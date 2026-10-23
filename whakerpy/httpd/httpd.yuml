@@ -37,7 +37,9 @@
 
 // The security policy: blacklist and signed URL verification.
 [HTTPDPolicy|configure();check();finalize_html()]
-[Blacklist|-blacklist:set|configure();match();load()]
+[Blacklist|#blacklist:set|configure();match();load()]
+[BlackListAgent]
+[BlackListPath|match()]
 [SignedURL|-secret:bytes|configure();load();match_protect();sign();verify()]
 
 // Static file access control, on Unix filesystems.
@@ -64,7 +66,11 @@
 [HTTPDHandlerUtils]->[FileAccessChecker]
 [FileAccessChecker]-1>[UnixPermissions]
 
-[HTTPDPolicy]-1>[Blacklist]
+[Blacklist]^[BlackListAgent]
+[Blacklist]^[BlackListPath]
+
+[HTTPDPolicy]-1>[BlackListAgent]
+[HTTPDPolicy]-1>[BlackListPath]
 [HTTPDPolicy]-1>[SignedURL]
 
 [HTTPDStatus]->[HTTPDValueError]

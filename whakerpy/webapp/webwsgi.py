@@ -113,6 +113,7 @@ class WSGIApplication(object):
             self.__policy.configure(
                 {
                 "blacklist": self.__web_site_data.blacklist,
+                "blacklist_path": self.__web_site_data.blacklist_path,
                 "signed_url": self.__web_site_data.signed_url
                 })
 

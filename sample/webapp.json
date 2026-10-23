@@ -33,6 +33,7 @@
       "semrush.com/bot.html",
       "SemrushBot"
     ],
+    "blacklist_path": [],
     "signed_url": {
       "secret": "CHANGE_ME",
       "ttl": 120,

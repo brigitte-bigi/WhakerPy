@@ -71,7 +71,7 @@ class TestHTTPDPolicy(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_check_blacklisted_path(self):
-        self.policy.configure({"blacklist": ["/admin"]})
+        self.policy.configure({"blacklist_path": ["/admin"]})
         allowed, content, status, mime_type = self.policy.check("/admin/panel", "", {})
         self.assertFalse(allowed)
         self.assertEqual(status.code, 403)
@@ -90,8 +90,25 @@ class TestHTTPDPolicy(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_check_not_blacklisted(self):
-        self.policy.configure({"blacklist": ["/admin"]})
+        self.policy.configure({"blacklist_path": ["/admin"]})
         allowed, content, status, mime_type = self.policy.check("/index.html", "", {})
+        self.assertTrue(allowed)
+        self.assertIsNone(content)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_agent_key_does_not_reject_a_path(self):
+        self.policy.configure({"blacklist": ["/admin"]})
+        allowed, content, status, mime_type = self.policy.check("/admin/panel", "", {})
+        self.assertTrue(allowed)
+        self.assertIsNone(content)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_path_key_does_not_reject_an_agent(self):
+        self.policy.configure({"blacklist_path": ["EvilBot"]})
+        allowed, content, status, mime_type = self.policy.check(
+            "/page.html", "", {"User-Agent": "Mozilla/5.0 EvilBot/1.0"})
         self.assertTrue(allowed)
         self.assertIsNone(content)
 

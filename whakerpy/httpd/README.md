@@ -24,7 +24,7 @@ It implements **transport, routing, and security policies**.
 | HTTP protocol handling | `HTTPDHandler`, `BaseHTTPDServer` |
 | Web application data | `WebSiteData` (outside this package) |
 | HTML generation | `BaseResponseRecipe` (outside this package) |
-| Security / routing policies | `HTTPDPolicy`, `Blacklist`, `SignedURL` |
+| Security / routing policies | `HTTPDPolicy`, `BlackListAgent`, `BlackListPath`, `SignedURL` |
 | Static file access control | `FileAccessChecker`, `UnixPermissions` |
 | Utilities / helpers | `HTTPDHandlerUtils`, `HTTPDStatus` |
 
@@ -116,7 +116,8 @@ Role:
 
 Current policies implemented:
 
-- blacklist (User-Agent and/or path)
+- blacklist of user agents
+- blacklist of URL paths
 - signed URLs (time-limited access)
 
 Responsibilities:
@@ -132,11 +133,30 @@ This is the **only** place where:
 - HTML rewriting for signed URLs exists
 
 
-### Blacklist
+### Blacklist, BlackListAgent, BlackListPath
 
 Role:
 
-- store and match forbidden patterns
+- store and match forbidden entries
+
+`Blacklist` stores the entries and reads them from a dict or from a file.
+It is the base class of the two blacklists of the package. Each subclass
+tells what an entry is tested against, and with which rule:
+
+| Class | Tested against | Rule |
+|------|---------|------|
+| `BlackListAgent` | the `User-Agent` header | the entry is a substring of the header |
+| `BlackListPath` | the URL path | the path starts with the entry, or ends with it |
+
+The two lists are configured by two distinct keys of the `"WhakerPy"`
+section: `"blacklist"` holds the user agents, `"blacklist_path"` holds the
+URL paths. The `"blacklist"` key is tested against the `User-Agent` only:
+a path fragment written there has no effect any more, and has to be moved
+to `"blacklist_path"`.
+
+An entry of `"blacklist_path"` is written the way it appears in the path:
+`/wp-login.php`, `/.git/`, `.php`. The middle of a path is never tested, so
+an entry rejects what it names and nothing else.
 
 Characteristics:
 

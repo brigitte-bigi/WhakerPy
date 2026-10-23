@@ -63,6 +63,7 @@ if __name__ == "__main__":
         app="Sample",
         website_data=web_site_data,
         blacklist=web_site_data.blacklist,
+        blacklist_path=web_site_data.blacklist_path,
         signed_url=web_site_data.signed_url
     )
     url = app.client_url()

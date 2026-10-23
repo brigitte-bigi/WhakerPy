@@ -38,7 +38,8 @@ from urllib.parse import urlunsplit
 from urllib.parse import parse_qsl
 from urllib.parse import urlencode
 
-from .hblacklist import Blacklist
+from .hblacklist import BlackListAgent
+from .hblacklist import BlackListPath
 from .hsignedurl import SignedURL
 from .hutils import HTTPDHandlerUtils
 
@@ -50,7 +51,8 @@ class HTTPDPolicy:
 
     This class centralizes the decision to accept or reject a request,
     based on:
-    - blacklist (User-Agent and/or path)
+    - blacklist of user agents
+    - blacklist of URL paths
     - signed URL verification (missing/invalid/expired)
     
     It must be instantiated once and configured once.
@@ -61,12 +63,15 @@ class HTTPDPolicy:
         """Create the policy with default (disabled) configuration.
         
         """
+        # Persistent set of user agents to reject early in the handler.
+        self.__blacklist_agent = BlackListAgent()
         # Persistent set of URL paths to reject early in the handler.
-        self.__blacklist = Blacklist()
+        self.__blacklist_path = BlackListPath()
         # Signed URLs
         self.__signed_url = SignedURL()
 
-        self.__blacklist_enabled = False
+        self.__blacklist_agent_enabled = False
+        self.__blacklist_path_enabled = False
         self.__signed_url_cfg = {"ttl": None, "protect": []}
 
     # -----------------------------------------------------------------------
@@ -75,7 +80,8 @@ class HTTPDPolicy:
         """Configure the policy from a configuration dict.
 
         Expected keys:
-        - "blacklist": optional (filepath or json dict, depending on Blacklist.load)
+        - "blacklist": optional, the user agents to reject
+        - "blacklist_path": optional, the URL paths to reject
         - "signed_url": optional (filepath or json dict, depending on SignedURL.load)
         
         If a key is missing, the corresponding policy is disabled.
@@ -86,10 +92,15 @@ class HTTPDPolicy:
         if type(config) is not dict:
             raise TypeError("HTTPDPolicy.configure: config must be a dict.")
 
-        self.__blacklist_enabled = False
+        self.__blacklist_agent_enabled = False
         if "blacklist" in config and config["blacklist"] is not None:
-            self.__blacklist.configure(config, "blacklist")
-            self.__blacklist_enabled = True
+            self.__blacklist_agent.configure(config, "blacklist")
+            self.__blacklist_agent_enabled = True
+
+        self.__blacklist_path_enabled = False
+        if "blacklist_path" in config and config["blacklist_path"] is not None:
+            self.__blacklist_path.configure(config, "blacklist_path")
+            self.__blacklist_path_enabled = True
 
         self.__signed_url_cfg = {"ttl": None, "protect": []}
         if "signed_url" in config and config["signed_url"] is not None:
@@ -119,15 +130,23 @@ class HTTPDPolicy:
 
         user_agent = self._get_user_agent(headers)
 
-        # 1) Blacklist
-        if self.__blacklist_enabled is True:
-            if self.__blacklist.match(path) is True or self.__blacklist.match(user_agent) is True:
-                logging.warning("Blacklisted request rejected: path '{:s}', "
-                                "User-Agent '{:s}'".format(path, user_agent))
+        # 1) Blacklist of user agents
+        if self.__blacklist_agent_enabled is True:
+            if self.__blacklist_agent.match(user_agent) is True:
+                logging.warning("Blacklisted user agent rejected: '{:s}' "
+                                "for path '{:s}'".format(user_agent, path))
                 content, status = HTTPDHandlerUtils.blacklisted_page_answer()
                 return False, content, status, None
 
-        # 2) Signed URLs
+        # 2) Blacklist of URL paths
+        if self.__blacklist_path_enabled is True:
+            if self.__blacklist_path.match(path) is True:
+                logging.warning("Blacklisted path rejected: '{:s}' "
+                                "for user agent '{:s}'".format(path, user_agent))
+                content, status = HTTPDHandlerUtils.blacklisted_page_answer()
+                return False, content, status, None
+
+        # 3) Signed URLs
         ttl_seconds = self.__signed_url_cfg.get("ttl", None)
         if ttl_seconds is not None:
             protect = self.__signed_url_cfg.get("protect", [])

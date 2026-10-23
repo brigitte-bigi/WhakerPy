@@ -36,6 +36,8 @@ import tempfile
 import unittest
 
 from whakerpy.httpd.hblacklist import Blacklist
+from whakerpy.httpd.hblacklist import BlackListAgent
+from whakerpy.httpd.hblacklist import BlackListPath
 
 # ---------------------------------------------------------------------------
 
@@ -204,6 +206,65 @@ class TestBlacklist(unittest.TestCase):
                 b.load(path)
         finally:
             os.remove(path)
+
+    # -----------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+
+
+class TestBlackListAgent(unittest.TestCase):
+
+    def test_match_is_a_substring_search(self):
+        b = BlackListAgent()
+        b.configure({"blacklist": ["EvilBot"]})
+        self.assertTrue(b.match("Mozilla/5.0 EvilBot/1.0"))
+        self.assertFalse(b.match("Mozilla/5.0"))
+
+    # -----------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+
+
+class TestBlackListPath(unittest.TestCase):
+
+    def test_match_start_of_path(self):
+        b = BlackListPath()
+        b.configure({"blacklist_path": ["/wp-admin"]}, "blacklist_path")
+        self.assertTrue(b.match("/wp-admin"))
+        self.assertTrue(b.match("/wp-admin/"))
+        self.assertTrue(b.match("/wp-admin/setup.html"))
+        self.assertFalse(b.match("/index.html"))
+
+    # -----------------------------------------------------------------------
+
+    def test_match_end_of_path(self):
+        b = BlackListPath()
+        b.configure({"blacklist_path": [".php"]}, "blacklist_path")
+        self.assertTrue(b.match("/index.php"))
+        self.assertTrue(b.match("/wp/admin.php"))
+        self.assertFalse(b.match("/index.html"))
+
+    # -----------------------------------------------------------------------
+
+    def test_no_match_inside_a_path(self):
+        b = BlackListPath()
+        b.configure({"blacklist_path": [".env"]}, "blacklist_path")
+        self.assertTrue(b.match("/.env"))
+        self.assertTrue(b.match("/backend/.env"))
+        self.assertFalse(b.match("/dev.environment.html"))
+
+    # -----------------------------------------------------------------------
+
+    def test_match_empty_blacklist(self):
+        b = BlackListPath()
+        self.assertFalse(b.match("/index.php"))
+
+    # -----------------------------------------------------------------------
+
+    def test_match_not_a_string_raises(self):
+        b = BlackListPath()
+        with self.assertRaises(TypeError):
+            b.match(123)
 
     # -----------------------------------------------------------------------
 

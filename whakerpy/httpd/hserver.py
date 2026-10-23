@@ -53,8 +53,9 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
     - dynamic pages ("_pages") used by the bakery system,
     - the default page name ("_default"),
     - an optional HTTP policy with:
-        1. a persistent blacklist of URL paths used by HTTPDHandler
-          to reject abusive requests as early as possible.
+        1. a persistent blacklist of user agents and a persistent blacklist
+          of URL paths, used by HTTPDHandler to reject abusive requests as
+          early as possible.
         2. a set of signed URLs
 
     """
@@ -79,7 +80,8 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
 
         Optional keys in config dict:
             - "app": application name
-            - "blacklist": list of blacklisted URL paths
+            - "blacklist": list of blacklisted user agents
+            - "blacklist_path": list of blacklisted URL paths
             - "signed_url": signed URL path
 
         :param kwargs: (dict) Configuration dictionary.
@@ -87,6 +89,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
         """
         self._policy.configure({
                 "blacklist": kwargs.get("blacklist", None),
+                "blacklist_path": kwargs.get("blacklist_path", None),
                 "signed_url": kwargs.get("signed_url", None)
                 })
         self._create_pages(**kwargs)
