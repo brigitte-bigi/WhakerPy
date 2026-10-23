@@ -206,7 +206,7 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
         allowed = True
         if hasattr(self.server, 'policy_check') is True:
             allowed, content, status, mime = self.server.policy_check(
-                self.path, query_string, self.headers)
+                self.path, query_string, self.headers, self.client_address[0])
 
         if allowed is True:
             # 3) Serve content
@@ -267,7 +267,7 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
         mime_type = "text/html"
         if hasattr(self.server, 'policy_check') is True:
             allowed, content, status, mime = self.server.policy_check(
-                self.path, query_string, self.headers)
+                self.path, query_string, self.headers, self.client_address[0])
 
         if allowed is True:
             # 3) Process POST body and build the dynamic page.

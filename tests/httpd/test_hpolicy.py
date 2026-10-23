@@ -30,6 +30,8 @@
 
 """
 
+import os
+import tempfile
 import unittest
 
 from whakerpy.httpd.hpolicy import HTTPDPolicy
@@ -53,7 +55,7 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_configure_empty_disables_all(self):
         self.policy.configure({})
-        allowed, content, status, mime_type = self.policy.check("/anything", "", {})
+        allowed, content, status, mime_type = self.policy.check("/anything", "", {}, "")
         self.assertTrue(allowed)
         self.assertIsNone(content)
         self.assertIsNone(status)
@@ -64,15 +66,15 @@ class TestHTTPDPolicy(unittest.TestCase):
     def test_check_wrong_types_raise(self):
         self.policy.configure({})
         with self.assertRaises(TypeError):
-            self.policy.check(123, "", {})
+            self.policy.check(123, "", {}, "")
         with self.assertRaises(TypeError):
-            self.policy.check("/page.html", 123, {})
+            self.policy.check("/page.html", 123, {}, "")
 
     # -----------------------------------------------------------------------
 
     def test_check_blacklisted_path(self):
         self.policy.configure({"blacklist_path": ["/admin"]})
-        allowed, content, status, mime_type = self.policy.check("/admin/panel", "", {})
+        allowed, content, status, mime_type = self.policy.check("/admin/panel", "", {}, "")
         self.assertFalse(allowed)
         self.assertEqual(status.code, 403)
         self.assertIsNone(mime_type)
@@ -83,7 +85,7 @@ class TestHTTPDPolicy(unittest.TestCase):
     def test_check_blacklisted_user_agent(self):
         self.policy.configure({"blacklist": ["EvilBot"]})
         allowed, content, status, mime_type = self.policy.check(
-            "/page.html", "", {"User-Agent": "Mozilla/5.0 EvilBot/1.0"})
+            "/page.html", "", {"User-Agent": "Mozilla/5.0 EvilBot/1.0"}, "")
         self.assertFalse(allowed)
         self.assertEqual(status.code, 403)
 
@@ -91,7 +93,7 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_check_not_blacklisted(self):
         self.policy.configure({"blacklist_path": ["/admin"]})
-        allowed, content, status, mime_type = self.policy.check("/index.html", "", {})
+        allowed, content, status, mime_type = self.policy.check("/index.html", "", {}, "")
         self.assertTrue(allowed)
         self.assertIsNone(content)
 
@@ -99,7 +101,7 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_check_agent_key_does_not_reject_a_path(self):
         self.policy.configure({"blacklist": ["/admin"]})
-        allowed, content, status, mime_type = self.policy.check("/admin/panel", "", {})
+        allowed, content, status, mime_type = self.policy.check("/admin/panel", "", {}, "")
         self.assertTrue(allowed)
         self.assertIsNone(content)
 
@@ -108,9 +110,56 @@ class TestHTTPDPolicy(unittest.TestCase):
     def test_check_path_key_does_not_reject_an_agent(self):
         self.policy.configure({"blacklist_path": ["EvilBot"]})
         allowed, content, status, mime_type = self.policy.check(
-            "/page.html", "", {"User-Agent": "Mozilla/5.0 EvilBot/1.0"})
+            "/page.html", "", {"User-Agent": "Mozilla/5.0 EvilBot/1.0"}, "")
         self.assertTrue(allowed)
         self.assertIsNone(content)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_bans_the_address_of_a_forbidden_path(self):
+        fd, filename = tempfile.mkstemp(suffix=".txt")
+        os.close(fd)
+        try:
+            self.policy.configure({
+                "blacklist_path": ["/wp-login.php"],
+                "banlist": {"file": filename, "duration": 60}})
+
+            # A forbidden path records the address of its client.
+            allowed, content, status, mime_type = self.policy.check(
+                "/wp-login.php", "", {}, "192.0.2.4")
+            self.assertFalse(allowed)
+
+            # Any other request of that address is rejected too.
+            allowed, content, status, mime_type = self.policy.check(
+                "/index.html", "", {}, "192.0.2.4")
+            self.assertFalse(allowed)
+            self.assertEqual(status.code, 403)
+
+            # The request of another client is not.
+            allowed, content, status, mime_type = self.policy.check(
+                "/index.html", "", {}, "192.0.2.5")
+            self.assertTrue(allowed)
+        finally:
+            os.remove(filename)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_does_not_ban_without_the_banlist_key(self):
+        self.policy.configure({"blacklist_path": ["/wp-login.php"]})
+        allowed, content, status, mime_type = self.policy.check(
+            "/wp-login.php", "", {}, "192.0.2.4")
+        self.assertFalse(allowed)
+
+        allowed, content, status, mime_type = self.policy.check(
+            "/index.html", "", {}, "192.0.2.4")
+        self.assertTrue(allowed)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_client_address_not_a_string_raises(self):
+        self.policy.configure({})
+        with self.assertRaises(TypeError):
+            self.policy.check("/page.html", "", {}, 123)
 
     # -----------------------------------------------------------------------
 
@@ -123,7 +172,7 @@ class TestHTTPDPolicy(unittest.TestCase):
                 "query_keys": {"ts": "ts", "sig": "sig"}
             }
         })
-        allowed, content, status, mime_type = self.policy.check("/private/doc.html", "", {})
+        allowed, content, status, mime_type = self.policy.check("/private/doc.html", "", {}, "")
         self.assertFalse(allowed)
         self.assertEqual(status.code, 404)
         self.assertEqual(mime_type, "text/html")
@@ -144,7 +193,7 @@ class TestHTTPDPolicy(unittest.TestCase):
         signer.configure(cfg)
         signed = signer.sign("/private/doc.html", 60)
         path, query = signed.split("?", 1)
-        allowed, content, status, mime_type = self.policy.check(path, query, {})
+        allowed, content, status, mime_type = self.policy.check(path, query, {}, "")
         self.assertTrue(allowed)
         self.assertIsNone(content)
 
@@ -159,7 +208,7 @@ class TestHTTPDPolicy(unittest.TestCase):
                 "query_keys": {"ts": "ts", "sig": "sig"}
             }
         })
-        allowed, content, status, mime_type = self.policy.check("/public/doc.html", "", {})
+        allowed, content, status, mime_type = self.policy.check("/public/doc.html", "", {}, "")
         self.assertTrue(allowed)
 
     # -----------------------------------------------------------------------

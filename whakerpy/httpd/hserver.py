@@ -57,6 +57,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
           of URL paths, used by HTTPDHandler to reject abusive requests as
           early as possible.
         2. a set of signed URLs
+        3. a temporary list of banned client addresses
 
     """
 
@@ -82,6 +83,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
             - "app": application name
             - "blacklist": list of blacklisted user agents
             - "blacklist_path": list of blacklisted URL paths
+            - "banlist": file and duration of the temporary ban of addresses
             - "signed_url": signed URL path
 
         :param kwargs: (dict) Configuration dictionary.
@@ -90,13 +92,14 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
         self._policy.configure({
                 "blacklist": kwargs.get("blacklist", None),
                 "blacklist_path": kwargs.get("blacklist_path", None),
+                "banlist": kwargs.get("banlist", None),
                 "signed_url": kwargs.get("signed_url", None)
                 })
         self._create_pages(**kwargs)
 
     # -----------------------------------------------------------------------
 
-    def policy_check(self, path: str, query_string: str, headers) -> tuple:
+    def policy_check(self, path: str, query_string: str, headers, client_address: str) -> tuple:
         """Check the request against policies and return decision and response.
 
         Returned values are:
@@ -108,10 +111,11 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
         :param path: (str) Normalized URL path (without query).
         :param query_string: (str) Raw query string (without '?').
         :param headers: (Any) Request headers or environ. Must support ".get(...)".
+        :param client_address: (str) The address of the client of the request.
         :return: (tuple) (allowed, content, status, mime_type)
 
         """
-        return self._policy.check(path, query_string, headers)
+        return self._policy.check(path, query_string, headers, client_address)
 
     # -----------------------------------------------------------------------
     # The pages this server is serving

@@ -114,6 +114,7 @@ class WSGIApplication(object):
                 {
                 "blacklist": self.__web_site_data.blacklist,
                 "blacklist_path": self.__web_site_data.blacklist_path,
+                "banlist": self.__web_site_data.banlist,
                 "signed_url": self.__web_site_data.signed_url
                 })
 
@@ -274,7 +275,8 @@ class WSGIApplication(object):
 
     def __check_policy_compliance(self, requested_path: str, filepath: str, environ: dict, start_response):
         query = environ.get("QUERY_STRING", "")
-        allowed, content, status, mime = self.__policy.check(requested_path, query, environ)
+        address = environ.get("REMOTE_ADDR", "")
+        allowed, content, status, mime = self.__policy.check(requested_path, query, environ, address)
         if allowed is False:
             headers = list()
             if mime is not None:

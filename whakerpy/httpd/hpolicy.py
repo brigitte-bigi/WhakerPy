@@ -38,6 +38,7 @@ from urllib.parse import urlunsplit
 from urllib.parse import parse_qsl
 from urllib.parse import urlencode
 
+from .hbanlist import BanList
 from .hblacklist import BlackListAgent
 from .hblacklist import BlackListPath
 from .hsignedurl import SignedURL
@@ -51,11 +52,14 @@ class HTTPDPolicy:
 
     This class centralizes the decision to accept or reject a request,
     based on:
+    - temporary ban of the addresses that met a forbidden URL path
     - blacklist of user agents
     - blacklist of URL paths
     - signed URL verification (missing/invalid/expired)
     
-    It must be instantiated once and configured once.
+    It must be instantiated once and configured once. The temporary list of
+    banned addresses is the only state: it is written in a file while the
+    server runs, not in this instance.
 
     """
 
@@ -67,11 +71,14 @@ class HTTPDPolicy:
         self.__blacklist_agent = BlackListAgent()
         # Persistent set of URL paths to reject early in the handler.
         self.__blacklist_path = BlackListPath()
+        # Temporary list of client addresses to reject early in the handler.
+        self.__banlist = BanList()
         # Signed URLs
         self.__signed_url = SignedURL()
 
         self.__blacklist_agent_enabled = False
         self.__blacklist_path_enabled = False
+        self.__banlist_enabled = False
         self.__signed_url_cfg = {"ttl": None, "protect": []}
 
     # -----------------------------------------------------------------------
@@ -82,6 +89,7 @@ class HTTPDPolicy:
         Expected keys:
         - "blacklist": optional, the user agents to reject
         - "blacklist_path": optional, the URL paths to reject
+        - "banlist": optional, the file and the duration of the temporary ban
         - "signed_url": optional (filepath or json dict, depending on SignedURL.load)
         
         If a key is missing, the corresponding policy is disabled.
@@ -102,13 +110,18 @@ class HTTPDPolicy:
             self.__blacklist_path.configure(config, "blacklist_path")
             self.__blacklist_path_enabled = True
 
+        self.__banlist_enabled = False
+        if "banlist" in config and config["banlist"] is not None:
+            self.__banlist.configure(config, "banlist")
+            self.__banlist_enabled = True
+
         self.__signed_url_cfg = {"ttl": None, "protect": []}
         if "signed_url" in config and config["signed_url"] is not None:
             self.__signed_url_cfg = self.__signed_url.configure(config, "signed_url")
 
     # -----------------------------------------------------------------------
 
-    def check(self, path: str, query_string: str, headers) -> tuple:
+    def check(self, path: str, query_string: str, headers, client_address: str) -> tuple:
         """Check the request against policies and return decision and response.
 
         Returned values are:
@@ -120,6 +133,7 @@ class HTTPDPolicy:
         :param path: (str) Normalized URL path (without query).
         :param query_string: (str) Raw query string (without '?').
         :param headers: (Any) Request headers or environ. Must support ".get(...)".
+        :param client_address: (str) The address of the client of the request.
         :return: (tuple) (allowed, content, status, mime_type)
 
         """
@@ -127,10 +141,20 @@ class HTTPDPolicy:
             raise TypeError("HTTPDPolicy.check: path must be a string.")
         if type(query_string) is not str:
             raise TypeError("HTTPDPolicy.check: query_string must be a string.")
+        if type(client_address) is not str:
+            raise TypeError("HTTPDPolicy.check: client_address must be a string.")
 
         user_agent = self._get_user_agent(headers)
 
-        # 1) Blacklist of user agents
+        # 1) Temporary ban of a client address
+        if self.__banlist_enabled is True:
+            if self.__banlist.match(client_address) is True:
+                logging.warning("Banned address rejected: '{:s}' "
+                                "for path '{:s}'".format(client_address, path))
+                content, status = HTTPDHandlerUtils.blacklisted_page_answer()
+                return False, content, status, None
+
+        # 2) Blacklist of user agents
         if self.__blacklist_agent_enabled is True:
             if self.__blacklist_agent.match(user_agent) is True:
                 logging.warning("Blacklisted user agent rejected: '{:s}' "
@@ -138,15 +162,17 @@ class HTTPDPolicy:
                 content, status = HTTPDHandlerUtils.blacklisted_page_answer()
                 return False, content, status, None
 
-        # 2) Blacklist of URL paths
+        # 3) Blacklist of URL paths
         if self.__blacklist_path_enabled is True:
             if self.__blacklist_path.match(path) is True:
                 logging.warning("Blacklisted path rejected: '{:s}' "
                                 "for user agent '{:s}'".format(path, user_agent))
+                if self.__banlist_enabled is True:
+                    self.__banlist.add(client_address)
                 content, status = HTTPDHandlerUtils.blacklisted_page_answer()
                 return False, content, status, None
 
-        # 3) Signed URLs
+        # 4) Signed URLs
         ttl_seconds = self.__signed_url_cfg.get("ttl", None)
         if ttl_seconds is not None:
             protect = self.__signed_url_cfg.get("protect", [])

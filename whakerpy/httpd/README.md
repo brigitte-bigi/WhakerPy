@@ -24,7 +24,7 @@ It implements **transport, routing, and security policies**.
 | HTTP protocol handling | `HTTPDHandler`, `BaseHTTPDServer` |
 | Web application data | `WebSiteData` (outside this package) |
 | HTML generation | `BaseResponseRecipe` (outside this package) |
-| Security / routing policies | `HTTPDPolicy`, `BlackListAgent`, `BlackListPath`, `SignedURL` |
+| Security / routing policies | `HTTPDPolicy`, `BlackListAgent`, `BlackListPath`, `BanList`, `SignedURL` |
 | Static file access control | `FileAccessChecker`, `UnixPermissions` |
 | Utilities / helpers | `HTTPDHandlerUtils`, `HTTPDStatus` |
 
@@ -116,6 +116,7 @@ Role:
 
 Current policies implemented:
 
+- temporary ban of the client addresses that met a forbidden URL path
 - blacklist of user agents
 - blacklist of URL paths
 - signed URLs (time-limited access)
@@ -163,6 +164,43 @@ Characteristics:
 - configuration-based
 - supports file-based or dict-based configuration
 - pure matching logic
+
+It does **not**:
+
+- decide responses
+- know HTTP semantics
+
+
+### BanList
+
+Role:
+
+- reject, during a short duration, the addresses that met a forbidden path
+
+Characteristics:
+
+- an address is recorded by `HTTPDPolicy` when `BlackListPath` matched
+- the comparison is exact: an address is never a part of another one
+- the entries are stored in a file, shared by the processes of a server
+- an entry older than the duration is ignored, and dropped when the file is
+  written
+
+The `"banlist"` key of the `"WhakerPy"` section holds the path of that file
+and the duration in seconds:
+
+```json
+"banlist": {"file": "banned.txt", "duration": 7200}
+```
+
+The path is used as it is written, so a relative one depends on the working
+directory of the server. This list is the only state the package keeps
+while a server runs, and a site has two conditions to check before it
+enables the key:
+
+- `REMOTE_ADDR` must carry the address of the visitor and not the one of a
+  relay of the hosting, otherwise a single ban reaches every reader
+- the duration stays short, because a campus or a mobile operator shares
+  one address between many readers
 
 It does **not**:
 
@@ -293,6 +331,7 @@ Without modifying:
 - no hidden coupling between UI and security
 - same behavior in local and production environments
 - no cookies, no sessions, no external dependencies
+- one state only, on disk: the temporary list of banned addresses
 
 This package is the **boundary** between applications and the web.
 

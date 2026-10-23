@@ -148,7 +148,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
     def test_do_get_rejected_by_policy(self):
         class PolicyServer:
-            def policy_check(self, path, query_string, headers):
+            def policy_check(self, path, query_string, headers, client_address):
                 return False, b"blocked", HTTPDStatus(418), "text/html"
 
         handler = make_handler(PolicyServer(), "GET", "/admin.html")
@@ -161,7 +161,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
     def test_do_get_allowed_by_policy(self):
         class PolicyServer(FakeBakeryServer):
-            def policy_check(self, path, query_string, headers):
+            def policy_check(self, path, query_string, headers, client_address):
                 return True, None, None, None
 
         server = PolicyServer()
@@ -206,7 +206,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
     def test_do_post_rejected_by_policy(self):
         class PolicyServer:
-            def policy_check(self, path, query_string, headers):
+            def policy_check(self, path, query_string, headers, client_address):
                 return False, b"blocked", HTTPDStatus(418), "text/html"
 
         handler = make_handler(PolicyServer(), "POST", "/admin.html")

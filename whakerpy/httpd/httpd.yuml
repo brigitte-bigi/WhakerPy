@@ -35,11 +35,12 @@
 // Stateless helpers shared by the handler and the WSGI application.
 [HTTPDHandlerUtils|get_path();get_page_name();static_content();process_post();parse_query_string();bakery();has_to_return_data();build_default_headers()]
 
-// The security policy: blacklist and signed URL verification.
+// The security policy: blacklists, temporary ban and signed URL verification.
 [HTTPDPolicy|configure();check();finalize_html()]
 [Blacklist|#blacklist:set|configure();match();load()]
 [BlackListAgent]
 [BlackListPath|match()]
+[BanList|-filename:str;-duration:int|configure();match();add()]
 [SignedURL|-secret:bytes|configure();load();match_protect();sign();verify()]
 
 // Static file access control, on Unix filesystems.
@@ -71,6 +72,7 @@
 
 [HTTPDPolicy]-1>[BlackListAgent]
 [HTTPDPolicy]-1>[BlackListPath]
+[HTTPDPolicy]-1>[BanList]
 [HTTPDPolicy]-1>[SignedURL]
 
 [HTTPDStatus]->[HTTPDValueError]
