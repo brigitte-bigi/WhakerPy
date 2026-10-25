@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="">
 
         <head>
             
@@ -10,82 +10,49 @@
             <meta name="description" content="Python Class Documentation of FileAccessChecker. Specialized class for checking file permissions on a specified file." />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/wexa.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/book.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
-
-            <!-- Whakerexa JS loader: ES6 modules on http(s), bundle on file:// -->
-            <script>
-            (function () {
-              const usingFile = (window.location.protocol === 'file:');
-              const s = document.createElement('script');
-            
-              if (usingFile) {
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.bundle.js';
-              } else {
-                s.type = 'module';
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.js';
-              }
-            
-              s.onload = function () {
-                window.Wexa.onload.addLoadFunction(function () {
-                  const book = new window.Wexa.Book("main-content");
-                  book.fill_table(false);
-                });
-              };
-            
-              document.head.appendChild(s);
-            })();
-            </script>
 
        </head>
        
-       <body class="light">
+       <body>
         <header>
 
             <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
                 Go to main content
             </a>
-            <nav>
-                <ul>
-                    <li>
-                        <button id="btn-contrast" role="menuitem" class="print-off" onclick="window.Wexa.accessibility.switch_contrast_scheme()" aria-label="Contrast">
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/contrast_switcher.jpg" alt="Contrast" id="img-contrast"/>
-                        </button>
-                    </li>
-                    <li>
-                        <button id="btn-theme" class="print-off" role="menuitem" onclick="window.Wexa.accessibility.switch_color_scheme()" aria-label="Theme" >
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/theme_switcher.png" alt="Theme" id="img-theme"/>
-                        </button>
-                    </li>
-                </ul>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.3</h1>
+    <h1>WhakerPy 2.4</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
-    <nav id="nav-book" class="side-nav">
-    <h1>WhakerPy 2.3</h1>
+    <nav id="nav-book" class="book-toc" aria-label="Table of contents">
+    <h1>WhakerPy 2.4</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
-<li><a role="button" tabindex="0" href="whakerpy.htmlmaker.html"> &crarr; Prev. Module</a></li>
-<li><a role="button" tabindex="0" href="UnixPermissions.html"> &uarr; Prev. Class</a></li>
-<li><a role="button" tabindex="0" href="index.html"> &#8962; Index</a></li>
-<li><a role="button" tabindex="0" href="BaseResponseRecipe.html"> &darr; Next Class</a></li>
-<li><a role="button" tabindex="0" href="whakerpy.webapp.html"> &rdsh; Next Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="whakerpy.htmlmaker.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="UnixPermissions.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" href="BaseResponseRecipe.html" class="wexa-link" data-target="_self"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="whakerpy.webapp.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
     </ul>
     <h2>Table of Contents</h2>
     <ul id="toc"></ul>
     <hr>
-    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://clamming.sf.net">ClammingPy</a></small></p>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
 </nav>
     <main id="main-content">
-    <section id="#whakerpy.httpd">    <h1>Module whakerpy.httpd</h1>
+    <section id="#whakerpy.httpd" class="chapter nonumber">    <h1>Module whakerpy.httpd</h1>
 <section id="#FileAccessChecker">
 <h2>Class FileAccessChecker</h2>
 
@@ -102,10 +69,10 @@ platform raises an EnvironmentError.</p>
 
 <h5>Example</h5>
 
-<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">checker</span> <span class="o">=</span> <span class="n">FileAccessChecker</span><span class="p">(</span><span class="s1">&#39;/path/to/file&#39;</span><span class="p">)</span>
- <span class="o">&gt;&gt;&gt;</span> <span class="n">checker</span><span class="o">.</span><span class="n">read_allowed</span><span class="p">(</span><span class="n">who</span><span class="o">=</span><span class="s1">&#39;owner&#39;</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">checker</span> <span class="o">=</span> <span class="n">FileAccessChecker</span><span class="p">(</span><span class="s1">'/path/to/file'</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">checker</span><span class="o">.</span><span class="n">read_allowed</span><span class="p">(</span><span class="n">who</span><span class="o">=</span><span class="s1">'owner'</span><span class="p">)</span>
  <span class="o">&gt;</span> <span class="kc">True</span>
- <span class="o">&gt;&gt;&gt;</span> <span class="n">checker</span><span class="o">.</span><span class="n">read_allowed</span><span class="p">(</span><span class="n">who</span><span class="o">=</span><span class="s1">&#39;group&#39;</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">checker</span><span class="o">.</span><span class="n">read_allowed</span><span class="p">(</span><span class="n">who</span><span class="o">=</span><span class="s1">'group'</span><span class="p">)</span>
  <span class="o">&gt;</span> <span class="kc">False</span>
 </code></pre></div>
 
@@ -113,6 +80,8 @@ platform raises an EnvironmentError.</p>
 </section>
 <section>
 <h3 id="#constructor_FileAccessChecker">Constructor</h3>
+<h4>__init__</h4>
+
     <article class="docstring">
 <p><em>Initialize the FileAccessChecker with a specific file.</em></p>
 
@@ -140,21 +109,21 @@ functionalities by checking for the availability of the 'grp' module.</p>
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Initialize the FileAccessChecker with a specific file.</span>
+<span class="w">    </span><span class="sd">"""Initialize the FileAccessChecker with a specific file.</span>
 
 <span class="sd">    The initialization ensures that the system supports group-related</span>
-<span class="sd">    functionalities by checking for the availability of the &#39;grp&#39; module.</span>
+<span class="sd">    functionalities by checking for the availability of the 'grp' module.</span>
 
 <span class="sd">    :param filename: (str) Path to the file to check.</span>
-<span class="sd">    :raises: EnvironmentError: If &#39;grp&#39; module is not available (invalid platform)</span>
+<span class="sd">    :raises: EnvironmentError: If 'grp' module is not available (invalid platform)</span>
 <span class="sd">    :raises: FileNotFoundError: If the file does not exist.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="k">if</span> <span class="n">grp</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">EnvironmentError</span><span class="p">(</span><span class="s2">&quot;The &#39;grp&#39; module is not available on this platform.&quot;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">EnvironmentError</span><span class="p">(</span><span class="s2">"The 'grp' module is not available on this platform."</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__filename</span> <span class="o">=</span> <span class="n">filename</span>
     <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__filename</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;File not found: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">__filename</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'File not found: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">__filename</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__file_stat</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">stat</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__filename</span><span class="p">)</span>
 </code></pre></div>
 
@@ -177,7 +146,7 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_filename</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the examined filename.&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""Return the examined filename."""</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__filename</span>
 </code></pre></div>
 
@@ -221,32 +190,32 @@ read access. Forbidden combination is for example:
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_allowed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">who</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">&#39;others&#39;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Check if the given persons have read permission on the file.</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read_allowed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">who</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">'others'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check if the given persons have read permission on the file.</span>
 
-<span class="sd">        &quot;who&quot; is one of the UnixPermission() or a comibation with &#39;&amp;&#39; or &#39;|&#39;</span>
-<span class="sd">        (but not both). For example &#39;group&amp;others&#39; checks if both group</span>
-<span class="sd">        and others have read access; &#39;owner|group&#39; checks if either owner</span>
-<span class="sd">        or group has read access; &#39;owner&amp;group&amp;others&#39; checks if all have</span>
+<span class="sd">        "who" is one of the UnixPermission() or a comibation with '&amp;' or '|'</span>
+<span class="sd">        (but not both). For example 'group&amp;others' checks if both group</span>
+<span class="sd">        and others have read access; 'owner|group' checks if either owner</span>
+<span class="sd">        or group has read access; 'owner&amp;group&amp;others' checks if all have</span>
 <span class="sd">        read access. Forbidden combination is for example:</span>
-<span class="sd">        &#39;owner&amp;group|others&#39;</span>
+<span class="sd">        'owner&amp;group|others'</span>
 
-<span class="sd">        :param who: (str) Can be &#39;others&#39;, &#39;group&#39;, or &#39;owner&#39;, or a combination.</span>
+<span class="sd">        :param who: (str) Can be 'others', 'group', or 'owner', or a combination.</span>
 <span class="sd">        :return: (bool) True if read permission is granted, False otherwise.</span>
-<span class="sd">        :raises: ValueError: If &#39;who&#39; contains invalid roles or syntax.</span>
+<span class="sd">        :raises: ValueError: If 'who' contains invalid roles or syntax.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">with</span> <span class="n">UnixPermissions</span><span class="p">()</span> <span class="k">as</span> <span class="n">permissions</span><span class="p">:</span>
         <span class="n">valid_roles</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">permissions</span><span class="p">)</span>
-        <span class="n">role_pattern</span> <span class="o">=</span> <span class="s1">&#39;|&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">((</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">role</span><span class="p">)</span> <span class="k">for</span> <span class="n">role</span> <span class="ow">in</span> <span class="n">valid_roles</span><span class="p">))</span>
-        <span class="n">expression_pattern</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;^</span><span class="se">\\</span><span class="s1">s*(</span><span class="si">{</span><span class="n">role_pattern</span><span class="si">}</span><span class="s1">)(</span><span class="se">\\</span><span class="s1">s*[</span><span class="se">\\</span><span class="s1">&amp;</span><span class="se">\\</span><span class="s1">|]</span><span class="se">\\</span><span class="s1">s*(</span><span class="si">{</span><span class="n">role_pattern</span><span class="si">}</span><span class="s1">))*</span><span class="se">\\</span><span class="s1">s*$&#39;</span>
+        <span class="n">role_pattern</span> <span class="o">=</span> <span class="s1">'|'</span><span class="o">.</span><span class="n">join</span><span class="p">((</span><span class="n">re</span><span class="o">.</span><span class="n">escape</span><span class="p">(</span><span class="n">role</span><span class="p">)</span> <span class="k">for</span> <span class="n">role</span> <span class="ow">in</span> <span class="n">valid_roles</span><span class="p">))</span>
+        <span class="n">expression_pattern</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'^</span><span class="se">\\</span><span class="s1">s*(</span><span class="si">{</span><span class="n">role_pattern</span><span class="si">}</span><span class="s1">)(</span><span class="se">\\</span><span class="s1">s*[</span><span class="se">\\</span><span class="s1">&amp;</span><span class="se">\\</span><span class="s1">|]</span><span class="se">\\</span><span class="s1">s*(</span><span class="si">{</span><span class="n">role_pattern</span><span class="si">}</span><span class="s1">))*</span><span class="se">\\</span><span class="s1">s*$'</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">expression_pattern</span><span class="p">,</span> <span class="n">who</span><span class="p">):</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Invalid &#39;who&#39; value or syntax: </span><span class="si">{</span><span class="n">who</span><span class="si">}</span><span class="s2">. Must contain only </span><span class="si">{</span><span class="n">valid_roles</span><span class="si">}</span><span class="s2"> with &#39;&amp;&#39; or &#39;|&#39;.&quot;</span><span class="p">)</span>
-    <span class="k">if</span> <span class="s1">&#39;&amp;&#39;</span> <span class="ow">in</span> <span class="n">who</span> <span class="ow">and</span> <span class="s1">&#39;|&#39;</span> <span class="ow">in</span> <span class="n">who</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;Combination of &#39;&amp;&#39; and &#39;|&#39; is forbidden in the &#39;who&#39; parameter.&quot;</span><span class="p">)</span>
-    <span class="n">or_conditions</span> <span class="o">=</span> <span class="n">who</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;|&#39;</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Invalid 'who' value or syntax: </span><span class="si">{</span><span class="n">who</span><span class="si">}</span><span class="s2">. Must contain only </span><span class="si">{</span><span class="n">valid_roles</span><span class="si">}</span><span class="s2"> with '&amp;' or '|'."</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s1">'&amp;'</span> <span class="ow">in</span> <span class="n">who</span> <span class="ow">and</span> <span class="s1">'|'</span> <span class="ow">in</span> <span class="n">who</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Combination of '&amp;' and '|' is forbidden in the 'who' parameter."</span><span class="p">)</span>
+    <span class="n">or_conditions</span> <span class="o">=</span> <span class="n">who</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'|'</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">or_condition</span> <span class="ow">in</span> <span class="n">or_conditions</span><span class="p">:</span>
-        <span class="n">and_roles</span> <span class="o">=</span> <span class="n">or_condition</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;&amp;&#39;</span><span class="p">)</span>
+        <span class="n">and_roles</span> <span class="o">=</span> <span class="n">or_condition</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'&amp;'</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">all</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">__check_permission_for_role</span><span class="p">(</span><span class="n">role</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span> <span class="k">for</span> <span class="n">role</span> <span class="ow">in</span> <span class="n">and_roles</span><span class="p">)):</span>
             <span class="k">return</span> <span class="kc">True</span>
     <span class="k">return</span> <span class="kc">False</span>
@@ -284,24 +253,24 @@ to a foreign user, like a FUSE/NTFS partition.</p>
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__check_permission_for_role</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">role</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Helper function to check permissions for a single role.</span>
+<span class="w">    </span><span class="sd">"""Helper function to check permissions for a single role.</span>
 
 <span class="sd">        The permission of a role is given by the mode bits of the file</span>
 <span class="sd">        only: the role does not have to match the effective uid/gid of</span>
-<span class="sd">        the current process. It answers &quot;is the file readable by this</span>
-<span class="sd">        role&quot;, not &quot;can the current process read it as this role&quot; --</span>
+<span class="sd">        the current process. It answers "is the file readable by this</span>
+<span class="sd">        role", not "can the current process read it as this role" --</span>
 <span class="sd">        otherwise no file can be served from a mount owning the files</span>
 <span class="sd">        to a foreign user, like a FUSE/NTFS partition.</span>
 
-<span class="sd">        :param role: (str) Who to check permissions for: &#39;others&#39;, &#39;group&#39;, or &#39;owner&#39;.</span>
+<span class="sd">        :param role: (str) Who to check permissions for: 'others', 'group', or 'owner'.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">mode</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__file_stat</span><span class="o">.</span><span class="n">st_mode</span>
-    <span class="k">if</span> <span class="n">role</span> <span class="o">==</span> <span class="s1">&#39;owner&#39;</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">role</span> <span class="o">==</span> <span class="s1">'owner'</span><span class="p">:</span>
         <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">mode</span> <span class="o">&amp;</span> <span class="n">stat</span><span class="o">.</span><span class="n">S_IRUSR</span><span class="p">)</span>
-    <span class="k">elif</span> <span class="n">role</span> <span class="o">==</span> <span class="s1">&#39;group&#39;</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="n">role</span> <span class="o">==</span> <span class="s1">'group'</span><span class="p">:</span>
         <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">mode</span> <span class="o">&amp;</span> <span class="n">stat</span><span class="o">.</span><span class="n">S_IRGRP</span><span class="p">)</span>
-    <span class="k">elif</span> <span class="n">role</span> <span class="o">==</span> <span class="s1">&#39;others&#39;</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="n">role</span> <span class="o">==</span> <span class="s1">'others'</span><span class="p">:</span>
         <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">mode</span> <span class="o">&amp;</span> <span class="n">stat</span><span class="o">.</span><span class="n">S_IROTH</span><span class="p">)</span>
     <span class="k">return</span> <span class="kc">False</span>
 </code></pre></div>
@@ -314,7 +283,32 @@ View Source
     
             <footer>
                 <p class="copyright">Copyright (C) 2023-2026 Brigitte Bigi, CNRS, Laboratoire Parole et Langage, Aix-en-Provence, France</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
             </footer>
         
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
+            data-base="./Whakerexa-2.1/wexa_statics/"
+            data-extras="js/extras/book.js"></script>
+
 </body>
 </html>

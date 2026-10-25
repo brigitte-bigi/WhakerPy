@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="">
 
         <head>
             
@@ -10,82 +10,49 @@
             <meta name="description" content="Python class documentation" />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/wexa.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/book.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
-
-            <!-- Whakerexa JS loader: ES6 modules on http(s), bundle on file:// -->
-            <script>
-            (function () {
-              const usingFile = (window.location.protocol === 'file:');
-              const s = document.createElement('script');
-            
-              if (usingFile) {
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.bundle.js';
-              } else {
-                s.type = 'module';
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.js';
-              }
-            
-              s.onload = function () {
-                window.Wexa.onload.addLoadFunction(function () {
-                  const book = new window.Wexa.Book("main-content");
-                  book.fill_table(false);
-                });
-              };
-            
-              document.head.appendChild(s);
-            })();
-            </script>
 
        </head>
        
-       <body class="light">
+       <body>
         <header>
 
             <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
                 Go to main content
             </a>
-            <nav>
-                <ul>
-                    <li>
-                        <button id="btn-contrast" role="menuitem" class="print-off" onclick="window.Wexa.accessibility.switch_contrast_scheme()" aria-label="Contrast">
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/contrast_switcher.jpg" alt="Contrast" id="img-contrast"/>
-                        </button>
-                    </li>
-                    <li>
-                        <button id="btn-theme" class="print-off" role="menuitem" onclick="window.Wexa.accessibility.switch_color_scheme()" aria-label="Theme" >
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/theme_switcher.png" alt="Theme" id="img-theme"/>
-                        </button>
-                    </li>
-                </ul>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.3</h1>
+    <h1>WhakerPy 2.4</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
-    <nav id="nav-book" class="side-nav">
-    <h1>WhakerPy 2.3</h1>
+    <nav id="nav-book" class="book-toc" aria-label="Table of contents">
+    <h1>WhakerPy 2.4</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
-<li><a role="button" tabindex="0" aria-disabled="true"> &crarr; Prev. Module</a></li>
-<li><a role="button" tabindex="0" aria-disabled="true"> &uarr; Prev. Class</a></li>
-<li><a role="button" tabindex="0" href="index.html"> &#8962; Index</a></li>
-<li><a role="button" tabindex="0" aria-disabled="true"> &darr; Next Class</a></li>
-<li><a role="button" tabindex="0" href="whakerpy.httpd.html"> &rdsh; Next Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-module" aria-disabled="true"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" aria-disabled="true"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" aria-disabled="true"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="whakerpy.httpd.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
     </ul>
     <h2>Table of Contents</h2>
     <ul id="toc"></ul>
     <hr>
-    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://clamming.sf.net">ClammingPy</a></small></p>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
 </nav>
     <main id="main-content">
-    <section id="#whakerpy.htmlmaker">
+    <section id="#whakerpy.htmlmaker" class="chapter nonumber">
     <h1>whakerpy.htmlmaker module</h1>
     <section id="readme">
 
@@ -184,16 +151,16 @@ BaseNode
 <div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="c1"># Create a tree. By default, it contains a head node and a body.</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="c1"># The body is made of several children:</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="c1">#   body_header, body_nav, body_main, body_footer, body_script</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">tree</span> <span class="o">=</span> <span class="n">HTMLTree</span><span class="p">(</span><span class="s2">&quot;Home Page&quot;</span><span class="p">)</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="c1"># Add a title node to the main of the body with the generic method &#39;element&#39;</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">tree</span><span class="o">.</span><span class="n">element</span><span class="p">(</span><span class="s2">&quot;h1&quot;</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">tree</span> <span class="o">=</span> <span class="n">HTMLTree</span><span class="p">(</span><span class="s2">"Home Page"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="c1"># Add a title node to the main of the body with the generic method 'element'</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">tree</span><span class="o">.</span><span class="n">element</span><span class="p">(</span><span class="s2">"h1"</span><span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="c1"># Add a paragraph node to the main of the body. The generic method</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="c1"># &#39;element&#39; creates the node and appends it as a child in a single call.</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">p_node</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">body_main</span><span class="o">.</span><span class="n">element</span><span class="p">(</span><span class="s2">&quot;p&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">&quot;This is a paragraph.&quot;</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="c1"># 'element' creates the node and appends it as a child in a single call.</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">p_node</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">body_main</span><span class="o">.</span><span class="n">element</span><span class="p">(</span><span class="s2">"p"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"This is a paragraph."</span><span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="c1"># Serialize the HTML tree into a string</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">html_content</span> <span class="o">=</span> <span class="n">tree</span><span class="o">.</span><span class="n">serialize</span><span class="p">()</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="c1"># Serialize the HTML tree into a file</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">tree</span><span class="o">.</span><span class="n">serialize_to_file</span><span class="p">(</span><span class="s2">&quot;/path/to/my/file.html&quot;</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">tree</span><span class="o">.</span><span class="n">serialize_to_file</span><span class="p">(</span><span class="s2">"/path/to/my/file.html"</span><span class="p">)</span>
 </code></pre></div>
 
 
@@ -204,263 +171,288 @@ BaseNode
 
         <section class="cards-panel">
         <article class="card">
-            <header><span>1</span></header>
-            <main>
+            <div class="card-header"><span>1</span></div>
+            <div class="card-body">
                 <h3>NodeTypeError</h3>
-            </main>
-            <footer>
-                <a role="button" href="NodeTypeError.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-NodeTypeError" class="wexa-link" data-target="_self" href="NodeTypeError.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>2</span></header>
-            <main>
+            <div class="card-header"><span>2</span></div>
+            <div class="card-body">
                 <h3>NodeTagError</h3>
-            </main>
-            <footer>
-                <a role="button" href="NodeTagError.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-NodeTagError" class="wexa-link" data-target="_self" href="NodeTagError.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>3</span></header>
-            <main>
+            <div class="card-header"><span>3</span></div>
+            <div class="card-body">
                 <h3>NodeKeyError</h3>
-            </main>
-            <footer>
-                <a role="button" href="NodeKeyError.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-NodeKeyError" class="wexa-link" data-target="_self" href="NodeKeyError.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>4</span></header>
-            <main>
+            <div class="card-header"><span>4</span></div>
+            <div class="card-body">
                 <h3>NodeAttributeError</h3>
-            </main>
-            <footer>
-                <a role="button" href="NodeAttributeError.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-NodeAttributeError" class="wexa-link" data-target="_self" href="NodeAttributeError.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>5</span></header>
-            <main>
+            <div class="card-header"><span>5</span></div>
+            <div class="card-body">
                 <h3>NodeChildTagError</h3>
-            </main>
-            <footer>
-                <a role="button" href="NodeChildTagError.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-NodeChildTagError" class="wexa-link" data-target="_self" href="NodeChildTagError.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>6</span></header>
-            <main>
+            <div class="card-header"><span>6</span></div>
+            <div class="card-body">
                 <h3>NodeInvalidIdentifierError</h3>
-            </main>
-            <footer>
-                <a role="button" href="NodeInvalidIdentifierError.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-NodeInvalidIdentifierError" class="wexa-link" data-target="_self" href="NodeInvalidIdentifierError.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>7</span></header>
-            <main>
+            <div class="card-header"><span>7</span></div>
+            <div class="card-body">
                 <h3>NodeIdentifierError</h3>
-            </main>
-            <footer>
-                <a role="button" href="NodeIdentifierError.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-NodeIdentifierError" class="wexa-link" data-target="_self" href="NodeIdentifierError.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>8</span></header>
-            <main>
+            <div class="card-header"><span>8</span></div>
+            <div class="card-body">
                 <h3>NodeParentIdentifierError</h3>
-            </main>
-            <footer>
-                <a role="button" href="NodeParentIdentifierError.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-NodeParentIdentifierError" class="wexa-link" data-target="_self" href="NodeParentIdentifierError.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>9</span></header>
-            <main>
+            <div class="card-header"><span>9</span></div>
+            <div class="card-body">
                 <h3>Doctype</h3>
-            </main>
-            <footer>
-                <a role="button" href="Doctype.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-Doctype" class="wexa-link" data-target="_self" href="Doctype.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>10</span></header>
-            <main>
+            <div class="card-header"><span>10</span></div>
+            <div class="card-body">
                 <h3>HTMLComment</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLComment.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLComment" class="wexa-link" data-target="_self" href="HTMLComment.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>11</span></header>
-            <main>
+            <div class="card-header"><span>11</span></div>
+            <div class="card-body">
                 <h3>HTMLImage</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLImage.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLImage" class="wexa-link" data-target="_self" href="HTMLImage.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>12</span></header>
-            <main>
+            <div class="card-header"><span>12</span></div>
+            <div class="card-body">
                 <h3>HTMLHr</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLHr.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLHr" class="wexa-link" data-target="_self" href="HTMLHr.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>13</span></header>
-            <main>
+            <div class="card-header"><span>13</span></div>
+            <div class="card-body">
                 <h3>HTMLBr</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLBr.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLBr" class="wexa-link" data-target="_self" href="HTMLBr.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>14</span></header>
-            <main>
+            <div class="card-header"><span>14</span></div>
+            <div class="card-body">
                 <h3>HTMLInputText</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLInputText.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLInputText" class="wexa-link" data-target="_self" href="HTMLInputText.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>15</span></header>
-            <main>
+            <div class="card-header"><span>15</span></div>
+            <div class="card-body">
                 <h3>HTMLRadioBox</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLRadioBox.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLRadioBox" class="wexa-link" data-target="_self" href="HTMLRadioBox.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>16</span></header>
-            <main>
+            <div class="card-header"><span>16</span></div>
+            <div class="card-body">
                 <h3>HTMLButtonNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLButtonNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLButtonNode" class="wexa-link" data-target="_self" href="HTMLButtonNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>17</span></header>
-            <main>
+            <div class="card-header"><span>17</span></div>
+            <div class="card-body">
                 <h3>BaseNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="BaseNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-BaseNode" class="wexa-link" data-target="_self" href="BaseNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>18</span></header>
-            <main>
+            <div class="card-header"><span>18</span></div>
+            <div class="card-body">
                 <h3>BaseTagNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="BaseTagNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-BaseTagNode" class="wexa-link" data-target="_self" href="BaseTagNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>19</span></header>
-            <main>
+            <div class="card-header"><span>19</span></div>
+            <div class="card-body">
                 <h3>EmptyNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="EmptyNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-EmptyNode" class="wexa-link" data-target="_self" href="EmptyNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>20</span></header>
-            <main>
+            <div class="card-header"><span>20</span></div>
+            <div class="card-body">
                 <h3>HTMLNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLNode" class="wexa-link" data-target="_self" href="HTMLNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>21</span></header>
-            <main>
+            <div class="card-header"><span>21</span></div>
+            <div class="card-body">
                 <h3>HTMLHeadNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLHeadNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLHeadNode" class="wexa-link" data-target="_self" href="HTMLHeadNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>22</span></header>
-            <main>
+            <div class="card-header"><span>22</span></div>
+            <div class="card-body">
                 <h3>HTMLHeaderNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLHeaderNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLHeaderNode" class="wexa-link" data-target="_self" href="HTMLHeaderNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>23</span></header>
-            <main>
+            <div class="card-header"><span>23</span></div>
+            <div class="card-body">
                 <h3>HTMLNavNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLNavNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLNavNode" class="wexa-link" data-target="_self" href="HTMLNavNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>24</span></header>
-            <main>
+            <div class="card-header"><span>24</span></div>
+            <div class="card-body">
                 <h3>HTMLMainNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLMainNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLMainNode" class="wexa-link" data-target="_self" href="HTMLMainNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>25</span></header>
-            <main>
+            <div class="card-header"><span>25</span></div>
+            <div class="card-body">
                 <h3>HTMLFooterNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLFooterNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLFooterNode" class="wexa-link" data-target="_self" href="HTMLFooterNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>26</span></header>
-            <main>
+            <div class="card-header"><span>26</span></div>
+            <div class="card-body">
                 <h3>HTMLScriptNode</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLScriptNode.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLScriptNode" class="wexa-link" data-target="_self" href="HTMLScriptNode.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>27</span></header>
-            <main>
+            <div class="card-header"><span>27</span></div>
+            <div class="card-body">
                 <h3>HTMLTree</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLTree.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLTree" class="wexa-link" data-target="_self" href="HTMLTree.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>28</span></header>
-            <main>
+            <div class="card-header"><span>28</span></div>
+            <div class="card-body">
                 <h3>HTMLTreeError</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTMLTreeError.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTMLTreeError" class="wexa-link" data-target="_self" href="HTMLTreeError.html">Read me →</a>
+            </div>
         </article>
         </section>
     </section>    </main>
     
             <footer>
                 <p class="copyright">Copyright (C) 2023-2026 Brigitte Bigi, CNRS, Laboratoire Parole et Langage, Aix-en-Provence, France</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
             </footer>
         
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
+            data-base="./Whakerexa-2.1/wexa_statics/"
+            data-extras="js/extras/book.js"></script>
+
 </body>
 </html>

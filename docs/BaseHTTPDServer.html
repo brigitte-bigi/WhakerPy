@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="">
 
         <head>
             
@@ -10,82 +10,49 @@
             <meta name="description" content="Python Class Documentation of BaseHTTPDServer. A base class for any custom HTTPD server." />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/wexa.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/book.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
-
-            <!-- Whakerexa JS loader: ES6 modules on http(s), bundle on file:// -->
-            <script>
-            (function () {
-              const usingFile = (window.location.protocol === 'file:');
-              const s = document.createElement('script');
-            
-              if (usingFile) {
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.bundle.js';
-              } else {
-                s.type = 'module';
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.js';
-              }
-            
-              s.onload = function () {
-                window.Wexa.onload.addLoadFunction(function () {
-                  const book = new window.Wexa.Book("main-content");
-                  book.fill_table(false);
-                });
-              };
-            
-              document.head.appendChild(s);
-            })();
-            </script>
 
        </head>
        
-       <body class="light">
+       <body>
         <header>
 
             <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
                 Go to main content
             </a>
-            <nav>
-                <ul>
-                    <li>
-                        <button id="btn-contrast" role="menuitem" class="print-off" onclick="window.Wexa.accessibility.switch_contrast_scheme()" aria-label="Contrast">
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/contrast_switcher.jpg" alt="Contrast" id="img-contrast"/>
-                        </button>
-                    </li>
-                    <li>
-                        <button id="btn-theme" class="print-off" role="menuitem" onclick="window.Wexa.accessibility.switch_color_scheme()" aria-label="Theme" >
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/theme_switcher.png" alt="Theme" id="img-theme"/>
-                        </button>
-                    </li>
-                </ul>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.3</h1>
+    <h1>WhakerPy 2.4</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
-    <nav id="nav-book" class="side-nav">
-    <h1>WhakerPy 2.3</h1>
+    <nav id="nav-book" class="book-toc" aria-label="Table of contents">
+    <h1>WhakerPy 2.4</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
-<li><a role="button" tabindex="0" href="whakerpy.htmlmaker.html"> &crarr; Prev. Module</a></li>
-<li><a role="button" tabindex="0" href="HTTPDHandlerUtils.html"> &uarr; Prev. Class</a></li>
-<li><a role="button" tabindex="0" href="index.html"> &#8962; Index</a></li>
-<li><a role="button" tabindex="0" href="Blacklist.html"> &darr; Next Class</a></li>
-<li><a role="button" tabindex="0" href="whakerpy.webapp.html"> &rdsh; Next Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="whakerpy.htmlmaker.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="HTTPDHandlerUtils.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" href="Blacklist.html" class="wexa-link" data-target="_self"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="whakerpy.webapp.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
     </ul>
     <h2>Table of Contents</h2>
     <ul id="toc"></ul>
     <hr>
-    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://clamming.sf.net">ClammingPy</a></small></p>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
 </nav>
     <main id="main-content">
-    <section id="#whakerpy.httpd">    <h1>Module whakerpy.httpd</h1>
+    <section id="#whakerpy.httpd" class="chapter nonumber">    <h1>Module whakerpy.httpd</h1>
 <section id="#BaseHTTPDServer">
 <h2>Class BaseHTTPDServer</h2>
 
@@ -100,21 +67,25 @@ and the name of the default page.</p>
 <h5>Example</h5>
 
 <div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">s</span> <span class="o">=</span> <span class="n">BaseHTTPDServer</span><span class="p">(</span><span class="n">server_address</span><span class="p">,</span> <span class="n">app_handler</span><span class="p">)</span>
- <span class="o">&gt;&gt;&gt;</span> <span class="n">s</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">app</span><span class="o">=</span><span class="s2">&quot;AppName&quot;</span><span class="p">,</span> <span class="n">blacklist</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;SomeBot&quot;</span><span class="p">])</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">s</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">app</span><span class="o">=</span><span class="s2">"AppName"</span><span class="p">,</span> <span class="n">blacklist</span><span class="o">=</span><span class="p">[</span><span class="s2">"SomeBot"</span><span class="p">])</span>
 </code></pre></div>
 
 <p>This server stores:
 - dynamic pages ("_pages") used by the bakery system,
 - the default page name ("_default"),
 - an optional HTTP policy with:
-1. a persistent blacklist of URL paths used by HTTPDHandler
-to reject abusive requests as early as possible.
-2. a set of signed URLs</p>
+1. a persistent blacklist of user agents and a persistent blacklist
+of URL paths, used by HTTPDHandler to reject abusive requests as
+early as possible.
+2. a set of signed URLs
+3. a temporary list of banned client addresses</p>
 
     </article>
 </section>
 <section>
 <h3 id="#constructor_BaseHTTPDServer">Constructor</h3>
+<h4>__init__</h4>
+
     <article class="docstring">
 <p><em>Create the server instance and add custom members.</em></p>
 
@@ -126,12 +97,12 @@ to reject abusive requests as early as possible.
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create the server instance and add custom members.</span>
+<span class="w">    </span><span class="sd">"""Create the server instance and add custom members.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="nb">super</span><span class="p">(</span><span class="n">BaseHTTPDServer</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_default</span> <span class="o">=</span> <span class="s1">&#39;index.html&#39;</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_default</span> <span class="o">=</span> <span class="s1">'index.html'</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span> <span class="o">=</span> <span class="n">HTTPDPolicy</span><span class="p">()</span>
 </code></pre></div>
 
@@ -154,8 +125,10 @@ of the BaseResponseRecipe class.</li>
 
 <p>Optional keys in config dict:
 - "app": application name
-- "blacklist": list of blacklisted URL paths
-- "signed_url": signed URL path</p>
+- "blacklist": list of blacklisted user agents
+- "blacklist<em>path": list of blacklisted URL paths
+- "banlist": file and duration of the temporary ban of addresses
+- "signed</em>url": signed URL path</p>
 
 <h5>Parameters</h5>
 
@@ -171,21 +144,23 @@ of the BaseResponseRecipe class.</li>
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">configure</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Configure the server.</span>
+<span class="w">    </span><span class="sd">"""Configure the server.</span>
 
 <span class="sd">        1. Configure policy....</span>
 <span class="sd">        2. Add bakeries for dynamic HTML pages : The created pages are instances</span>
 <span class="sd">        of the BaseResponseRecipe class.</span>
 
 <span class="sd">        Optional keys in config dict:</span>
-<span class="sd">            - &quot;app&quot;: application name</span>
-<span class="sd">            - &quot;blacklist&quot;: list of blacklisted URL paths</span>
-<span class="sd">            - &quot;signed_url&quot;: signed URL path</span>
+<span class="sd">            - "app": application name</span>
+<span class="sd">            - "blacklist": list of blacklisted user agents</span>
+<span class="sd">            - "blacklist_path": list of blacklisted URL paths</span>
+<span class="sd">            - "banlist": file and duration of the temporary ban of addresses</span>
+<span class="sd">            - "signed_url": signed URL path</span>
 
 <span class="sd">        :param kwargs: (dict) Configuration dictionary.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s1">&#39;blacklist&#39;</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;blacklist&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">&#39;signed_url&#39;</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;signed_url&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)})</span>
+<span class="sd">        """</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s1">'blacklist'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'blacklist'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'blacklist_path'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'blacklist_path'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'banlist'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'banlist'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'signed_url'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'signed_url'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)})</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_create_pages</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </code></pre></div>
 
@@ -199,9 +174,9 @@ View Source
 
 <p>Returned values are:
 - allowed: (bool) True if request is accepted
-- content: (bytes|None) HTML bytes if rejected, otherwise None
+- content: (bytes|None) Response body if rejected, otherwise None
 - status: (HTTPDStatus|None) Status if rejected, otherwise None
-- mime_type: (str|None) Mime if rejected, otherwise None</p>
+- mime_type: (str|None) Mime of the body, None if the body is empty</p>
 
 <h5>Parameters</h5>
 
@@ -209,6 +184,7 @@ View Source
 <li><strong>path</strong>: (<em>str</em>) Normalized URL path (without query).</li>
 <li><strong>query_string</strong>: (<em>str</em>) Raw query string (without '?').</li>
 <li><strong>headers</strong>: (Any) Request headers or environ. Must support ".get(...)".</li>
+<li><strong>client_address</strong>: (<em>str</em>) The address of the client of the request.</li>
 </ul>
 
 <h5>Returns</h5>
@@ -224,22 +200,23 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">policy_check</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">query_string</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">headers</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Check the request against policies and return decision and response.</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">policy_check</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">query_string</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">headers</span><span class="p">,</span> <span class="n">client_address</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check the request against policies and return decision and response.</span>
 
 <span class="sd">        Returned values are:</span>
 <span class="sd">            - allowed: (bool) True if request is accepted</span>
-<span class="sd">            - content: (bytes|None) HTML bytes if rejected, otherwise None</span>
+<span class="sd">            - content: (bytes|None) Response body if rejected, otherwise None</span>
 <span class="sd">            - status: (HTTPDStatus|None) Status if rejected, otherwise None</span>
-<span class="sd">            - mime_type: (str|None) Mime if rejected, otherwise None</span>
+<span class="sd">            - mime_type: (str|None) Mime of the body, None if the body is empty</span>
 
 <span class="sd">        :param path: (str) Normalized URL path (without query).</span>
-<span class="sd">        :param query_string: (str) Raw query string (without &#39;?&#39;).</span>
-<span class="sd">        :param headers: (Any) Request headers or environ. Must support &quot;.get(...)&quot;.</span>
+<span class="sd">        :param query_string: (str) Raw query string (without '?').</span>
+<span class="sd">        :param headers: (Any) Request headers or environ. Must support ".get(...)".</span>
+<span class="sd">        :param client_address: (str) The address of the client of the request.</span>
 <span class="sd">        :return: (tuple) (allowed, content, status, mime_type)</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="n">headers</span><span class="p">)</span>
+<span class="sd">        """</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="n">headers</span><span class="p">,</span> <span class="n">client_address</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -258,7 +235,7 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">default</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the default page name, used when a URL ends with &#39;/&#39;.&quot;&quot;&quot;</span>
+<span class="w">    </span><span class="sd">"""Return the default page name, used when a URL ends with '/'."""</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_default</span>
 </code></pre></div>
 
@@ -295,7 +272,7 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">page_bakery</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">page_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">headers</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">events</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">has_to_return_data</span><span class="p">:</span> <span class="nb">bool</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the page content and response status.</span>
+<span class="w">    </span><span class="sd">"""Return the page content and response status.</span>
 
 <span class="sd">        This method bakes a page and optionally finalizes outgoing HTML.</span>
 
@@ -305,7 +282,7 @@ View Source
 <span class="sd">        :param has_to_return_data: (bool) True if returning data, False if returning HTML.</span>
 <span class="sd">        :return: (tuple) (content, status)</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">bakery</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">,</span> <span class="n">page_name</span><span class="p">,</span> <span class="n">headers</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">has_to_return_data</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">has_to_return_data</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
         <span class="n">content</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">finalize_html</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
@@ -328,11 +305,11 @@ Below is an example on how to override this method:</p>
 
 <h5>Example</h5>
 
-<div class="highlight"><pre><span></span><code> <span class="o">&gt;</span> <span class="k">if</span> <span class="n">app</span> <span class="o">==</span> <span class="s2">&quot;main&quot;</span><span class="p">:</span>
- <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">[</span><span class="s2">&quot;index.html&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">BaseResponseRecipe</span><span class="p">(</span><span class="s2">&quot;index.html&quot;</span><span class="p">,</span> <span class="n">HTMLTree</span><span class="p">(</span><span class="s2">&quot;Index&quot;</span><span class="p">))</span>
- <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">[</span><span class="s2">&quot;foo.html&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">WebResponseRecipe</span><span class="p">(</span><span class="s2">&quot;foo.html&quot;</span><span class="p">,</span> <span class="n">HTMLTree</span><span class="p">(</span><span class="s2">&quot;Foo&quot;</span><span class="p">))</span>
- <span class="o">&gt;</span> <span class="k">elif</span> <span class="n">app</span> <span class="o">==</span> <span class="s2">&quot;test&quot;</span><span class="p">:</span>
- <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">[</span><span class="s2">&quot;test.html&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">BaseResponseRecipe</span><span class="p">(</span><span class="s2">&quot;test.html&quot;</span><span class="p">,</span> <span class="n">HTMLTree</span><span class="p">(</span><span class="s2">&quot;test&quot;</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code> <span class="o">&gt;</span> <span class="k">if</span> <span class="n">app</span> <span class="o">==</span> <span class="s2">"main"</span><span class="p">:</span>
+ <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">[</span><span class="s2">"index.html"</span><span class="p">]</span> <span class="o">=</span> <span class="n">BaseResponseRecipe</span><span class="p">(</span><span class="s2">"index.html"</span><span class="p">,</span> <span class="n">HTMLTree</span><span class="p">(</span><span class="s2">"Index"</span><span class="p">))</span>
+ <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">[</span><span class="s2">"foo.html"</span><span class="p">]</span> <span class="o">=</span> <span class="n">WebResponseRecipe</span><span class="p">(</span><span class="s2">"foo.html"</span><span class="p">,</span> <span class="n">HTMLTree</span><span class="p">(</span><span class="s2">"Foo"</span><span class="p">))</span>
+ <span class="o">&gt;</span> <span class="k">elif</span> <span class="n">app</span> <span class="o">==</span> <span class="s2">"test"</span><span class="p">:</span>
+ <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">[</span><span class="s2">"test.html"</span><span class="p">]</span> <span class="o">=</span> <span class="n">BaseResponseRecipe</span><span class="p">(</span><span class="s2">"test.html"</span><span class="p">,</span> <span class="n">HTMLTree</span><span class="p">(</span><span class="s2">"test"</span><span class="p">))</span>
 </code></pre></div>
 
     </article>
@@ -343,19 +320,19 @@ Below is an example on how to override this method:</p>
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_create_pages</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;To be overridden. Add bakeries for dynamic HTML pages.</span>
+<span class="w">    </span><span class="sd">"""To be overridden. Add bakeries for dynamic HTML pages.</span>
 
 <span class="sd">        The created pages are instances of the BaseResponseRecipe class.</span>
 <span class="sd">        Below is an example on how to override this method:</span>
 
 <span class="sd">        :example:</span>
-<span class="sd">        if app == &quot;main&quot;:</span>
-<span class="sd">            self._pages[&quot;index.html&quot;] = BaseResponseRecipe(&quot;index.html&quot;, HTMLTree(&quot;Index&quot;))</span>
-<span class="sd">            self._pages[&quot;foo.html&quot;] = WebResponseRecipe(&quot;foo.html&quot;, HTMLTree(&quot;Foo&quot;))</span>
-<span class="sd">        elif app == &quot;test&quot;:</span>
-<span class="sd">            self._pages[&quot;test.html&quot;] = BaseResponseRecipe(&quot;test.html&quot;, HTMLTree(&quot;test&quot;))</span>
+<span class="sd">        if app == "main":</span>
+<span class="sd">            self._pages["index.html"] = BaseResponseRecipe("index.html", HTMLTree("Index"))</span>
+<span class="sd">            self._pages["foo.html"] = WebResponseRecipe("foo.html", HTMLTree("Foo"))</span>
+<span class="sd">        elif app == "test":</span>
+<span class="sd">            self._pages["test.html"] = BaseResponseRecipe("test.html", HTMLTree("test"))</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">raise</span> <span class="ne">NotImplementedError</span>
 </code></pre></div>
 
@@ -367,7 +344,32 @@ View Source
     
             <footer>
                 <p class="copyright">Copyright (C) 2023-2026 Brigitte Bigi, CNRS, Laboratoire Parole et Langage, Aix-en-Provence, France</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
             </footer>
         
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
+            data-base="./Whakerexa-2.1/wexa_statics/"
+            data-extras="js/extras/book.js"></script>
+
 </body>
 </html>

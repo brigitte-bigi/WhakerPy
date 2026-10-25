@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="">
 
         <head>
             
@@ -10,87 +10,56 @@
             <meta name="description" content="Python Class Documentation of HTTPDHandlerUtils. " />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/wexa.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/book.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
-
-            <!-- Whakerexa JS loader: ES6 modules on http(s), bundle on file:// -->
-            <script>
-            (function () {
-              const usingFile = (window.location.protocol === 'file:');
-              const s = document.createElement('script');
-            
-              if (usingFile) {
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.bundle.js';
-              } else {
-                s.type = 'module';
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.js';
-              }
-            
-              s.onload = function () {
-                window.Wexa.onload.addLoadFunction(function () {
-                  const book = new window.Wexa.Book("main-content");
-                  book.fill_table(false);
-                });
-              };
-            
-              document.head.appendChild(s);
-            })();
-            </script>
 
        </head>
        
-       <body class="light">
+       <body>
         <header>
 
             <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
                 Go to main content
             </a>
-            <nav>
-                <ul>
-                    <li>
-                        <button id="btn-contrast" role="menuitem" class="print-off" onclick="window.Wexa.accessibility.switch_contrast_scheme()" aria-label="Contrast">
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/contrast_switcher.jpg" alt="Contrast" id="img-contrast"/>
-                        </button>
-                    </li>
-                    <li>
-                        <button id="btn-theme" class="print-off" role="menuitem" onclick="window.Wexa.accessibility.switch_color_scheme()" aria-label="Theme" >
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/theme_switcher.png" alt="Theme" id="img-theme"/>
-                        </button>
-                    </li>
-                </ul>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.3</h1>
+    <h1>WhakerPy 2.4</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
-    <nav id="nav-book" class="side-nav">
-    <h1>WhakerPy 2.3</h1>
+    <nav id="nav-book" class="book-toc" aria-label="Table of contents">
+    <h1>WhakerPy 2.4</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
-<li><a role="button" tabindex="0" href="whakerpy.htmlmaker.html"> &crarr; Prev. Module</a></li>
-<li><a role="button" tabindex="0" href="HTTPDHandler.html"> &uarr; Prev. Class</a></li>
-<li><a role="button" tabindex="0" href="index.html"> &#8962; Index</a></li>
-<li><a role="button" tabindex="0" href="BaseHTTPDServer.html"> &darr; Next Class</a></li>
-<li><a role="button" tabindex="0" href="whakerpy.webapp.html"> &rdsh; Next Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="whakerpy.htmlmaker.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="HTTPDHandler.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" href="BaseHTTPDServer.html" class="wexa-link" data-target="_self"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="whakerpy.webapp.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
     </ul>
     <h2>Table of Contents</h2>
     <ul id="toc"></ul>
     <hr>
-    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://clamming.sf.net">ClammingPy</a></small></p>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
 </nav>
     <main id="main-content">
-    <section id="#whakerpy.httpd">    <h1>Module whakerpy.httpd</h1>
+    <section id="#whakerpy.httpd" class="chapter nonumber">    <h1>Module whakerpy.httpd</h1>
 <section id="#HTTPDHandlerUtils">
 <h2>Class HTTPDHandlerUtils</h2>
 
 <section>
 <h3 id="#constructor_HTTPDHandlerUtils">Constructor</h3>
+<h4>__init__</h4>
+
     <article class="docstring">
 <p>Instantiate class, filter the path for getters method and get the headers data</p>
 
@@ -109,20 +78,20 @@
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">headers</span><span class="p">:</span> <span class="n">HTTPMessage</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default_page</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">&#39;index.html&#39;</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Instantiate class, filter the path for getters method and get the headers data</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">headers</span><span class="p">:</span> <span class="n">HTTPMessage</span> <span class="o">|</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default_page</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">'index.html'</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Instantiate class, filter the path for getters method and get the headers data</span>
 
 <span class="sd">    :param headers: (HTTPMessage|dict) the headers of the request</span>
 <span class="sd">    :param path: (str) the brut path get by the request</span>
-<span class="sd">    :param default_page: (str) optional parameter, default page when the page doesn&#39;t specify it</span>
+<span class="sd">    :param default_page: (str) optional parameter, default page when the page doesn't specify it</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__page_name</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">filter_path</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">default_page</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__headers</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">headers</span><span class="p">,</span> <span class="n">HTTPMessage</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">headers</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__headers</span> <span class="o">=</span> <span class="n">headers</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;The headers parameter has to be a dictionary or HTTPMessage class!&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'The headers parameter has to be a dictionary or HTTPMessage class!'</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -150,11 +119,11 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_path</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the path of the request after filtered true path in constructor.</span>
+<span class="w">    </span><span class="sd">"""Get the path of the request after filtered true path in constructor.</span>
 
 <span class="sd">        :return: (str) the path</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__path</span>
 </code></pre></div>
 
@@ -180,11 +149,11 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_page_name</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get the name of the page after filtered path in constructor.</span>
+<span class="w">    </span><span class="sd">"""Get the name of the page after filtered path in constructor.</span>
 
 <span class="sd">        :return: (str) the page name ask by the request</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__page_name</span>
 </code></pre></div>
 
@@ -220,7 +189,7 @@ an appropriate HTTP status and message will be logged.</p>
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">static_content</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the content of a static file and update the corresponding status.</span>
+<span class="w">    </span><span class="sd">"""Return the content of a static file and update the corresponding status.</span>
 
 <span class="sd">        This method checks the existence of the file and its permissions before</span>
 <span class="sd">        returning its content. If the file does not exist or is a directory,</span>
@@ -230,16 +199,16 @@ View Source
 <span class="sd">        :return: (tuple[bytes|iterator, HTTPDStatus]) A tuple containing the file content</span>
 <span class="sd">                 in bytes and the corresponding HTTP status.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__log_and_status</span><span class="p">(</span><span class="mi">404</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="s1">&#39;File not found&#39;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__log_and_status</span><span class="p">(</span><span class="mi">404</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="s1">'File not found'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__log_and_status</span><span class="p">(</span><span class="mi">403</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="s1">&#39;Folder access is not granted&#39;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__log_and_status</span><span class="p">(</span><span class="mi">403</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="s1">'Folder access is not granted'</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">p</span> <span class="o">=</span> <span class="n">UnixPermissions</span><span class="p">()</span>
         <span class="n">checker</span> <span class="o">=</span> <span class="n">FileAccessChecker</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">checker</span><span class="o">.</span><span class="n">read_allowed</span><span class="p">(</span><span class="n">who</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">group</span><span class="si">}</span><span class="s1">&amp;</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">others</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__log_and_status</span><span class="p">(</span><span class="mi">403</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="s1">&#39;Attempted access to non-allowed file&#39;</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">checker</span><span class="o">.</span><span class="n">read_allowed</span><span class="p">(</span><span class="n">who</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">group</span><span class="si">}</span><span class="s1">&amp;</span><span class="si">{</span><span class="n">p</span><span class="o">.</span><span class="n">others</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__log_and_status</span><span class="p">(</span><span class="mi">403</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="s1">'Attempted access to non-allowed file'</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">EnvironmentError</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">try</span><span class="p">:</span>
@@ -278,23 +247,23 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">process_post</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">body</span><span class="p">:</span> <span class="n">BufferedReader</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Process the request body to return events and accept mime type.</span>
+<span class="w">    </span><span class="sd">"""Process the request body to return events and accept mime type.</span>
 
 <span class="sd">        :param body: (BufferedReader) The body buffer of the request (rfile)</span>
 <span class="sd">        :return: (dict, str) the body and accept mime type</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="n">html_mime</span> <span class="o">=</span> <span class="s1">&#39;text/html&#39;</span>
+<span class="sd">        """</span>
+    <span class="n">html_mime</span> <span class="o">=</span> <span class="s1">'text/html'</span>
     <span class="n">events</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="n">accept_type</span> <span class="o">=</span> <span class="n">html_mime</span>
-    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;REQUEST_METHOD&#39;</span><span class="p">,</span> <span class="s1">&#39;POST&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">==</span> <span class="s1">&#39;POST&#39;</span><span class="p">:</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'REQUEST_METHOD'</span><span class="p">,</span> <span class="s1">'POST'</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'POST'</span><span class="p">:</span>
         <span class="n">events</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__extract_body_content</span><span class="p">(</span><span class="n">body</span><span class="p">)</span>
-        <span class="n">accept_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">&#39;Accept&#39;</span><span class="p">,</span> <span class="s1">&#39;text/html&#39;</span><span class="p">)</span>
+        <span class="n">accept_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">'Accept'</span><span class="p">,</span> <span class="s1">'text/html'</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">html_mime</span> <span class="ow">in</span> <span class="n">accept_type</span><span class="p">:</span>
             <span class="n">accept_type</span> <span class="o">=</span> <span class="n">html_mime</span>
-        <span class="n">token</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">&#39;X-Auth-Token&#39;</span><span class="p">)</span>
+        <span class="n">token</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">'X-Auth-Token'</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">token</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">events</span><span class="p">[</span><span class="s1">&#39;token&#39;</span><span class="p">]</span> <span class="o">=</span> <span class="n">token</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;Bearer &#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
+            <span class="n">events</span><span class="p">[</span><span class="s1">'token'</span><span class="p">]</span> <span class="o">=</span> <span class="n">token</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'Bearer '</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">accept_type</span><span class="p">)</span>
 </code></pre></div>
 
@@ -330,15 +299,15 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">parse_query_string</span><span class="p">(</span><span class="n">query_string</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Parse a URL query string into a dictionary of events.</span>
+<span class="w">    </span><span class="sd">"""Parse a URL query string into a dictionary of events.</span>
 
 <span class="sd">        Allows a GET request to carry data the very same way a POST does,</span>
-<span class="sd">        e.g. for a plain HTML form using method=&quot;get&quot;.</span>
+<span class="sd">        e.g. for a plain HTML form using method="get".</span>
 
-<span class="sd">        :param query_string: (str) The query string of the request (without the leading &#39;?&#39;).</span>
+<span class="sd">        :param query_string: (str) The query string of the request (without the leading '?').</span>
 <span class="sd">        :return: (dict) key=parameter name, value=parameter value</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="n">query_string</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">query_string</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="n">parse_qsl</span><span class="p">(</span><span class="n">query_string</span><span class="p">,</span> <span class="n">keep_blank_values</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">strict_parsing</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
@@ -350,7 +319,10 @@ View Source
 <h4>blacklisted_page_answer</h4>
 
     <article class="docstring">
-<p><em>Create the response with 418 (forbidden) status code.</em></p>
+<p><em>Create the response with 403 (forbidden) status code.</em></p>
+
+<p>The response content is empty: a refused request gets the registered
+status of a refusal, and nothing else.</p>
 
 <h5>Returns</h5>
 
@@ -367,14 +339,15 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">blacklisted_page_answer</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create the response with 418 (forbidden) status code.</span>
+<span class="w">    </span><span class="sd">"""Create the response with 403 (forbidden) status code.</span>
+
+<span class="sd">        The response content is empty: a refused request gets the registered</span>
+<span class="sd">        status of a refusal, and nothing else.</span>
 
 <span class="sd">        :return: (tuple) Response content and status to send back to the client</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">418</span><span class="p">)</span>
-    <span class="n">content</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="s2">&quot;I&#39;m a Teapot. If you are not a robot, send an e-mail to the administrator.&quot;</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">)</span>
+<span class="sd">        """</span>
+    <span class="k">return</span> <span class="p">(</span><span class="sa">b</span><span class="s1">''</span><span class="p">,</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">403</span><span class="p">))</span>
 </code></pre></div>
 
     </details>
@@ -400,13 +373,13 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">signed_url_page_answer</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create the response with 404 status code for an expired signed URL.</span>
+<span class="w">    </span><span class="sd">"""Create the response with 404 status code for an expired signed URL.</span>
 
 <span class="sd">        :return: (tuple) Response content and status to send back to the client</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">404</span><span class="p">)</span>
-    <span class="n">content</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="s1">&#39;This page URL is invalid or has expired.&#39;</span><span class="p">)</span>
+    <span class="n">content</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="s1">'This page URL is invalid or has expired.'</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">)</span>
 </code></pre></div>
 
@@ -439,15 +412,15 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">get_mime_type</span><span class="p">(</span><span class="n">filename</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return the mime type of given file name or path.</span>
+<span class="w">    </span><span class="sd">"""Return the mime type of given file name or path.</span>
 
 <span class="sd">        :param filename: (str) The name or path of the file</span>
-<span class="sd">        :return: (str) The mime type of the file or &#39;unknown&#39; if we can&#39;t find the type</span>
+<span class="sd">        :return: (str) The mime type of the file or 'unknown' if we can't find the type</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">mime_type</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">mimetypes</span><span class="o">.</span><span class="n">guess_type</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">mime_type</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="s1">&#39;unknown&#39;</span>
+        <span class="k">return</span> <span class="s1">'unknown'</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">mime_type</span>
 </code></pre></div>
@@ -481,25 +454,25 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
-<span class="k">def</span><span class="w"> </span><span class="nf">filter_path</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default_path</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">&#39;index.html&#39;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Parse the path to return the correct filename and page name.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">filter_path</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default_path</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">'index.html'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Parse the path to return the correct filename and page name.</span>
 
 <span class="sd">        :param path: (str) The path obtain from the request or environ</span>
-<span class="sd">        :param default_path: (str) The default path to add if the path ends with &#39;/&#39;</span>
+<span class="sd">        :param default_path: (str) The default path to add if the path ends with '/'</span>
 <span class="sd">        :return: (tuple[str, str]) the requested filename and the requested page name</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">path</span> <span class="o">=</span> <span class="n">unquote</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-    <span class="k">if</span> <span class="s1">&#39;?&#39;</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
-        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="p">[:</span><span class="n">path</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">&#39;?&#39;</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="s1">'?'</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="p">[:</span><span class="n">path</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">'?'</span><span class="p">)]</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s1">&#39;/</span><span class="si">{</span><span class="n">default_path</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">,</span> <span class="n">default_path</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="sa">f</span><span class="s1">'/</span><span class="si">{</span><span class="n">default_path</span><span class="si">}</span><span class="s1">'</span><span class="p">,</span> <span class="n">default_path</span><span class="p">)</span>
     <span class="n">filepath</span> <span class="o">=</span> <span class="n">path</span>
     <span class="n">page_name</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="n">_</span><span class="p">,</span> <span class="n">extension</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">page_name</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">extension</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="n">page_name</span> <span class="o">=</span> <span class="n">default_path</span>
-        <span class="k">if</span> <span class="n">filepath</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">&#39;/&#39;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">filepath</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'/'</span><span class="p">):</span>
             <span class="n">filepath</span> <span class="o">+=</span> <span class="n">default_path</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">page_name</span><span class="p">)</span>
 </code></pre></div>
@@ -536,16 +509,16 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">has_to_return_data</span><span class="p">(</span><span class="n">accept_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Determine the type of the server return: True for data.</span>
+<span class="w">    </span><span class="sd">"""Determine the type of the server return: True for data.</span>
 
 <span class="sd">        Determine if the server should return data (e.g., JSON, image, video,</span>
-<span class="sd">        etc.) instead of an HTML page based on the &#39;Accept&#39; header&#39;s MIME type.</span>
+<span class="sd">        etc.) instead of an HTML page based on the 'Accept' header's MIME type.</span>
 
-<span class="sd">        :param accept_type: (str) The MIME type of the &#39;Accept&#39; header request</span>
+<span class="sd">        :param accept_type: (str) The MIME type of the 'Accept' header request</span>
 <span class="sd">        :return: (bool) True if the server should return data, False if HTML content is expected</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="n">data_types</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;application/json&#39;</span><span class="p">,</span> <span class="s1">&#39;image/&#39;</span><span class="p">,</span> <span class="s1">&#39;video/&#39;</span><span class="p">,</span> <span class="s1">&#39;audio/&#39;</span><span class="p">,</span> <span class="s1">&#39;application/ogg&#39;</span><span class="p">]</span>
+<span class="sd">        """</span>
+    <span class="n">data_types</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'application/json'</span><span class="p">,</span> <span class="s1">'image/'</span><span class="p">,</span> <span class="s1">'video/'</span><span class="p">,</span> <span class="s1">'audio/'</span><span class="p">,</span> <span class="s1">'application/ogg'</span><span class="p">]</span>
     <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">data_types</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">accept_type</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">True</span>
@@ -585,7 +558,7 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">bakery</span><span class="p">(</span><span class="n">pages</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">page_name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">headers</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">events</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">has_to_return_data</span><span class="p">:</span> <span class="nb">bool</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="n">HTTPDStatus</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Process received events and bake the given page.</span>
+<span class="w">    </span><span class="sd">"""Process received events and bake the given page.</span>
 
 <span class="sd">        :param pages: (dict) A dictionary with key=page_name and value=ResponseRecipe</span>
 <span class="sd">        :param page_name: (str) The current page name</span>
@@ -595,22 +568,22 @@ View Source
 <span class="sd">        :param has_to_return_data: (bool) False by default, Boolean to know if we have to return the html page or data</span>
 <span class="sd">        :return: (tuple[bytes, HTTPDStatus]) The content to answer to the client and the status of the response</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">response</span> <span class="o">=</span> <span class="n">pages</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">page_name</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">response</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">404</span><span class="p">)</span>
-        <span class="k">return</span> <span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;Page not found: </span><span class="si">{</span><span class="n">page_name</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">),</span> <span class="n">status</span><span class="p">)</span>
-    <span class="n">content</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">bake</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">),</span> <span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Page not found: </span><span class="si">{</span><span class="n">page_name</span><span class="si">}</span><span class="s1">'</span><span class="p">),</span> <span class="n">status</span><span class="p">)</span>
+    <span class="n">content</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">bake</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">),</span> <span class="s1">'utf-8'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">has_to_return_data</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
         <span class="n">content</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">get_data</span><span class="p">()</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-            <span class="n">content</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+            <span class="n">content</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="s1">'utf-8'</span><span class="p">)</span>
         <span class="n">response</span><span class="o">.</span><span class="n">reset_data</span><span class="p">()</span>
     <span class="n">status</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">status</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="nb">int</span><span class="p">):</span>
         <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="n">status</span><span class="p">)</span>
-    <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="s1">&#39;code&#39;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;The status has to be an instance of HTTPDStatus or int.Got </span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s1"> instead.&#39;</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="s1">'code'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'The status has to be an instance of HTTPDStatus or int.Got </span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s1"> instead.'</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">)</span>
 </code></pre></div>
 
@@ -649,7 +622,7 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_default_headers</span><span class="p">(</span><span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">browser_cache</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">varnish</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Build HTTP response headers for the requested file.</span>
+<span class="w">    </span><span class="sd">"""Build HTTP response headers for the requested file.</span>
 
 <span class="sd">        This method generates the HTTP headers necessary for serving a file,</span>
 <span class="sd">        including its MIME type and cache-control directives.</span>
@@ -662,22 +635,22 @@ View Source
 <span class="sd">                        If False, server caching is explicitly disabled.</span>
 <span class="sd">        :return: (list) A list of tuples representing the HTTP response headers.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">cache</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">browser_cache</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="n">cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">&#39;no-cache&#39;</span><span class="p">)</span>
-        <span class="n">cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">&#39;no-store&#39;</span><span class="p">)</span>
-        <span class="n">cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">&#39;must-revalidate&#39;</span><span class="p">)</span>
+        <span class="n">cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'no-cache'</span><span class="p">)</span>
+        <span class="n">cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'no-store'</span><span class="p">)</span>
+        <span class="n">cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'must-revalidate'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">varnish</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="n">cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">&#39;max-age=0&#39;</span><span class="p">)</span>
-    <span class="n">headers</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">&#39;Content-Type&#39;</span><span class="p">,</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">get_mime_type</span><span class="p">(</span><span class="n">filepath</span><span class="p">))]</span>
+        <span class="n">cache</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s1">'max-age=0'</span><span class="p">)</span>
+    <span class="n">headers</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'Content-Type'</span><span class="p">,</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">get_mime_type</span><span class="p">(</span><span class="n">filepath</span><span class="p">))]</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">cache</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">&#39;Cache-Control&#39;</span><span class="p">,</span> <span class="s1">&#39;,&#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cache</span><span class="p">)))</span>
-        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">&#39;Pragma&#39;</span><span class="p">,</span> <span class="s1">&#39;no-cache&#39;</span><span class="p">))</span>
-        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">&#39;Expires&#39;</span><span class="p">,</span> <span class="s1">&#39;0&#39;</span><span class="p">))</span>
+        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">'Cache-Control'</span><span class="p">,</span> <span class="s1">','</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cache</span><span class="p">)))</span>
+        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">'Pragma'</span><span class="p">,</span> <span class="s1">'no-cache'</span><span class="p">))</span>
+        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">'Expires'</span><span class="p">,</span> <span class="s1">'0'</span><span class="p">))</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">types</span><span class="o">.</span><span class="n">GeneratorType</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
         <span class="n">content_length</span><span class="p">,</span> <span class="n">content</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">getsize_from_iterator</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
-        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">&#39;Content-Length&#39;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">content_length</span><span class="p">)))</span>
+        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">'Content-Length'</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">content_length</span><span class="p">)))</span>
     <span class="k">return</span> <span class="n">headers</span>
 </code></pre></div>
 
@@ -710,14 +683,14 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">getsize_from_iterator</span><span class="p">(</span><span class="n">iterator</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate the total size of data from an iterator.</span>
+<span class="w">    </span><span class="sd">"""Calculate the total size of data from an iterator.</span>
 
 <span class="sd">        :param iterator: (iterable) The iterator to calculate the size of.</span>
 
 <span class="sd">        :return: (tuple)</span>
 <span class="sd">                - total_size (int): The total size in bytes.</span>
 <span class="sd">                - new_iterator (generator): A new iterator with the same content.</span>
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">chunks</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">iterator</span><span class="p">)</span>
     <span class="n">total_size</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunks</span><span class="p">))</span>
 
@@ -751,7 +724,7 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">file_iterator</span><span class="p">():</span>
-    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s1">&#39;rb&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s1">'rb'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
         <span class="n">chunk</span> <span class="o">=</span> <span class="n">fp</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">8192</span><span class="p">)</span>
         <span class="k">while</span> <span class="n">chunk</span><span class="p">:</span>
             <span class="k">yield</span> <span class="n">chunk</span>
@@ -794,7 +767,7 @@ returns an HTML error message with the appropriate HTTP status.</p>
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__log_and_status</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">msg</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">bytes</span><span class="p">,</span> <span class="n">HTTPDStatus</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Log the error message and return the corresponding HTTP status.</span>
+<span class="w">    </span><span class="sd">"""Log the error message and return the corresponding HTTP status.</span>
 
 <span class="sd">        This method logs the provided message along with the file path and</span>
 <span class="sd">        returns an HTML error message with the appropriate HTTP status.</span>
@@ -805,10 +778,10 @@ View Source
 <span class="sd">        :return: (tuple[str, HTTPDStatus]) A tuple containing the HTML error</span>
 <span class="sd">                 message and the corresponding HTTP status.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="n">code</span><span class="p">)</span>
-    <span class="n">logging</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">filepath</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span>
-    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span><span class="si">}</span><span class="s1">&#39;</span>
+    <span class="n">logging</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">filepath</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+    <span class="n">msg</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="n">msg</span><span class="p">),</span> <span class="n">status</span><span class="p">)</span>
 </code></pre></div>
 
@@ -841,19 +814,19 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__get_headers_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">default_value</span><span class="p">:</span> <span class="nb">object</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">object</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Get headers value for a given key, try different keys format depending on server (httpd or wsgi).</span>
+<span class="w">    </span><span class="sd">"""Get headers value for a given key, try different keys format depending on server (httpd or wsgi).</span>
 
 <span class="sd">        :param key: (str) the header key</span>
-<span class="sd">        :param default_value: (object) optional parameter, value returned if the header doesn&#39;t contain the key</span>
+<span class="sd">        :param default_value: (object) optional parameter, value returned if the header doesn't contain the key</span>
 <span class="sd">        :return: (object) the value in the header or the default value</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">new_key</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;-&#39;</span><span class="p">,</span> <span class="s1">&#39;_&#39;</span><span class="p">)</span>
+        <span class="n">new_key</span> <span class="o">=</span> <span class="n">key</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'-'</span><span class="p">,</span> <span class="s1">'_'</span><span class="p">)</span>
         <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">new_key</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">new_key</span> <span class="o">=</span> <span class="s1">&#39;HTTP_&#39;</span> <span class="o">+</span> <span class="n">new_key</span>
+            <span class="n">new_key</span> <span class="o">=</span> <span class="s1">'HTTP_'</span> <span class="o">+</span> <span class="n">new_key</span>
             <span class="n">value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">new_key</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">value</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
                 <span class="k">return</span> <span class="n">default_value</span>
@@ -888,28 +861,28 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__open_file_to_binary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Open and read the given file and transform the content to bytes value.</span>
+<span class="w">    </span><span class="sd">"""Open and read the given file and transform the content to bytes value.</span>
 
 <span class="sd">        :param filepath: (str) The path of the file to read</span>
 <span class="sd">        :return: (bytes|iterator) the file content in bytes format</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">&#39;Content-Type&#39;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">'Content-Type'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">file_type</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">get_mime_type</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">file_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">&#39;Content-Type&#39;</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">file_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">file_type</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;text/&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">file_type</span> <span class="o">==</span> <span class="s1">&#39;application/javascript&#39;</span> <span class="ow">or</span> <span class="n">file_type</span> <span class="o">==</span> <span class="s1">&#39;application/json&#39;</span><span class="p">):</span>
-        <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">,</span> <span class="s1">&#39;utf-8&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
-            <span class="n">content</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+        <span class="n">file_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">'Content-Type'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">file_type</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">file_type</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'text/'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">file_type</span> <span class="o">==</span> <span class="s1">'application/javascript'</span> <span class="ow">or</span> <span class="n">file_type</span> <span class="o">==</span> <span class="s1">'application/json'</span><span class="p">):</span>
+        <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">,</span> <span class="s1">'utf-8'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
+            <span class="n">content</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="s1">''</span><span class="p">,</span> <span class="s1">'utf-8'</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">fp</span><span class="o">.</span><span class="n">readlines</span><span class="p">():</span>
-                <span class="n">content</span> <span class="o">+=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+                <span class="n">content</span> <span class="o">+=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">line</span><span class="p">,</span> <span class="s1">'utf-8'</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">content</span>
     <span class="n">sz</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">getsize</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">sz</span> <span class="o">&lt;</span> <span class="mi">100</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">:</span>
-        <span class="k">return</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s1">&#39;rb&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
+        <span class="k">return</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s1">'rb'</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">file_iterator</span><span class="p">():</span>
-        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s1">&#39;rb&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
+        <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s1">'rb'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
             <span class="n">chunk</span> <span class="o">=</span> <span class="n">fp</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">8192</span><span class="p">)</span>
             <span class="k">while</span> <span class="n">chunk</span><span class="p">:</span>
                 <span class="k">yield</span> <span class="n">chunk</span>
@@ -945,42 +918,42 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__extract_body_content</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Read and parse the body content of a POST request.</span>
+<span class="w">    </span><span class="sd">"""Read and parse the body content of a POST request.</span>
 
 <span class="sd">        :param content: (Binary object) the body of the POST request</span>
 <span class="sd">        :return: (dict) the dictionary that contains the events to process,</span>
 <span class="sd">                        or an empty dictionary if there is an error.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="n">content_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">&#39;Content-Type&#39;</span><span class="p">)</span>
-    <span class="n">content_length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">&#39;Content-Length&#39;</span><span class="p">,</span> <span class="s1">&#39;0&#39;</span><span class="p">)</span>
+<span class="sd">        """</span>
+    <span class="n">content_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">'Content-Type'</span><span class="p">)</span>
+    <span class="n">content_length</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__get_headers_value</span><span class="p">(</span><span class="s1">'Content-Length'</span><span class="p">,</span> <span class="s1">'0'</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="n">content_length</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">content_length</span><span class="p">)</span>
     <span class="k">except</span> <span class="p">(</span><span class="ne">TypeError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
         <span class="n">content_length</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">content_length</span><span class="p">)</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">UnicodeError</span><span class="p">:</span>
-        <span class="n">logging</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">&#39;Not an utf-8 content.&#39;</span><span class="p">)</span>
+        <span class="n">logging</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'Not an utf-8 content.'</span><span class="p">)</span>
         <span class="k">pass</span>
     <span class="k">if</span> <span class="n">content_type</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">content_length</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="n">data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
-    <span class="k">elif</span> <span class="s1">&#39;application/json&#39;</span> <span class="ow">in</span> <span class="n">content_type</span><span class="p">:</span>
+    <span class="k">elif</span> <span class="s1">'application/json'</span> <span class="ow">in</span> <span class="n">content_type</span><span class="p">:</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
         <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span><span class="p">:</span>
-            <span class="n">logging</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Can&#39;t decode JSON posted data : </span><span class="si">{</span><span class="n">data</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-    <span class="k">elif</span> <span class="s1">&#39;multipart/form-data; boundary=&#39;</span> <span class="ow">in</span> <span class="n">content_type</span><span class="p">:</span>
+            <span class="n">logging</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Can't decode JSON posted data : </span><span class="si">{</span><span class="n">data</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="s1">'multipart/form-data; boundary='</span> <span class="ow">in</span> <span class="n">content_type</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
             <span class="n">filename</span><span class="p">,</span> <span class="n">mime_type</span><span class="p">,</span> <span class="n">content</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">__extract_binary_form_data_file</span><span class="p">(</span><span class="n">content_type</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">filename</span><span class="p">,</span> <span class="n">mime_type</span><span class="p">,</span> <span class="n">content</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">__extract_form_data_file</span><span class="p">(</span><span class="n">content_type</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;upload_file&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;filename&#39;</span><span class="p">:</span> <span class="n">filename</span><span class="p">,</span> <span class="s1">&#39;mime_type&#39;</span><span class="p">:</span> <span class="n">mime_type</span><span class="p">,</span> <span class="s1">&#39;file_content&#39;</span><span class="p">:</span> <span class="n">content</span><span class="p">}}</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'upload_file'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'filename'</span><span class="p">:</span> <span class="n">filename</span><span class="p">,</span> <span class="s1">'mime_type'</span><span class="p">:</span> <span class="n">mime_type</span><span class="p">,</span> <span class="s1">'file_content'</span><span class="p">:</span> <span class="n">content</span><span class="p">}}</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">data</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">parse_qsl</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">keep_blank_values</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">strict_parsing</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
-    <span class="k">if</span> <span class="s1">&#39;upload_file&#39;</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
-        <span class="n">logging</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39; -- upload_file[</span><span class="si">{</span><span class="n">data</span><span class="p">[</span><span class="s1">&#39;upload_file&#39;</span><span class="p">][</span><span class="s1">&#39;filename&#39;</span><span class="p">]</span><span class="si">}</span><span class="s1">]&#39;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s1">'upload_file'</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+        <span class="n">logging</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">" -- upload_file[</span><span class="si">{</span><span class="n">data</span><span class="p">[</span><span class="s1">'upload_file'</span><span class="p">][</span><span class="s1">'filename'</span><span class="p">]</span><span class="si">}</span><span class="s2">]"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">data</span>
 </code></pre></div>
 
@@ -1016,7 +989,7 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">__extract_form_data_file</span><span class="p">(</span><span class="n">content_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Extract the body of a &quot;formdata request&quot; to upload a file.</span>
+<span class="w">    </span><span class="sd">"""Extract the body of a "formdata request" to upload a file.</span>
 
 <span class="sd">        Use this function with an utf-8 file content.</span>
 
@@ -1024,16 +997,16 @@ View Source
 <span class="sd">        :param data: (str | bytes) the body of the request in bytes or string format</span>
 <span class="sd">        :return: (tuple[str, str, str]) the data extracted : filename, fime mime type and file content</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">filename</span><span class="p">,</span> <span class="n">end_index_filename</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">__extract_form_data_filename</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">end_index_filename</span><span class="p">:]</span>
     <span class="n">mimetype</span><span class="p">,</span> <span class="n">end_index_type</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">__extract_form_data_mimetype</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">end_index_type</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:]</span>
     <span class="n">boundary</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">__extract_form_data_boundary</span><span class="p">(</span><span class="n">content_type</span><span class="p">)</span>
-    <span class="n">start_content</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
+    <span class="n">start_content</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
     <span class="n">end_content</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">start_content</span><span class="p">:]</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">boundary</span><span class="p">)</span>
     <span class="n">content</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="n">start_content</span><span class="p">:</span><span class="n">end_content</span><span class="p">]</span>
-    <span class="n">content</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\r</span><span class="s1">&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
+    <span class="n">content</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'</span><span class="se">\r</span><span class="s1">'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="n">mimetype</span><span class="p">,</span> <span class="n">content</span><span class="p">)</span>
 </code></pre></div>
 
@@ -1069,7 +1042,7 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">__extract_binary_form_data_file</span><span class="p">(</span><span class="n">content_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Extract the body of a &quot;formdata request&quot; to upload a file.</span>
+<span class="w">    </span><span class="sd">"""Extract the body of a "formdata request" to upload a file.</span>
 
 <span class="sd">        Use this function with a binary file content.</span>
 
@@ -1077,10 +1050,10 @@ View Source
 <span class="sd">        :param data: (str | bytes) the body of the request in bytes or string format</span>
 <span class="sd">        :return: (tuple[str, str, str]) the data extracted : filename, fime mime type and file content</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">file_content_begin</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="n">content_type_pass</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="n">prefix</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+    <span class="n">prefix</span> <span class="o">=</span> <span class="s1">''</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)):</span>
         <span class="k">if</span> <span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mi">127</span><span class="p">:</span>
             <span class="n">prefix</span> <span class="o">+=</span> <span class="nb">chr</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
@@ -1088,15 +1061,15 @@ View Source
             <span class="n">file_content_begin</span> <span class="o">=</span> <span class="n">i</span>
             <span class="k">break</span>
         <span class="k">if</span> <span class="n">content_type_pass</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-            <span class="n">index</span> <span class="o">=</span> <span class="n">prefix</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">&#39;Content-Type&#39;</span><span class="p">)</span>
-            <span class="k">if</span> <span class="s1">&#39;</span><span class="se">\n\n</span><span class="s1">&#39;</span> <span class="ow">in</span> <span class="n">prefix</span><span class="p">[</span><span class="n">index</span><span class="p">:]</span> <span class="ow">or</span> <span class="s1">&#39;</span><span class="se">\r\n\r\n</span><span class="s1">&#39;</span> <span class="ow">in</span> <span class="n">prefix</span><span class="p">[</span><span class="n">index</span><span class="p">:]:</span>
+            <span class="n">index</span> <span class="o">=</span> <span class="n">prefix</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">'Content-Type'</span><span class="p">)</span>
+            <span class="k">if</span> <span class="s1">'</span><span class="se">\n\n</span><span class="s1">'</span> <span class="ow">in</span> <span class="n">prefix</span><span class="p">[</span><span class="n">index</span><span class="p">:]</span> <span class="ow">or</span> <span class="s1">'</span><span class="se">\r\n\r\n</span><span class="s1">'</span> <span class="ow">in</span> <span class="n">prefix</span><span class="p">[</span><span class="n">index</span><span class="p">:]:</span>
                 <span class="n">file_content_begin</span> <span class="o">=</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span>
                 <span class="k">break</span>
-        <span class="k">if</span> <span class="n">content_type_pass</span> <span class="ow">is</span> <span class="kc">False</span> <span class="ow">and</span> <span class="s1">&#39;Content-Type&#39;</span> <span class="ow">in</span> <span class="n">prefix</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">content_type_pass</span> <span class="ow">is</span> <span class="kc">False</span> <span class="ow">and</span> <span class="s1">'Content-Type'</span> <span class="ow">in</span> <span class="n">prefix</span><span class="p">:</span>
             <span class="n">content_type_pass</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="n">reversed_boundary</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">__extract_form_data_boundary</span><span class="p">(</span><span class="n">content_type</span><span class="p">)[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
     <span class="n">file_content_end</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="n">postfix</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+    <span class="n">postfix</span> <span class="o">=</span> <span class="s1">''</span>
     <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">file_content_begin</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
         <span class="k">if</span> <span class="n">reversed_boundary</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">postfix</span><span class="p">:</span>
             <span class="n">postfix</span> <span class="o">+=</span> <span class="nb">chr</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
@@ -1138,14 +1111,14 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">__extract_form_data_filename</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Extract the filename from the form data uploaded file.</span>
+<span class="w">    </span><span class="sd">"""Extract the filename from the form data uploaded file.</span>
 
 <span class="sd">        :param text: (str) the body or a part received from the request.</span>
 <span class="sd">        :return: (tuple[str, str, str]) the filename and the index where the filename value ends.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="n">start_index_filename</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">&#39;filename=&quot;&#39;</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="s1">&#39;filename=&quot;&#39;</span><span class="p">)</span>
-    <span class="n">end_index_filename</span> <span class="o">=</span> <span class="n">start_index_filename</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">start_index_filename</span><span class="p">:]</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">&#39;&quot;&#39;</span><span class="p">)</span>
+<span class="sd">        """</span>
+    <span class="n">start_index_filename</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">'filename="'</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="s1">'filename="'</span><span class="p">)</span>
+    <span class="n">end_index_filename</span> <span class="o">=</span> <span class="n">start_index_filename</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">start_index_filename</span><span class="p">:]</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">'"'</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">text</span><span class="p">[</span><span class="n">start_index_filename</span><span class="p">:</span><span class="n">end_index_filename</span><span class="p">],</span> <span class="n">end_index_filename</span><span class="p">)</span>
 </code></pre></div>
 
@@ -1178,16 +1151,16 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">__extract_form_data_mimetype</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Extract the mimetype from the form data uploaded file.</span>
+<span class="w">    </span><span class="sd">"""Extract the mimetype from the form data uploaded file.</span>
 
 <span class="sd">        :param text: (str) the body or a part received from the request.</span>
 <span class="sd">        :return: (tuple[str, str, str]) the mimetype and the index where the mimetype value ends.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="n">start_index_type</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">&#39;Content-Type: &#39;</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="s1">&#39;Content-Type: &#39;</span><span class="p">)</span>
-    <span class="n">end_index_type</span> <span class="o">=</span> <span class="n">start_index_type</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">start_index_type</span><span class="p">:]</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
+<span class="sd">        """</span>
+    <span class="n">start_index_type</span> <span class="o">=</span> <span class="n">text</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">'Content-Type: '</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="s1">'Content-Type: '</span><span class="p">)</span>
+    <span class="n">end_index_type</span> <span class="o">=</span> <span class="n">start_index_type</span> <span class="o">+</span> <span class="n">text</span><span class="p">[</span><span class="n">start_index_type</span><span class="p">:]</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="p">)</span>
     <span class="n">mimetype</span> <span class="o">=</span> <span class="n">text</span><span class="p">[</span><span class="n">start_index_type</span><span class="p">:</span><span class="n">end_index_type</span><span class="p">]</span>
-    <span class="n">mimetype</span> <span class="o">=</span> <span class="n">mimetype</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\r</span><span class="s1">&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
+    <span class="n">mimetype</span> <span class="o">=</span> <span class="n">mimetype</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'</span><span class="se">\r</span><span class="s1">'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">mimetype</span><span class="p">,</span> <span class="n">end_index_type</span><span class="p">)</span>
 </code></pre></div>
 
@@ -1220,14 +1193,14 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">__extract_form_data_boundary</span><span class="p">(</span><span class="n">content_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Extract the boundary from the form data content type which delimited the uploaded file content.</span>
+<span class="w">    </span><span class="sd">"""Extract the boundary from the form data content type which delimited the uploaded file content.</span>
 
 <span class="sd">        :param content_type: (str) the content type in the header of the received request.</span>
 <span class="sd">        :return: (tuple[str, str, str]) the boundary.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="n">start_boundary</span> <span class="o">=</span> <span class="n">content_type</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">&#39;boundary=&#39;</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="s1">&#39;boundary=&#39;</span><span class="p">)</span>
-    <span class="n">boundary</span> <span class="o">=</span> <span class="s1">&#39;--&#39;</span> <span class="o">+</span> <span class="n">content_type</span><span class="p">[</span><span class="n">start_boundary</span><span class="p">:]</span> <span class="o">+</span> <span class="s1">&#39;--&#39;</span>
+<span class="sd">        """</span>
+    <span class="n">start_boundary</span> <span class="o">=</span> <span class="n">content_type</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s1">'boundary='</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="s1">'boundary='</span><span class="p">)</span>
+    <span class="n">boundary</span> <span class="o">=</span> <span class="s1">'--'</span> <span class="o">+</span> <span class="n">content_type</span><span class="p">[</span><span class="n">start_boundary</span><span class="p">:]</span> <span class="o">+</span> <span class="s1">'--'</span>
     <span class="k">return</span> <span class="n">boundary</span>
 </code></pre></div>
 
@@ -1239,7 +1212,32 @@ View Source
     
             <footer>
                 <p class="copyright">Copyright (C) 2023-2026 Brigitte Bigi, CNRS, Laboratoire Parole et Langage, Aix-en-Provence, France</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
             </footer>
         
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
+            data-base="./Whakerexa-2.1/wexa_statics/"
+            data-extras="js/extras/book.js"></script>
+
 </body>
 </html>

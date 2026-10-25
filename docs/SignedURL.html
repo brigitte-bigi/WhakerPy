@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="">
 
         <head>
             
@@ -10,82 +10,49 @@
             <meta name="description" content="Python Class Documentation of SignedURL. Sign and verify ephemeral URLs." />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/wexa.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/book.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
-
-            <!-- Whakerexa JS loader: ES6 modules on http(s), bundle on file:// -->
-            <script>
-            (function () {
-              const usingFile = (window.location.protocol === 'file:');
-              const s = document.createElement('script');
-            
-              if (usingFile) {
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.bundle.js';
-              } else {
-                s.type = 'module';
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.js';
-              }
-            
-              s.onload = function () {
-                window.Wexa.onload.addLoadFunction(function () {
-                  const book = new window.Wexa.Book("main-content");
-                  book.fill_table(false);
-                });
-              };
-            
-              document.head.appendChild(s);
-            })();
-            </script>
 
        </head>
        
-       <body class="light">
+       <body>
         <header>
 
             <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
                 Go to main content
             </a>
-            <nav>
-                <ul>
-                    <li>
-                        <button id="btn-contrast" role="menuitem" class="print-off" onclick="window.Wexa.accessibility.switch_contrast_scheme()" aria-label="Contrast">
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/contrast_switcher.jpg" alt="Contrast" id="img-contrast"/>
-                        </button>
-                    </li>
-                    <li>
-                        <button id="btn-theme" class="print-off" role="menuitem" onclick="window.Wexa.accessibility.switch_color_scheme()" aria-label="Theme" >
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/theme_switcher.png" alt="Theme" id="img-theme"/>
-                        </button>
-                    </li>
-                </ul>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.3</h1>
+    <h1>WhakerPy 2.4</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
-    <nav id="nav-book" class="side-nav">
-    <h1>WhakerPy 2.3</h1>
+    <nav id="nav-book" class="book-toc" aria-label="Table of contents">
+    <h1>WhakerPy 2.4</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
-<li><a role="button" tabindex="0" href="whakerpy.htmlmaker.html"> &crarr; Prev. Module</a></li>
-<li><a role="button" tabindex="0" href="Blacklist.html"> &uarr; Prev. Class</a></li>
-<li><a role="button" tabindex="0" href="index.html"> &#8962; Index</a></li>
-<li><a role="button" tabindex="0" href="HTTPDPolicy.html"> &darr; Next Class</a></li>
-<li><a role="button" tabindex="0" href="whakerpy.webapp.html"> &rdsh; Next Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="whakerpy.htmlmaker.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="BanList.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" href="HTTPDPolicy.html" class="wexa-link" data-target="_self"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="whakerpy.webapp.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
     </ul>
     <h2>Table of Contents</h2>
     <ul id="toc"></ul>
     <hr>
-    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://clamming.sf.net">ClammingPy</a></small></p>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
 </nav>
     <main id="main-content">
-    <section id="#whakerpy.httpd">    <h1>Module whakerpy.httpd</h1>
+    <section id="#whakerpy.httpd" class="chapter nonumber">    <h1>Module whakerpy.httpd</h1>
 <section id="#SignedURL">
 <h2>Class SignedURL</h2>
 
@@ -104,15 +71,17 @@ path + "\n" + unix_ts</p>
 
 <h5>Example</h5>
 
-<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">signer</span> <span class="o">=</span> <span class="n">SignedURL</span><span class="p">(</span><span class="n">secret</span><span class="o">=</span><span class="s1">&#39;YOUR_PRIVATE_SECRET&#39;</span><span class="p">)</span>
- <span class="o">&gt;&gt;&gt;</span> <span class="n">url</span> <span class="o">=</span> <span class="n">signer</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="s1">&#39;/text_12345.html&#39;</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
- <span class="o">&gt;&gt;&gt;</span> <span class="n">ok</span> <span class="o">=</span> <span class="n">signer</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="s1">&#39;/text_12345.html&#39;</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">signer</span> <span class="o">=</span> <span class="n">SignedURL</span><span class="p">(</span><span class="n">secret</span><span class="o">=</span><span class="s1">'YOUR_PRIVATE_SECRET'</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">url</span> <span class="o">=</span> <span class="n">signer</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="s1">'/text_12345.html'</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">ok</span> <span class="o">=</span> <span class="n">signer</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="s1">'/text_12345.html'</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
 </code></pre></div>
 
     </article>
 </section>
 <section>
 <h3 id="#constructor_SignedURL">Constructor</h3>
+<h4>__init__</h4>
+
     <article class="docstring">
 <p><em>Create the SignedURL helper.</em></p>
 
@@ -124,12 +93,12 @@ path + "\n" + unix_ts</p>
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create the SignedURL helper.</span>
+<span class="w">    </span><span class="sd">"""Create the SignedURL helper.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
+<span class="sd">    """</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__secret</span> <span class="o">=</span> <span class="kc">None</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span> <span class="o">=</span> <span class="s1">''</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span> <span class="o">=</span> <span class="s1">''</span>
 </code></pre></div>
 
     </details>
@@ -170,42 +139,42 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">configure</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">json_key</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">&#39;signed_url&#39;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Configure the signed URLs.</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">configure</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">json_key</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">'signed_url'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Configure the signed URLs.</span>
 
 <span class="sd">        :param config: (dict) Configuration dictionary.</span>
 <span class="sd">        :param json_key: (str) Key of the signed URLs list in dict.</span>
 <span class="sd">        :raises: TypeError: invalid argument type.</span>
 <span class="sd">        :raises: ValueError: dict content is invalid, or json_key is not a str.</span>
-<span class="sd">        :return: (dict) Loaded settings: {&quot;ttl&quot;: int, &quot;protect&quot;: list}.</span>
+<span class="sd">        :return: (dict) Loaded settings: {"ttl": int, "protect": list}.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="n">_cfg</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">json_key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">_cfg</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__secret</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
-        <span class="k">return</span> <span class="p">{</span><span class="s1">&#39;ttl&#39;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">&#39;protect&#39;</span><span class="p">:</span> <span class="p">[]}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span> <span class="o">=</span> <span class="s1">''</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span> <span class="o">=</span> <span class="s1">''</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s1">'ttl'</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">'protect'</span><span class="p">:</span> <span class="p">[]}</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">_cfg</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;JSON key &#39;</span><span class="si">{</span><span class="n">json_key</span><span class="si">}</span><span class="s2">&#39; must be a dict.&quot;</span><span class="p">)</span>
-    <span class="n">_secret</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;secret&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"JSON key '</span><span class="si">{</span><span class="n">json_key</span><span class="si">}</span><span class="s2">' must be a dict."</span><span class="p">)</span>
+    <span class="n">_secret</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'secret'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_non_empty_string</span><span class="p">(</span><span class="n">_secret</span><span class="p">)</span>
-    <span class="n">_ttl_seconds</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;ttl&#39;</span><span class="p">)</span>
+    <span class="n">_ttl_seconds</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ttl'</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_ttl_seconds</span><span class="p">(</span><span class="n">_ttl_seconds</span><span class="p">)</span>
-    <span class="n">_protect</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;protect&#39;</span><span class="p">)</span>
+    <span class="n">_protect</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'protect'</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">_protect</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;signed_url.protect must be a list.&#39;</span><span class="p">)</span>
-    <span class="n">_query_keys</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;query_keys&#39;</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'signed_url.protect must be a list.'</span><span class="p">)</span>
+    <span class="n">_query_keys</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'query_keys'</span><span class="p">,</span> <span class="p">{})</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">_query_keys</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;signed_url.query_keys must be a dict.&#39;</span><span class="p">)</span>
-    <span class="n">ts_key</span> <span class="o">=</span> <span class="n">_query_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;ts&#39;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'signed_url.query_keys must be a dict.'</span><span class="p">)</span>
+    <span class="n">ts_key</span> <span class="o">=</span> <span class="n">_query_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ts'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_non_empty_string</span><span class="p">(</span><span class="n">ts_key</span><span class="p">)</span>
-    <span class="n">sig_key</span> <span class="o">=</span> <span class="n">_query_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;sig&#39;</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span><span class="p">)</span>
+    <span class="n">sig_key</span> <span class="o">=</span> <span class="n">_query_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'sig'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_non_empty_string</span><span class="p">(</span><span class="n">sig_key</span><span class="p">)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">__secret</span> <span class="o">=</span> <span class="n">_secret</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__secret</span> <span class="o">=</span> <span class="n">_secret</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span> <span class="o">=</span> <span class="n">ts_key</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span> <span class="o">=</span> <span class="n">sig_key</span>
-    <span class="k">return</span> <span class="p">{</span><span class="s1">&#39;ttl&#39;</span><span class="p">:</span> <span class="n">_ttl_seconds</span><span class="p">,</span> <span class="s1">&#39;protect&#39;</span><span class="p">:</span> <span class="n">_protect</span><span class="p">}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s1">'ttl'</span><span class="p">:</span> <span class="n">_ttl_seconds</span><span class="p">,</span> <span class="s1">'protect'</span><span class="p">:</span> <span class="n">_protect</span><span class="p">}</span>
 </code></pre></div>
 
     </details>
@@ -246,8 +215,8 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">json_key</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">&#39;signed_url&#39;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Load signed URL configuration entries from a file.</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">json_key</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">'signed_url'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Load signed URL configuration entries from a file.</span>
 
 <span class="sd">        Entries are loaded from the given json_key.</span>
 
@@ -256,13 +225,13 @@ View Source
 <span class="sd">        :raises: TypeError: invalid argument type.</span>
 <span class="sd">        :raises: IOError: file does not exist.</span>
 <span class="sd">        :raises: ValueError: JSON content is invalid, or json_key is not a str.</span>
-<span class="sd">        :return: (dict) Loaded settings: {&quot;ttl&quot;: int, &quot;protect&quot;: list}.</span>
+<span class="sd">        :return: (dict) Loaded settings: {"ttl": int, "protect": list}.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_non_empty_string</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_non_empty_string</span><span class="p">(</span><span class="n">json_key</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">IOError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;SignedURL configuration file </span><span class="si">{</span><span class="n">filepath</span><span class="si">}</span><span class="s1"> does not exist.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">IOError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'SignedURL configuration file </span><span class="si">{</span><span class="n">filepath</span><span class="si">}</span><span class="s1"> does not exist.'</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__load_json</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">json_key</span><span class="p">)</span>
 </code></pre></div>
 
@@ -298,26 +267,26 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">match_protect</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">protect</span><span class="p">:</span> <span class="nb">list</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return True if the given path must be protected by a signed URL.</span>
+<span class="w">    </span><span class="sd">"""Return True if the given path must be protected by a signed URL.</span>
 
 <span class="sd">        Protection rules are defined as a list of dict:</span>
-<span class="sd">            {&quot;prefix&quot;: &quot;...&quot;, &quot;suffix&quot;: &quot;...&quot;}</span>
+<span class="sd">            {"prefix": "...", "suffix": "..."}</span>
 
 <span class="sd">        :param path: (str) URL path (with or without leading slash).</span>
 <span class="sd">        :param protect: (list) Protection rules.</span>
 <span class="sd">        :return: (bool)</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;SignedURL path must be a string.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'SignedURL path must be a string.'</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">protect</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;SignedURL protect must be a list.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'SignedURL protect must be a list.'</span><span class="p">)</span>
     <span class="n">normalized_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__normalize_path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">rule</span> <span class="ow">in</span> <span class="n">protect</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rule</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
             <span class="k">continue</span>
-        <span class="n">prefix</span> <span class="o">=</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;prefix&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
-        <span class="n">suffix</span> <span class="o">=</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;suffix&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
+        <span class="n">prefix</span> <span class="o">=</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'prefix'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+        <span class="n">suffix</span> <span class="o">=</span> <span class="n">rule</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'suffix'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">prefix</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">suffix</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
             <span class="k">continue</span>
         <span class="k">if</span> <span class="n">normalized_path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">prefix</span><span class="p">)</span> <span class="ow">and</span> <span class="n">normalized_path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">suffix</span><span class="p">):</span>
@@ -361,23 +330,23 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sign</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Return a signed URL for the given path.</span>
+<span class="w">    </span><span class="sd">"""Return a signed URL for the given path.</span>
 
-<span class="sd">        :param path: (str) URL path (example: &#39;text_123.html&#39;).</span>
-<span class="sd">        :param ttl_seconds: (int) Lifetime in seconds. The timestamp is &quot;now&quot;.</span>
+<span class="sd">        :param path: (str) URL path (example: 'text_123.html').</span>
+<span class="sd">        :param ttl_seconds: (int) Lifetime in seconds. The timestamp is "now".</span>
 <span class="sd">        :raises: TypeError: invalid argument type.</span>
 <span class="sd">        :raises: ValueError: invalid argument value.</span>
 <span class="sd">        :return: (str) Signed URL (path + query).</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__secret</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;SignedURL is not configured (secret is missing).&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'SignedURL is not configured (secret is missing).'</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_non_empty_string</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_ttl_seconds</span><span class="p">(</span><span class="n">ttl_seconds</span><span class="p">)</span>
     <span class="n">normalized_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__normalize_path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="n">now_ts</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">())</span>
     <span class="n">signature</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__hmac_signature</span><span class="p">(</span><span class="n">normalized_path</span><span class="p">,</span> <span class="n">now_ts</span><span class="p">)</span>
-    <span class="k">return</span> <span class="s1">&#39;</span><span class="si">{:s}</span><span class="s1">?</span><span class="si">{:s}</span><span class="s1">=</span><span class="si">{:d}</span><span class="s1">&amp;</span><span class="si">{:s}</span><span class="s1">=</span><span class="si">{:s}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">normalized_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span><span class="p">,</span> <span class="n">now_ts</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span><span class="p">,</span> <span class="n">signature</span><span class="p">)</span>
+    <span class="k">return</span> <span class="s1">'</span><span class="si">{:s}</span><span class="s1">?</span><span class="si">{:s}</span><span class="s1">=</span><span class="si">{:d}</span><span class="s1">&amp;</span><span class="si">{:s}</span><span class="s1">=</span><span class="si">{:s}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">normalized_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span><span class="p">,</span> <span class="n">now_ts</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span><span class="p">,</span> <span class="n">signature</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -410,20 +379,20 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">verify</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">query_string</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Verify that (path, query_string) contains a valid signature.</span>
+<span class="w">    </span><span class="sd">"""Verify that (path, query_string) contains a valid signature.</span>
 
-<span class="sd">        :param path: (str) URL path without query (example: &#39;/text_123.html&#39;).</span>
-<span class="sd">        :param query_string: (str) Raw query string (example: &#39;ts=...&amp;sig=...&#39;).</span>
+<span class="sd">        :param path: (str) URL path without query (example: '/text_123.html').</span>
+<span class="sd">        :param query_string: (str) Raw query string (example: 'ts=...&amp;sig=...').</span>
 <span class="sd">        :param ttl_seconds: (int) Accepted lifetime in seconds.</span>
 <span class="sd">        :return: (bool) True if valid, False otherwise.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__secret</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;SignedURL is not configured (secret is missing).&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'SignedURL is not configured (secret is missing).'</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;SignedURL path must be a string.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'SignedURL path must be a string.'</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">query_string</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;SignedURL query_string must be a string.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'SignedURL query_string must be a string.'</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_ttl_seconds</span><span class="p">(</span><span class="n">ttl_seconds</span><span class="p">)</span>
     <span class="n">normalized_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__normalize_path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="n">ts_value</span><span class="p">,</span> <span class="n">sig_value</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__extract_ts_sig</span><span class="p">(</span><span class="n">query_string</span><span class="p">)</span>
@@ -450,9 +419,9 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">check_ttl_seconds</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;SignedURL ttl_seconds must be an int.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'SignedURL ttl_seconds must be an int.'</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">value</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">&#39;SignedURL ttl_seconds must be &gt; 0.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'SignedURL ttl_seconds must be &gt; 0.'</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -467,9 +436,9 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">check_non_empty_string</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Given &#39;</span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">&#39; must be a string.&quot;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Given '</span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">' must be a string."</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Given &#39;</span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">&#39; must be non-empty.&quot;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Given '</span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">' must be non-empty."</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -486,12 +455,12 @@ View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__normalize_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
     <span class="n">p</span> <span class="o">=</span> <span class="n">path</span>
-    <span class="k">if</span> <span class="s1">&#39;?&#39;</span> <span class="ow">in</span> <span class="n">p</span><span class="p">:</span>
-        <span class="n">p</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">&#39;?&#39;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;/&#39;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="n">p</span> <span class="o">=</span> <span class="s1">&#39;/&#39;</span> <span class="o">+</span> <span class="n">p</span>
-    <span class="k">while</span> <span class="s1">&#39;//&#39;</span> <span class="ow">in</span> <span class="n">p</span><span class="p">:</span>
-        <span class="n">p</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">&#39;//&#39;</span><span class="p">,</span> <span class="s1">&#39;/&#39;</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s1">'?'</span> <span class="ow">in</span> <span class="n">p</span><span class="p">:</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'?'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'/'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="s1">'/'</span> <span class="o">+</span> <span class="n">p</span>
+    <span class="k">while</span> <span class="s1">'//'</span> <span class="ow">in</span> <span class="n">p</span><span class="p">:</span>
+        <span class="n">p</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'//'</span><span class="p">,</span> <span class="s1">'/'</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">p</span>
 </code></pre></div>
 
@@ -505,7 +474,7 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__hmac_signature</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">unix_ts</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-    <span class="n">payload</span> <span class="o">=</span> <span class="s1">&#39;</span><span class="si">{:s}</span><span class="se">\n</span><span class="si">{:d}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">unix_ts</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+    <span class="n">payload</span> <span class="o">=</span> <span class="s1">'</span><span class="si">{:s}</span><span class="se">\n</span><span class="si">{:d}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">unix_ts</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">)</span>
     <span class="n">digest</span> <span class="o">=</span> <span class="n">hmac</span><span class="o">.</span><span class="n">new</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__secret</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
     <span class="k">return</span> <span class="n">digest</span>
 </code></pre></div>
@@ -594,17 +563,17 @@ Expected JSON structure:
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__load_json</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">json_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Load signed URL configuration from a JSON file.</span>
+<span class="w">    </span><span class="sd">"""Load signed URL configuration from a JSON file.</span>
 
 <span class="sd">        It reads config values and updates this instance fields.</span>
 <span class="sd">        Expected JSON structure:</span>
 <span class="sd">            {</span>
-<span class="sd">                &quot;WhakerPy&quot;: {</span>
-<span class="sd">                    &quot;signed_url&quot;: {</span>
-<span class="sd">                        &quot;secret&quot;: &quot;...&quot;,</span>
-<span class="sd">                        &quot;ttl&quot;: 3600,</span>
-<span class="sd">                        &quot;protect&quot;: [...],</span>
-<span class="sd">                        &quot;query_keys&quot;: {&quot;ts&quot;: &quot;ts&quot;, &quot;sig&quot;: &quot;sig&quot;}</span>
+<span class="sd">                "WhakerPy": {</span>
+<span class="sd">                    "signed_url": {</span>
+<span class="sd">                        "secret": "...",</span>
+<span class="sd">                        "ttl": 3600,</span>
+<span class="sd">                        "protect": [...],</span>
+<span class="sd">                        "query_keys": {"ts": "ts", "sig": "sig"}</span>
 <span class="sd">                    }</span>
 <span class="sd">                }</span>
 <span class="sd">            }</span>
@@ -614,19 +583,19 @@ View Source
 <span class="sd">        :raises: ValueError:</span>
 <span class="sd">        :raises: KeyError:</span>
 <span class="sd">        :raises: TypeError:</span>
-<span class="sd">        :return: (dict)   {&quot;ttl&quot;: &lt;int&gt;, &quot;protect&quot;: &lt;list&gt;}</span>
+<span class="sd">        :return: (dict)   {"ttl": &lt;int&gt;, "protect": &lt;list&gt;}</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
-    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
+<span class="sd">        """</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
         <span class="k">try</span><span class="p">:</span>
             <span class="n">_full_data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">fp</span><span class="p">)</span>
         <span class="k">except</span> <span class="n">json</span><span class="o">.</span><span class="n">JSONDecodeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;Invalid JSON file: </span><span class="si">{</span><span class="n">filepath</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-    <span class="k">if</span> <span class="s1">&#39;WhakerPy&#39;</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_full_data</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">filepath</span><span class="si">!r}</span><span class="s2"> is missing the required &#39;WhakerPy&#39; section.&quot;</span><span class="p">)</span>
-    <span class="n">_section</span> <span class="o">=</span> <span class="n">_full_data</span><span class="p">[</span><span class="s1">&#39;WhakerPy&#39;</span><span class="p">]</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'Invalid JSON file: </span><span class="si">{</span><span class="n">filepath</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+    <span class="k">if</span> <span class="s1">'WhakerPy'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_full_data</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">filepath</span><span class="si">!r}</span><span class="s2"> is missing the required 'WhakerPy' section."</span><span class="p">)</span>
+    <span class="n">_section</span> <span class="o">=</span> <span class="n">_full_data</span><span class="p">[</span><span class="s1">'WhakerPy'</span><span class="p">]</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">_section</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">&quot;JSON key &#39;WhakerPy&#39; must be a dict.&quot;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"JSON key 'WhakerPy' must be a dict."</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">_section</span><span class="p">)</span>
 </code></pre></div>
 
@@ -638,7 +607,32 @@ View Source
     
             <footer>
                 <p class="copyright">Copyright (C) 2023-2026 Brigitte Bigi, CNRS, Laboratoire Parole et Langage, Aix-en-Provence, France</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
             </footer>
         
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
+            data-base="./Whakerexa-2.1/wexa_statics/"
+            data-extras="js/extras/book.js"></script>
+
 </body>
 </html>

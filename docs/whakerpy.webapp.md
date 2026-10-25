@@ -47,6 +47,8 @@ def __init__(self, json_filename: str | None=None):
     self._pages = dict()
     self.signed_url = None
     self.blacklist = None
+    self.blacklist_path = None
+    self.banlist = None
     if json_filename is not None:
         section = self.__get_json_whakerpy_section(json_filename)
         self._main_path = section['pagespath']
@@ -57,6 +59,10 @@ def __init__(self, json_filename: str | None=None):
                 self._default = name
         if 'blacklist' in section:
             self.blacklist = section['blacklist']
+        if 'blacklist_path' in section:
+            self.blacklist_path = section['blacklist_path']
+        if 'banlist' in section:
+            self.banlist = section['banlist']
         if 'signed_url' in section:
             self.signed_url = section['signed_url']
     else:
@@ -694,7 +700,7 @@ def __init__(self, default_path: str='', default_filename: str='index.html', web
         self.__web_site_data = WebSiteData(self.__dynamic_pages[1])
     self._pages = dict()
     if default_web_json is not None:
-        self.__policy.configure({'blacklist': self.__web_site_data.blacklist, 'signed_url': self.__web_site_data.signed_url})
+        self.__policy.configure({'blacklist': self.__web_site_data.blacklist, 'blacklist_path': self.__web_site_data.blacklist_path, 'banlist': self.__web_site_data.banlist, 'signed_url': self.__web_site_data.signed_url})
 ```
 
 *Initialize the WSGIApplication instance.*
@@ -825,9 +831,12 @@ def __serve_dynamic_content(self, page_name: str, filepath: str, environ, handle
 ```python
 def __check_policy_compliance(self, requested_path: str, filepath: str, environ: dict, start_response):
     query = environ.get('QUERY_STRING', '')
-    allowed, content, status, mime = self.__policy.check(requested_path, query, environ)
+    address = environ.get('REMOTE_ADDR', '')
+    allowed, content, status, mime = self.__policy.check(requested_path, query, environ, address)
     if allowed is False:
-        headers = HTTPDHandlerUtils.build_default_headers(filepath, content, browser_cache=False, varnish=False)
+        headers = list()
+        if mime is not None:
+            headers.append(('Content-Type', mime))
         start_response(repr(status), headers)
         return content
     return None
@@ -923,4 +932,4 @@ def __contains__(self, page_name: str) -> bool:
 
 
 
-~ Created using [Clamming](https://clamming.sf.net) version 2.1 ~
+~ Created using [Clamming](https://github.com/brigitte-bigi/ClammingPy) version 3.3 ~

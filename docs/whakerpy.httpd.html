@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="">
 
         <head>
             
@@ -10,82 +10,49 @@
             <meta name="description" content="Python Class Documentation of HTMLTreeError. " />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/wexa.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/book.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
-
-            <!-- Whakerexa JS loader: ES6 modules on http(s), bundle on file:// -->
-            <script>
-            (function () {
-              const usingFile = (window.location.protocol === 'file:');
-              const s = document.createElement('script');
-            
-              if (usingFile) {
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.bundle.js';
-              } else {
-                s.type = 'module';
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.js';
-              }
-            
-              s.onload = function () {
-                window.Wexa.onload.addLoadFunction(function () {
-                  const book = new window.Wexa.Book("main-content");
-                  book.fill_table(false);
-                });
-              };
-            
-              document.head.appendChild(s);
-            })();
-            </script>
 
        </head>
        
-       <body class="light">
+       <body>
         <header>
 
             <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
                 Go to main content
             </a>
-            <nav>
-                <ul>
-                    <li>
-                        <button id="btn-contrast" role="menuitem" class="print-off" onclick="window.Wexa.accessibility.switch_contrast_scheme()" aria-label="Contrast">
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/contrast_switcher.jpg" alt="Contrast" id="img-contrast"/>
-                        </button>
-                    </li>
-                    <li>
-                        <button id="btn-theme" class="print-off" role="menuitem" onclick="window.Wexa.accessibility.switch_color_scheme()" aria-label="Theme" >
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/theme_switcher.png" alt="Theme" id="img-theme"/>
-                        </button>
-                    </li>
-                </ul>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.3</h1>
+    <h1>WhakerPy 2.4</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
-    <nav id="nav-book" class="side-nav">
-    <h1>WhakerPy 2.3</h1>
+    <nav id="nav-book" class="book-toc" aria-label="Table of contents">
+    <h1>WhakerPy 2.4</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
-<li><a role="button" tabindex="0" href="whakerpy.htmlmaker.html"> &crarr; Prev. Module</a></li>
-<li><a role="button" tabindex="0" href="HTMLTree.html"> &uarr; Prev. Class</a></li>
-<li><a role="button" tabindex="0" href="index.html"> &#8962; Index</a></li>
-<li><a role="button" tabindex="0" aria-disabled="true"> &darr; Next Class</a></li>
-<li><a role="button" tabindex="0" href="whakerpy.webapp.html"> &rdsh; Next Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="whakerpy.htmlmaker.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="HTMLTree.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" aria-disabled="true"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="whakerpy.webapp.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
     </ul>
     <h2>Table of Contents</h2>
     <ul id="toc"></ul>
     <hr>
-    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://clamming.sf.net">ClammingPy</a></small></p>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
 </nav>
     <main id="main-content">
-    <section id="#whakerpy.httpd">
+    <section id="#whakerpy.httpd" class="chapter nonumber">
     <h1>whakerpy.httpd module</h1>
     <section id="readme">
 
@@ -132,7 +99,7 @@ It implements <strong>transport, routing, and security policies</strong>.</p>
 </tr>
 <tr>
   <td>Security / routing policies</td>
-  <td><code>HTTPDPolicy</code>, <code>Blacklist</code>, <code>SignedURL</code></td>
+  <td><code>HTTPDPolicy</code>, <code>BlackListAgent</code>, <code>BlackListPath</code>, <code>BanList</code>, <code>SignedURL</code></td>
 </tr>
 <tr>
   <td>Static file access control</td>
@@ -246,7 +213,9 @@ not prevent the page from being served: the baked page is returned with a
 <p>Current policies implemented:</p>
 
 <ul>
-<li>blacklist (User-Agent and/or path)</li>
+<li>temporary ban of the client addresses that met a forbidden URL path</li>
+<li>blacklist of user agents</li>
+<li>blacklist of URL paths</li>
 <li>signed URLs (time-limited access)</li>
 </ul>
 
@@ -266,13 +235,49 @@ not prevent the page from being served: the baked page is returned with a
 <li>HTML rewriting for signed URLs exists</li>
 </ul>
 
-<h3>Blacklist</h3>
+<h3>Blacklist, BlackListAgent, BlackListPath</h3>
 
 <p>Role:</p>
 
 <ul>
-<li>store and match forbidden patterns</li>
+<li>store and match forbidden entries</li>
 </ul>
+
+<p><code>Blacklist</code> stores the entries and reads them from a dict or from a file.
+It is the base class of the two blacklists of the package. Each subclass
+tells what an entry is tested against, and with which rule:</p>
+
+<table>
+<thead>
+<tr>
+  <th>Class</th>
+  <th>Tested against</th>
+  <th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>BlackListAgent</code></td>
+  <td>the <code>User-Agent</code> header</td>
+  <td>the entry is a substring of the header</td>
+</tr>
+<tr>
+  <td><code>BlackListPath</code></td>
+  <td>the URL path</td>
+  <td>the path starts with the entry, or ends with it</td>
+</tr>
+</tbody>
+</table>
+
+<p>The two lists are configured by two distinct keys of the <code>"WhakerPy"</code>
+section: <code>"blacklist"</code> holds the user agents, <code>"blacklist_path"</code> holds the
+URL paths. The <code>"blacklist"</code> key is tested against the <code>User-Agent</code> only:
+a path fragment written there has no effect any more, and has to be moved
+to <code>"blacklist_path"</code>.</p>
+
+<p>An entry of <code>"blacklist_path"</code> is written the way it appears in the path:
+<code>/wp-login.php</code>, <code>/.git/</code>, <code>.php</code>. The middle of a path is never tested, so
+an entry rejects what it names and nothing else.</p>
 
 <p>Characteristics:</p>
 
@@ -280,6 +285,49 @@ not prevent the page from being served: the baked page is returned with a
 <li>configuration-based</li>
 <li>supports file-based or dict-based configuration</li>
 <li>pure matching logic</li>
+</ul>
+
+<p>It does <strong>not</strong>:</p>
+
+<ul>
+<li>decide responses</li>
+<li>know HTTP semantics</li>
+</ul>
+
+<h3>BanList</h3>
+
+<p>Role:</p>
+
+<ul>
+<li>reject, during a short duration, the addresses that met a forbidden path</li>
+</ul>
+
+<p>Characteristics:</p>
+
+<ul>
+<li>an address is recorded by <code>HTTPDPolicy</code> when <code>BlackListPath</code> matched</li>
+<li>the comparison is exact: an address is never a part of another one</li>
+<li>the entries are stored in a file, shared by the processes of a server</li>
+<li>an entry older than the duration is ignored, and dropped when the file is
+written</li>
+</ul>
+
+<p>The <code>"banlist"</code> key of the <code>"WhakerPy"</code> section holds the path of that file
+and the duration in seconds:</p>
+
+<div class="highlight"><pre><span></span><code><span class="s2">"banlist"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"file"</span><span class="p">:</span> <span class="s2">"banned.txt"</span><span class="p">,</span> <span class="s2">"duration"</span><span class="p">:</span> <span class="mi">7200</span><span class="p">}</span>
+</code></pre></div>
+
+<p>The path is used as it is written, so a relative one depends on the working
+directory of the server. This list is the only state the package keeps
+while a server runs, and a site has two conditions to check before it
+enables the key:</p>
+
+<ul>
+<li><code>REMOTE_ADDR</code> must carry the address of the visitor and not the one of a
+relay of the hosting, otherwise a single ban reaches every reader</li>
+<li>the duration stays short, because a campus or a mobile operator shares
+one address between many readers</li>
 </ul>
 
 <p>It does <strong>not</strong>:</p>
@@ -430,6 +478,7 @@ response sent</p>
 <li>no hidden coupling between UI and security</li>
 <li>same behavior in local and production environments</li>
 <li>no cookies, no sessions, no external dependencies</li>
+<li>one state only, on disk: the temporary list of banned addresses</li>
 </ul>
 
 <p>This package is the <strong>boundary</strong> between applications and the web.</p>
@@ -440,110 +489,162 @@ response sent</p>
 
         <section class="cards-panel">
         <article class="card">
-            <header><span>1</span></header>
-            <main>
+            <div class="card-header"><span>1</span></div>
+            <div class="card-body">
                 <h3>UnixPermissions</h3>
-            </main>
-            <footer>
-                <a role="button" href="UnixPermissions.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-UnixPermissions" class="wexa-link" data-target="_self" href="UnixPermissions.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>2</span></header>
-            <main>
+            <div class="card-header"><span>2</span></div>
+            <div class="card-body">
                 <h3>FileAccessChecker</h3>
-            </main>
-            <footer>
-                <a role="button" href="FileAccessChecker.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-FileAccessChecker" class="wexa-link" data-target="_self" href="FileAccessChecker.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>3</span></header>
-            <main>
+            <div class="card-header"><span>3</span></div>
+            <div class="card-body">
                 <h3>BaseResponseRecipe</h3>
-            </main>
-            <footer>
-                <a role="button" href="BaseResponseRecipe.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-BaseResponseRecipe" class="wexa-link" data-target="_self" href="BaseResponseRecipe.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>4</span></header>
-            <main>
+            <div class="card-header"><span>4</span></div>
+            <div class="card-body">
                 <h3>HTTPDStatus</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTTPDStatus.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTTPDStatus" class="wexa-link" data-target="_self" href="HTTPDStatus.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>5</span></header>
-            <main>
+            <div class="card-header"><span>5</span></div>
+            <div class="card-body">
                 <h3>HTTPDValueError</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTTPDValueError.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTTPDValueError" class="wexa-link" data-target="_self" href="HTTPDValueError.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>6</span></header>
-            <main>
+            <div class="card-header"><span>6</span></div>
+            <div class="card-body">
                 <h3>HTTPDHandler</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTTPDHandler.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTTPDHandler" class="wexa-link" data-target="_self" href="HTTPDHandler.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>7</span></header>
-            <main>
+            <div class="card-header"><span>7</span></div>
+            <div class="card-body">
                 <h3>HTTPDHandlerUtils</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTTPDHandlerUtils.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTTPDHandlerUtils" class="wexa-link" data-target="_self" href="HTTPDHandlerUtils.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>8</span></header>
-            <main>
+            <div class="card-header"><span>8</span></div>
+            <div class="card-body">
                 <h3>BaseHTTPDServer</h3>
-            </main>
-            <footer>
-                <a role="button" href="BaseHTTPDServer.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-BaseHTTPDServer" class="wexa-link" data-target="_self" href="BaseHTTPDServer.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>9</span></header>
-            <main>
+            <div class="card-header"><span>9</span></div>
+            <div class="card-body">
                 <h3>Blacklist</h3>
-            </main>
-            <footer>
-                <a role="button" href="Blacklist.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-Blacklist" class="wexa-link" data-target="_self" href="Blacklist.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>10</span></header>
-            <main>
+            <div class="card-header"><span>10</span></div>
+            <div class="card-body">
+                <h3>BlackListAgent</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-BlackListAgent" class="wexa-link" data-target="_self" href="BlackListAgent.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>11</span></div>
+            <div class="card-body">
+                <h3>BlackListPath</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-BlackListPath" class="wexa-link" data-target="_self" href="BlackListPath.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>12</span></div>
+            <div class="card-body">
+                <h3>BanList</h3>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-BanList" class="wexa-link" data-target="_self" href="BanList.html">Read me →</a>
+            </div>
+        </article>
+        <article class="card">
+            <div class="card-header"><span>13</span></div>
+            <div class="card-body">
                 <h3>SignedURL</h3>
-            </main>
-            <footer>
-                <a role="button" href="SignedURL.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-SignedURL" class="wexa-link" data-target="_self" href="SignedURL.html">Read me →</a>
+            </div>
         </article>
         <article class="card">
-            <header><span>11</span></header>
-            <main>
+            <div class="card-header"><span>14</span></div>
+            <div class="card-body">
                 <h3>HTTPDPolicy</h3>
-            </main>
-            <footer>
-                <a role="button" href="HTTPDPolicy.html">Read me →</a>
-            </footer>
+            </div>
+            <div class="card-footer">
+                <a role="button" id="card-link-HTTPDPolicy" class="wexa-link" data-target="_self" href="HTTPDPolicy.html">Read me →</a>
+            </div>
         </article>
         </section>
     </section>    </main>
     
             <footer>
                 <p class="copyright">Copyright (C) 2023-2026 Brigitte Bigi, CNRS, Laboratoire Parole et Langage, Aix-en-Provence, France</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
             </footer>
         
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
+            data-base="./Whakerexa-2.1/wexa_statics/"
+            data-extras="js/extras/book.js"></script>
+
 </body>
 </html>

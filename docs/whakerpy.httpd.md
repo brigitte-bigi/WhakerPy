@@ -987,7 +987,7 @@ def do_GET(self) -> None:
     mime_type = HTTPDHandlerUtils.get_mime_type(self.path)
     allowed = True
     if hasattr(self.server, 'policy_check') is True:
-        allowed, content, status, mime = self.server.policy_check(self.path, query_string, self.headers)
+        allowed, content, status, mime = self.server.policy_check(self.path, query_string, self.headers, self.client_address[0])
     if allowed is True:
         if os.path.exists(handler_utils.get_path()) or os.path.exists(handler_utils.get_path()[1:]):
             content, status = handler_utils.static_content(self.path[1:])
@@ -1035,12 +1035,15 @@ def do_POST(self) -> None:
     handler_utils = HTTPDHandlerUtils(self.headers, raw_path, self.get_default_page())
     self.path = handler_utils.get_path()
     allowed = True
+    mime_type = 'text/html'
     if hasattr(self.server, 'policy_check') is True:
-        allowed, content, status, mime = self.server.policy_check(self.path, query_string, self.headers)
+        allowed, content, status, mime = self.server.policy_check(self.path, query_string, self.headers, self.client_address[0])
     if allowed is True:
         events, accept = handler_utils.process_post(self.rfile)
         content, status = self._bakery(handler_utils, events, accept)
-    self._response(content, status.code, 'text/html')
+    else:
+        mime_type = mime
+    self._response(content, status.code, mime_type)
 ```
 
 *Prepare the response to a POST request.*
@@ -1351,17 +1354,21 @@ e.g. for a plain HTML form using method="get".
 ```python
 @staticmethod
 def blacklisted_page_answer() -> tuple:
-    """Create the response with 418 (forbidden) status code.
+    """Create the response with 403 (forbidden) status code.
+
+        The response content is empty: a refused request gets the registered
+        status of a refusal, and nothing else.
 
         :return: (tuple) Response content and status to send back to the client
 
         """
-    status = HTTPDStatus(418)
-    content = status.to_html(encode=True, msg_error="I'm a Teapot. If you are not a robot, send an e-mail to the administrator.")
-    return (content, status)
+    return (b'', HTTPDStatus(403))
 ```
 
-*Create the response with 418 (forbidden) status code.*
+*Create the response with 403 (forbidden) status code.*
+
+The response content is empty: a refused request gets the registered
+status of a refusal, and nothing else.
 
 ##### Returns
 
@@ -1809,7 +1816,7 @@ def __extract_body_content(self, content) -> dict:
     else:
         data = dict(parse_qsl(data, keep_blank_values=True, strict_parsing=False))
     if 'upload_file' in data:
-        logging.debug(f' -- upload_file[{data['upload_file']['filename']}]')
+        logging.debug(f" -- upload_file[{data['upload_file']['filename']}]")
     return data
 ```
 
@@ -2026,9 +2033,11 @@ This server stores:
 - dynamic pages ("_pages") used by the bakery system,
 - the default page name ("_default"),
 - an optional HTTP policy with:
-1. a persistent blacklist of URL paths used by HTTPDHandler
-to reject abusive requests as early as possible.
+1. a persistent blacklist of user agents and a persistent blacklist
+of URL paths, used by HTTPDHandler to reject abusive requests as
+early as possible.
 2. a set of signed URLs
+3. a temporary list of banned client addresses
 
 
 ### Constructor
@@ -2066,13 +2075,15 @@ def configure(self, **kwargs) -> None:
 
         Optional keys in config dict:
             - "app": application name
-            - "blacklist": list of blacklisted URL paths
+            - "blacklist": list of blacklisted user agents
+            - "blacklist_path": list of blacklisted URL paths
+            - "banlist": file and duration of the temporary ban of addresses
             - "signed_url": signed URL path
 
         :param kwargs: (dict) Configuration dictionary.
 
         """
-    self._policy.configure({'blacklist': kwargs.get('blacklist', None), 'signed_url': kwargs.get('signed_url', None)})
+    self._policy.configure({'blacklist': kwargs.get('blacklist', None), 'blacklist_path': kwargs.get('blacklist_path', None), 'banlist': kwargs.get('banlist', None), 'signed_url': kwargs.get('signed_url', None)})
     self._create_pages(**kwargs)
 ```
 
@@ -2084,7 +2095,9 @@ of the BaseResponseRecipe class.
 
 Optional keys in config dict:
 - "app": application name
-- "blacklist": list of blacklisted URL paths
+- "blacklist": list of blacklisted user agents
+- "blacklist_path": list of blacklisted URL paths
+- "banlist": file and duration of the temporary ban of addresses
 - "signed_url": signed URL path
 
 ##### Parameters
@@ -2094,37 +2107,39 @@ Optional keys in config dict:
 #### policy_check
 
 ```python
-def policy_check(self, path: str, query_string: str, headers) -> tuple:
+def policy_check(self, path: str, query_string: str, headers, client_address: str) -> tuple:
     """Check the request against policies and return decision and response.
 
         Returned values are:
             - allowed: (bool) True if request is accepted
-            - content: (bytes|None) HTML bytes if rejected, otherwise None
+            - content: (bytes|None) Response body if rejected, otherwise None
             - status: (HTTPDStatus|None) Status if rejected, otherwise None
-            - mime_type: (str|None) Mime if rejected, otherwise None
+            - mime_type: (str|None) Mime of the body, None if the body is empty
 
         :param path: (str) Normalized URL path (without query).
         :param query_string: (str) Raw query string (without '?').
         :param headers: (Any) Request headers or environ. Must support ".get(...)".
+        :param client_address: (str) The address of the client of the request.
         :return: (tuple) (allowed, content, status, mime_type)
 
         """
-    return self._policy.check(path, query_string, headers)
+    return self._policy.check(path, query_string, headers, client_address)
 ```
 
 *Check the request against policies and return decision and response.*
 
 Returned values are:
 - allowed: (bool) True if request is accepted
-- content: (bytes|None) HTML bytes if rejected, otherwise None
+- content: (bytes|None) Response body if rejected, otherwise None
 - status: (HTTPDStatus|None) Status if rejected, otherwise None
-- mime_type: (str|None) Mime if rejected, otherwise None
+- mime_type: (str|None) Mime of the body, None if the body is empty
 
 ##### Parameters
 
 - **path**: (*str*) Normalized URL path (without query).
 - **query_string**: (*str*) Raw query string (without '?').
 - **headers**: (Any) Request headers or environ. Must support ".get(...)".
+- **client_address**: (*str*) The address of the client of the request.
 
 
 ##### Returns
@@ -2221,23 +2236,15 @@ Below is an example on how to override this method:
 
 ### Description
 
-*Manager of a list of blacklisted websites.*
+*Manager of a list of entries to be rejected.*
 
-A blacklist is a set of URL paths that can be blacklisted by a website,
-managed as a persistent set of URL paths to be rejected.
+A blacklist is a set of entries, each one a plain string, configured
+from a dictionary or loaded from a file. This class is the base of the
+blacklists of the package: what an entry is tested against, and with
+which rule, is the matter of each subclass.
 
-The blacklist stores URL paths as strings, for example:
-- /bot.html
-- /admin/
-- /foo/bar
-
-A match can be:
-- exact match
-- parent-path match
-
-Example:
-If '/admin' is in the blacklist, then '/admin', '/admin/', and
-'/admin/page.html' are considered blacklisted.
+BlackListAgent tests an entry against a User-Agent header.
+BlackListPath tests an entry against a URL path.
 
 
 ### Constructor
@@ -2247,7 +2254,7 @@ If '/admin' is in the blacklist, then '/admin', '/admin/', and
 ```python
 def __init__(self) -> None:
     """Create an empty blacklist."""
-    self.__blacklist = set()
+    self._blacklist = set()
 ```
 
 *Create an empty blacklist.*
@@ -2275,7 +2282,7 @@ def configure(self, config: dict, json_key: str='blacklist') -> int:
         if isinstance(it, str) is True and len(it) > 0:
             out.add(it)
             logging.info("Blacklisted entry '" + it + "'")
-    self.__blacklist = out
+    self._blacklist = out
     return len(out)
 ```
 
@@ -2307,7 +2314,7 @@ def match(self, value: str) -> bool:
         """
     if type(value) is not str:
         raise TypeError('Value must be a string.')
-    for entry in self.__blacklist:
+    for entry in self._blacklist:
         if entry in value:
             return True
     return False
@@ -2391,7 +2398,7 @@ def __load_text(self, filepath: str) -> int:
             if len(s) == 0 or s.startswith('#'):
                 continue
             items.add(s)
-    self.__blacklist = items
+    self._blacklist = items
     return len(items)
 ```
 
@@ -2425,7 +2432,7 @@ def __load_json(self, filepath: str, json_key: str) -> int:
 ```python
 def __contains__(self, item):
     """Return True if the given URL path exists in the blacklist."""
-    return item in self.__blacklist
+    return item in self._blacklist
 ```
 
 *Return True if the given URL path exists in the blacklist.*
@@ -2434,7 +2441,7 @@ def __contains__(self, item):
 
 ```python
 def __str__(self):
-    return str(self.__blacklist)
+    return str(self._blacklist)
 ```
 
 
@@ -2443,10 +2450,363 @@ def __str__(self):
 
 ```python
 def __repr__(self):
-    return 'Blacklist: ' + str(self.__blacklist)
+    return self.__class__.__name__ + ': ' + str(self._blacklist)
 ```
 
 
+
+
+
+## Class `BlackListAgent`
+
+### Description
+
+*Manager of a list of user agents to be rejected.*
+
+An entry is a plain string token, for example 'SemrushBot'. The rule is
+the one of the base class, a substring search, because the name of an
+agent is written inside a longer header value.
+
+
+### Constructor
+
+#### __init__
+
+```python
+def __init__(self) -> None:
+    """Create an empty blacklist."""
+    self._blacklist = set()
+```
+
+*Create an empty blacklist.*
+
+
+
+## Class `BlackListPath`
+
+### Description
+
+*Manager of a list of URL paths to be rejected.*
+
+An entry is a folder name, a file name or an extension, written the way
+it appears in the path, for example:
+- /wp-login.php
+- /.git/
+- .php
+
+A match can be:
+- exact match
+- parent-path match
+- extension match
+
+Example:
+If '/admin' is in the blacklist, then '/admin', '/admin/' and
+'/admin/page.html' are considered blacklisted. If '.php' is in the
+blacklist, then '/index.php' and '/wp/admin.php' are too.
+
+
+### Constructor
+
+#### __init__
+
+```python
+def __init__(self) -> None:
+    """Create an empty blacklist."""
+    self._blacklist = set()
+```
+
+*Create an empty blacklist.*
+
+
+
+### Public functions
+
+#### match
+
+```python
+def match(self, value: str) -> bool:
+    """Override. Return True if an entry starts or ends the given path.
+
+        The middle of a path is never tested: an entry rejects the path it
+        names, and nothing else.
+
+        :param value: (str) A URL path to test, without its query string.
+        :return: (bool) True if blacklisted, False otherwise.
+
+        """
+    if type(value) is not str:
+        raise TypeError('Value must be a string.')
+    for entry in self._blacklist:
+        if value.startswith(entry) is True:
+            return True
+        if value.endswith(entry) is True:
+            return True
+    return False
+```
+
+*Override. Return True if an entry starts or ends the given path.*
+
+The middle of a path is never tested: an entry rejects the path it
+names, and nothing else.
+
+##### Parameters
+
+- **value**: (*str*) A URL path to test, without its query string.
+
+
+##### Returns
+
+- (*bool*) True if blacklisted, False otherwise.
+
+
+
+## Class `BanList`
+
+### Description
+
+*Manager of a temporary list of client addresses to be rejected.*
+
+An address is recorded when a request met a forbidden URL path, and it
+is rejected during the duration given by the configuration.
+
+The list is stored in a file, so that the processes of a server share
+it and it survives a reload. A line of the file is an address and the
+time it was recorded:
+
+192.0.2.4 1761220000.0
+
+An address matches when it is written in the file and its line is not
+older than the duration. The comparison is exact: an address is never a
+part of another one.
+
+
+### Constructor
+
+#### __init__
+
+```python
+def __init__(self):
+    """Create a ban list with no file and no duration.
+
+    """
+    self.__filename = ''
+    self.__duration = 0
+```
+
+*Create a ban list with no file and no duration.*
+
+
+
+
+
+### Public functions
+
+#### configure
+
+```python
+def configure(self, config: dict, json_key: str='banlist') -> dict:
+    """Configure the ban list.
+
+        The section of the given key is a dict with two required values:
+        "file" is the path of the file where the addresses are stored, and
+        "duration" is the number of seconds an address is rejected.
+
+        If the key is missing, the ban list is disabled.
+
+        :param config: (dict) Configuration dictionary.
+        :param json_key: (str) Key of the ban list dict in dict.
+        :raises: TypeError: the section is not a dict.
+        :raises: ValueError: a required value is missing or invalid.
+        :return: (dict) Loaded settings: {"file": str, "duration": int}.
+
+        """
+    _cfg = config.get(json_key, None)
+    if _cfg is None:
+        self.__filename = ''
+        self.__duration = 0
+        return {'file': '', 'duration': 0}
+    if isinstance(_cfg, dict) is False:
+        raise TypeError(f"JSON key '{json_key}' must be a dict.")
+    _filename = _cfg.get('file', '')
+    if type(_filename) is not str or len(_filename) == 0:
+        raise ValueError(f'{json_key}.file must be a non-empty string.')
+    _duration = _cfg.get('duration', 0)
+    if isinstance(_duration, int) is False or _duration <= 0:
+        raise ValueError(f'{json_key}.duration must be a number of seconds.')
+    self.__filename = _filename
+    self.__duration = _duration
+    return {'file': _filename, 'duration': _duration}
+```
+
+*Configure the ban list.*
+
+The section of the given key is a dict with two required values:
+"file" is the path of the file where the addresses are stored, and
+"duration" is the number of seconds an address is rejected.
+
+If the key is missing, the ban list is disabled.
+
+##### Parameters
+
+- **config**: (*dict*) Configuration dictionary.
+- **json_key**: (*str*) Key of the ban list dict in dict.
+
+
+##### Raises
+
+- *TypeError*: the section is not a dict.
+- *ValueError*: a required value is missing or invalid.
+
+
+##### Returns
+
+- **(dict) Loaded settings**: {"file": str, "duration": int}.
+
+#### match
+
+```python
+def match(self, address: str) -> bool:
+    """Return True if the given address is banned.
+
+        :param address: (str) The address of a client.
+        :raises: TypeError: address is not a string.
+        :return: (bool) True if the address was recorded and did not expire.
+
+        """
+    if type(address) is not str:
+        raise TypeError('Address must be a string.')
+    if len(self.__filename) == 0 or len(address) == 0:
+        return False
+    return address in self.__read()
+```
+
+*Return True if the given address is banned.*
+
+##### Parameters
+
+- **address**: (*str*) The address of a client.
+
+
+##### Raises
+
+- *TypeError*: address is not a string.
+
+
+##### Returns
+
+- (*bool*) True if the address was recorded and did not expire.
+
+#### add
+
+```python
+def add(self, address: str) -> None:
+    """Record the given address for the configured duration.
+
+        The addresses that expired are dropped when the file is written.
+
+        :param address: (str) The address of a client.
+        :raises: TypeError: address is not a string.
+
+        """
+    if type(address) is not str:
+        raise TypeError('Address must be a string.')
+    if len(self.__filename) == 0 or len(address) == 0:
+        return
+    entries = self.__read()
+    entries[address] = time.time()
+    self.__write(entries)
+    logging.info("Banned address '" + address + "' for " + str(self.__duration) + ' seconds')
+```
+
+*Record the given address for the configured duration.*
+
+The addresses that expired are dropped when the file is written.
+
+##### Parameters
+
+- **address**: (*str*) The address of a client.
+
+
+##### Raises
+
+- *TypeError*: address is not a string.
+
+
+
+### Protected functions
+
+#### __read
+
+```python
+def __read(self) -> dict:
+    """Return the addresses of the file that did not expire.
+
+        :return: (dict) key=address, value=time it was recorded.
+
+        """
+    if os.path.exists(self.__filename) is False:
+        return dict()
+    oldest = time.time() - self.__duration
+    entries = dict()
+    try:
+        with open(self.__filename, 'r', encoding='utf-8') as fp:
+            for line in fp:
+                items = line.split()
+                if len(items) != 2:
+                    continue
+                try:
+                    recorded = float(items[1])
+                except ValueError:
+                    continue
+                if recorded > oldest:
+                    entries[items[0]] = recorded
+    except OSError as e:
+        logging.error("Ban list file can't be read: " + str(e))
+    return entries
+```
+
+*Return the addresses of the file that did not expire.*
+
+##### Returns
+
+- (*dict*) key=address, value=time it was recorded.
+
+#### __write
+
+```python
+def __write(self, entries: dict) -> None:
+    """Write the given addresses in the file.
+
+        The file is written aside and moved into place, so that a reader
+        never gets an incomplete content.
+
+        :param entries: (dict) key=address, value=time it was recorded.
+
+        """
+    folder = os.path.dirname(self.__filename)
+    if len(folder) == 0:
+        folder = '.'
+    temporary = ''
+    try:
+        fd, temporary = tempfile.mkstemp(dir=folder)
+        with os.fdopen(fd, 'w', encoding='utf-8') as fp:
+            for address in entries:
+                fp.write(address + ' ' + str(entries[address]) + '\n')
+        os.replace(temporary, self.__filename)
+    except OSError as e:
+        logging.error("Ban list file can't be written: " + str(e))
+        if len(temporary) > 0 and os.path.exists(temporary) is True:
+            os.remove(temporary)
+```
+
+*Write the given addresses in the file.*
+
+The file is written aside and moved into place, so that a reader
+never gets an incomplete content.
+
+##### Parameters
+
+- **entries**: (*dict*) key=address, value=time it was recorded.
 
 
 
@@ -2897,10 +3257,14 @@ Expected JSON structure:
 
 This class centralizes the decision to accept or reject a request,
 based on:
-- blacklist (User-Agent and/or path)
+- temporary ban of the addresses that met a forbidden URL path
+- blacklist of user agents
+- blacklist of URL paths
 - signed URL verification (missing/invalid/expired)
 
-It must be instantiated once and configured once.
+It must be instantiated once and configured once. The temporary list of
+banned addresses is the only state: it is written in a file while the
+server runs, not in this instance.
 
 
 ### Constructor
@@ -2912,9 +3276,13 @@ def __init__(self):
     """Create the policy with default (disabled) configuration.
 
     """
-    self.__blacklist = Blacklist()
+    self.__blacklist_agent = BlackListAgent()
+    self.__blacklist_path = BlackListPath()
+    self.__banlist = BanList()
     self.__signed_url = SignedURL()
-    self.__blacklist_enabled = False
+    self.__blacklist_agent_enabled = False
+    self.__blacklist_path_enabled = False
+    self.__banlist_enabled = False
     self.__signed_url_cfg = {'ttl': None, 'protect': []}
 ```
 
@@ -2933,7 +3301,9 @@ def configure(self, config: dict) -> None:
     """Configure the policy from a configuration dict.
 
         Expected keys:
-        - "blacklist": optional (filepath or json dict, depending on Blacklist.load)
+        - "blacklist": optional, the user agents to reject
+        - "blacklist_path": optional, the URL paths to reject
+        - "banlist": optional, the file and the duration of the temporary ban
         - "signed_url": optional (filepath or json dict, depending on SignedURL.load)
 
         If a key is missing, the corresponding policy is disabled.
@@ -2943,10 +3313,18 @@ def configure(self, config: dict) -> None:
         """
     if type(config) is not dict:
         raise TypeError('HTTPDPolicy.configure: config must be a dict.')
-    self.__blacklist_enabled = False
+    self.__blacklist_agent_enabled = False
     if 'blacklist' in config and config['blacklist'] is not None:
-        self.__blacklist.configure(config, 'blacklist')
-        self.__blacklist_enabled = True
+        self.__blacklist_agent.configure(config, 'blacklist')
+        self.__blacklist_agent_enabled = True
+    self.__blacklist_path_enabled = False
+    if 'blacklist_path' in config and config['blacklist_path'] is not None:
+        self.__blacklist_path.configure(config, 'blacklist_path')
+        self.__blacklist_path_enabled = True
+    self.__banlist_enabled = False
+    if 'banlist' in config and config['banlist'] is not None:
+        self.__banlist.configure(config, 'banlist')
+        self.__banlist_enabled = True
     self.__signed_url_cfg = {'ttl': None, 'protect': []}
     if 'signed_url' in config and config['signed_url'] is not None:
         self.__signed_url_cfg = self.__signed_url.configure(config, 'signed_url')
@@ -2955,7 +3333,9 @@ def configure(self, config: dict) -> None:
 *Configure the policy from a configuration dict.*
 
 Expected keys:
-- "blacklist": optional (filepath or json dict, depending on Blacklist.load)
+- "blacklist": optional, the user agents to reject
+- "blacklist_path": optional, the URL paths to reject
+- "banlist": optional, the file and the duration of the temporary ban
 - "signed_url": optional (filepath or json dict, depending on SignedURL.load)
 
 If a key is missing, the corresponding policy is disabled.
@@ -2967,18 +3347,19 @@ If a key is missing, the corresponding policy is disabled.
 #### check
 
 ```python
-def check(self, path: str, query_string: str, headers) -> tuple:
+def check(self, path: str, query_string: str, headers, client_address: str) -> tuple:
     """Check the request against policies and return decision and response.
 
         Returned values are:
             - allowed: (bool) True if request is accepted
-            - content: (bytes|None) HTML bytes if rejected, otherwise None
+            - content: (bytes|None) Response body if rejected, otherwise None
             - status: (HTTPDStatus|None) Status if rejected, otherwise None
-            - mime_type: (str|None) Mime if rejected, otherwise None
+            - mime_type: (str|None) Mime of the body, None if the body is empty
 
         :param path: (str) Normalized URL path (without query).
         :param query_string: (str) Raw query string (without '?').
         :param headers: (Any) Request headers or environ. Must support ".get(...)".
+        :param client_address: (str) The address of the client of the request.
         :return: (tuple) (allowed, content, status, mime_type)
 
         """
@@ -2986,11 +3367,27 @@ def check(self, path: str, query_string: str, headers) -> tuple:
         raise TypeError('HTTPDPolicy.check: path must be a string.')
     if type(query_string) is not str:
         raise TypeError('HTTPDPolicy.check: query_string must be a string.')
+    if type(client_address) is not str:
+        raise TypeError('HTTPDPolicy.check: client_address must be a string.')
     user_agent = self._get_user_agent(headers)
-    if self.__blacklist_enabled is True:
-        if self.__blacklist.match(path) is True or self.__blacklist.match(user_agent) is True:
+    client = self._get_client_address(headers, client_address)
+    if self.__banlist_enabled is True:
+        if self.__banlist.match(client_address) is True:
+            logging.warning("Banned address rejected: '{:s}' for path '{:s}'".format(client_address, path))
             content, status = HTTPDHandlerUtils.blacklisted_page_answer()
-            return (False, content, status, 'text/html')
+            return (False, content, status, None)
+    if self.__blacklist_agent_enabled is True:
+        if self.__blacklist_agent.match(user_agent) is True:
+            logging.warning("Blacklisted user agent rejected: '{:s}' for path '{:s}' from {:s}".format(user_agent, path, client))
+            content, status = HTTPDHandlerUtils.blacklisted_page_answer()
+            return (False, content, status, None)
+    if self.__blacklist_path_enabled is True:
+        if self.__blacklist_path.match(path) is True:
+            logging.warning("Blacklisted path rejected: '{:s}' for user agent '{:s}' from {:s}".format(path, user_agent, client))
+            if self.__banlist_enabled is True:
+                self.__banlist.add(client_address)
+            content, status = HTTPDHandlerUtils.blacklisted_page_answer()
+            return (False, content, status, None)
     ttl_seconds = self.__signed_url_cfg.get('ttl', None)
     if ttl_seconds is not None:
         protect = self.__signed_url_cfg.get('protect', [])
@@ -3005,15 +3402,16 @@ def check(self, path: str, query_string: str, headers) -> tuple:
 
 Returned values are:
 - allowed: (bool) True if request is accepted
-- content: (bytes|None) HTML bytes if rejected, otherwise None
+- content: (bytes|None) Response body if rejected, otherwise None
 - status: (HTTPDStatus|None) Status if rejected, otherwise None
-- mime_type: (str|None) Mime if rejected, otherwise None
+- mime_type: (str|None) Mime of the body, None if the body is empty
 
 ##### Parameters
 
 - **path**: (*str*) Normalized URL path (without query).
 - **query_string**: (*str*) Raw query string (without '?').
 - **headers**: (Any) Request headers or environ. Must support ".get(...)".
+- **client_address**: (*str*) The address of the client of the request.
 
 
 ##### Returns
@@ -3127,6 +3525,76 @@ Current behavior:
 
 
 ### Private functions
+
+#### _get_client_address
+
+```python
+def _get_client_address(self, headers, client_address: str) -> str:
+    """Return the address of the client, and the relayed one if any.
+
+        A relay in front of the server announces the address of the visitor
+        in the "X-Forwarded-For" header. Both are returned, because only
+        the first one is the address the ban list records.
+
+        :param headers: (Any) Object or dict supporting get().
+        :param client_address: (str) The address the request came from.
+        :return: (str) The address, and the relayed one between parentheses.
+
+        """
+    forwarded = self._get_forwarded_for(headers)
+    if len(forwarded) == 0:
+        return client_address
+    return client_address + ' (X-Forwarded-For: ' + forwarded + ')'
+```
+
+*Return the address of the client, and the relayed one if any.*
+
+A relay in front of the server announces the address of the visitor
+in the "X-Forwarded-For" header. Both are returned, because only
+the first one is the address the ban list records.
+
+##### Parameters
+
+- **headers**: (Any) Object or dict supporting get().
+- **client_address**: (*str*) The address the request came from.
+
+
+##### Returns
+
+- (*str*) The address, and the relayed one between parentheses.
+
+#### _get_forwarded_for
+
+```python
+def _get_forwarded_for(self, headers) -> str:
+    """Extract X-Forwarded-For from headers/environ.
+
+        :param headers: (Any) Object or dict supporting get().
+        :return: (str) X-Forwarded-For or empty string.
+
+        """
+    if headers is None:
+        return ''
+    for key in ('X-Forwarded-For', 'HTTP_X_FORWARDED_FOR'):
+        try:
+            value = headers.get(key, '')
+        except Exception:
+            return ''
+        if type(value) is str and len(value) > 0:
+            return value
+    return ''
+```
+
+*Extract X-Forwarded-For from headers/environ.*
+
+##### Parameters
+
+- **headers**: (Any) Object or dict supporting get().
+
+
+##### Returns
+
+- (*str*) X-Forwarded-For or empty string.
 
 #### _get_user_agent
 
@@ -3248,4 +3716,4 @@ def _repl(m):
 
 
 
-~ Created using [Clamming](https://clamming.sf.net) version 2.1 ~
+~ Created using [Clamming](https://github.com/brigitte-bigi/ClammingPy) version 3.3 ~

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="">
 
         <head>
             
@@ -10,82 +10,49 @@
             <meta name="description" content="Python class documentation" />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/wexa.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/book.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
-
-            <!-- Whakerexa JS loader: ES6 modules on http(s), bundle on file:// -->
-            <script>
-            (function () {
-              const usingFile = (window.location.protocol === 'file:');
-              const s = document.createElement('script');
-            
-              if (usingFile) {
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.bundle.js';
-              } else {
-                s.type = 'module';
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.js';
-              }
-            
-              s.onload = function () {
-                window.Wexa.onload.addLoadFunction(function () {
-                  const book = new window.Wexa.Book("main-content");
-                  book.fill_table(false);
-                });
-              };
-            
-              document.head.appendChild(s);
-            })();
-            </script>
 
        </head>
        
-       <body class="light">
+       <body>
         <header>
 
             <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
                 Go to main content
             </a>
-            <nav>
-                <ul>
-                    <li>
-                        <button id="btn-contrast" role="menuitem" class="print-off" onclick="window.Wexa.accessibility.switch_contrast_scheme()" aria-label="Contrast">
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/contrast_switcher.jpg" alt="Contrast" id="img-contrast"/>
-                        </button>
-                    </li>
-                    <li>
-                        <button id="btn-theme" class="print-off" role="menuitem" onclick="window.Wexa.accessibility.switch_color_scheme()" aria-label="Theme" >
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/theme_switcher.png" alt="Theme" id="img-theme"/>
-                        </button>
-                    </li>
-                </ul>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.3</h1>
+    <h1>WhakerPy 2.4</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
-    <nav id="nav-book" class="side-nav">
-    <h1>WhakerPy 2.3</h1>
+    <nav id="nav-book" class="book-toc" aria-label="Table of contents">
+    <h1>WhakerPy 2.4</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
-<li><a role="button" tabindex="0" aria-disabled="true"> &crarr; Prev. Module</a></li>
-<li><a role="button" tabindex="0" aria-disabled="true"> &uarr; Prev. Class</a></li>
-<li><a role="button" tabindex="0" href="index.html"> &#8962; Index</a></li>
-<li><a role="button" tabindex="0" aria-disabled="true"> &darr; Next Class</a></li>
-<li><a role="button" tabindex="0" aria-disabled="true"> &rdsh; Next Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-module" aria-disabled="true"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" aria-disabled="true"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" aria-disabled="true"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" aria-disabled="true"> &rdsh; Next Module</a></li>
     </ul>
     <h2>Table of Contents</h2>
     <ul id="toc"></ul>
     <hr>
-    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://clamming.sf.net">ClammingPy</a></small></p>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
 </nav>
     <main id="main-content">
-    <section id="readme">
+    <section id="readme" class="chapter nonumber">
 
 
 <pre>
@@ -168,7 +135,7 @@ That file is not Python: it has its own syntax, its own scoping rules, and its o
 To change what gets rendered, write Python; there is no second language to learn:</p>
 
 <div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="k">if</span> <span class="n">user</span><span class="o">.</span><span class="n">is_admin</span><span class="p">:</span>
-<span class="o">...</span>     <span class="n">htree</span><span class="o">.</span><span class="n">body_main</span><span class="o">.</span><span class="n">append_child</span><span class="p">(</span><span class="n">HTMLNode</span><span class="p">(</span><span class="n">main_id</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;p&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">&quot;Admin panel&quot;</span><span class="p">))</span>
+<span class="o">...</span>     <span class="n">htree</span><span class="o">.</span><span class="n">body_main</span><span class="o">.</span><span class="n">append_child</span><span class="p">(</span><span class="n">HTMLNode</span><span class="p">(</span><span class="n">main_id</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"p"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"Admin panel"</span><span class="p">))</span>
 </code></pre></div>
 
 <p>That is the whole of "the WhakerPy templating language".</p>
@@ -236,8 +203,8 @@ It applies identically whether a request comes through the dev HTTPD server or t
 
 <div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">whakerpy.htmlmaker</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTMLTree</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">whakerpy.htmlmaker</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTMLNode</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span> <span class="o">=</span> <span class="n">HTMLTree</span><span class="p">(</span><span class="s2">&quot;index&quot;</span><span class="p">)</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">node</span> <span class="o">=</span> <span class="n">HTMLNode</span><span class="p">(</span><span class="n">htree</span><span class="o">.</span><span class="n">body_main</span><span class="o">.</span><span class="n">identifier</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">&quot;h1&quot;</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">&quot;this is a title&quot;</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span> <span class="o">=</span> <span class="n">HTMLTree</span><span class="p">(</span><span class="s2">"index"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">node</span> <span class="o">=</span> <span class="n">HTMLNode</span><span class="p">(</span><span class="n">htree</span><span class="o">.</span><span class="n">body_main</span><span class="o">.</span><span class="n">identifier</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"h1"</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="s2">"this is a title"</span><span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">body_main</span><span class="o">.</span><span class="n">append_child</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
 </code></pre></div>
 
@@ -265,24 +232,24 @@ It applies identically whether a request comes through the dev HTTPD server or t
 
 <p>Add some styling and others:</p>
 
-<div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">&quot;WhakerPy&quot;</span><span class="p">)</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">meta</span><span class="p">({</span><span class="s2">&quot;charset&quot;</span><span class="p">:</span> <span class="s2">&quot;utf-8&quot;</span><span class="p">})</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">link</span><span class="p">(</span><span class="n">rel</span><span class="o">=</span><span class="s2">&quot;icon&quot;</span><span class="p">,</span> <span class="n">href</span><span class="o">=</span><span class="s2">&quot;/static/favicon.ico&quot;</span><span class="p">)</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">link</span><span class="p">(</span><span class="n">rel</span><span class="o">=</span><span class="s2">&quot;stylesheet&quot;</span><span class="p">,</span> <span class="n">href</span><span class="o">=</span><span class="s2">&quot;nice.css&quot;</span><span class="p">,</span> <span class="n">link_type</span><span class="o">=</span><span class="s2">&quot;text/css&quot;</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">title</span><span class="p">(</span><span class="s2">"WhakerPy"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">meta</span><span class="p">({</span><span class="s2">"charset"</span><span class="p">:</span> <span class="s2">"utf-8"</span><span class="p">})</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">link</span><span class="p">(</span><span class="n">rel</span><span class="o">=</span><span class="s2">"icon"</span><span class="p">,</span> <span class="n">href</span><span class="o">=</span><span class="s2">"/static/favicon.ico"</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">link</span><span class="p">(</span><span class="n">rel</span><span class="o">=</span><span class="s2">"stylesheet"</span><span class="p">,</span> <span class="n">href</span><span class="o">=</span><span class="s2">"nice.css"</span><span class="p">,</span> <span class="n">link_type</span><span class="o">=</span><span class="s2">"text/css"</span><span class="p">)</span>
 </code></pre></div>
 
 <p>Add page copyright in the footer:</p>
 
-<div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">copyreg</span> <span class="o">=</span> <span class="n">HTMLNode</span><span class="p">(</span><span class="n">htree</span><span class="o">.</span><span class="n">body_footer</span><span class="o">.</span><span class="n">identifier</span><span class="p">,</span> <span class="s2">&quot;copyright&quot;</span><span class="p">,</span> <span class="s2">&quot;p&quot;</span><span class="p">,</span>
-<span class="o">&gt;&gt;&gt;</span>                    <span class="n">attributes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;class&quot;</span><span class="p">:</span> <span class="s2">&quot;copyright&quot;</span><span class="p">,</span> <span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">},</span>
-<span class="o">&gt;&gt;&gt;</span>                    <span class="n">value</span><span class="o">=</span><span class="s2">&quot;Copyright &amp;copy; 2023 My Self&quot;</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="n">copyreg</span> <span class="o">=</span> <span class="n">HTMLNode</span><span class="p">(</span><span class="n">htree</span><span class="o">.</span><span class="n">body_footer</span><span class="o">.</span><span class="n">identifier</span><span class="p">,</span> <span class="s2">"copyright"</span><span class="p">,</span> <span class="s2">"p"</span><span class="p">,</span>
+<span class="o">&gt;&gt;&gt;</span>                    <span class="n">attributes</span><span class="o">=</span><span class="p">{</span><span class="s2">"class"</span><span class="p">:</span> <span class="s2">"copyright"</span><span class="p">,</span> <span class="s2">"role"</span><span class="p">:</span> <span class="s2">"none"</span><span class="p">},</span>
+<span class="o">&gt;&gt;&gt;</span>                    <span class="n">value</span><span class="o">=</span><span class="s2">"Copyright &amp;copy; 2023 My Self"</span><span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">body_footer</span><span class="o">.</span><span class="n">append_child</span><span class="p">(</span><span class="n">copyreg</span><span class="p">)</span>
 </code></pre></div>
 
 <p>Let's view the result in your favorite web browser:</p>
 
 <div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">import</span><span class="w"> </span><span class="nn">webbrowser</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">file_whakerpy</span> <span class="o">=</span> <span class="n">htree</span><span class="o">.</span><span class="n">serialize_to_file</span><span class="p">(</span><span class="s1">&#39;file.html&#39;</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">file_whakerpy</span> <span class="o">=</span> <span class="n">htree</span><span class="o">.</span><span class="n">serialize_to_file</span><span class="p">(</span><span class="s1">'file.html'</span><span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">webbrowser</span><span class="o">.</span><span class="n">open_new_tab</span><span class="p">(</span><span class="n">file_whakerpy</span><span class="p">)</span>
 </code></pre></div>
 
@@ -319,7 +286,7 @@ Download and unzip it into the "docs" folder.</p>
 <p>To generate the documentation locally, install the required external program, 
 then launch the doc generator:</p>
 
-<div class="highlight"><pre><span></span><code><span class="o">&gt;</span><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pip</span> <span class="n">install</span> <span class="s2">&quot;.[docs]&quot;</span>
+<div class="highlight"><pre><span></span><code><span class="o">&gt;</span><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pip</span> <span class="n">install</span> <span class="s2">".[docs]"</span>
 <span class="o">&gt;</span><span class="n">python</span> <span class="n">makedoc</span><span class="o">.</span><span class="n">py</span>
 </code></pre></div>
 
@@ -327,7 +294,7 @@ then launch the doc generator:</p>
 
 <p>Install the optional dependencies with:</p>
 
-<div class="highlight"><pre><span></span><code><span class="o">&gt;</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pip</span> <span class="n">install</span> <span class="s2">&quot;.[tests]&quot;</span>
+<div class="highlight"><pre><span></span><code><span class="o">&gt;</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pip</span> <span class="n">install</span> <span class="s2">".[tests]"</span>
 </code></pre></div>
 
 <p>Code coverage can be analyzed with unittest and coverage. 
@@ -377,7 +344,7 @@ Signed-off-by: Random J Developer <random@developer.example.org>
 
 <p>See the accompanying <code>LICENSE</code> and <code>AUTHORS.md</code> files for the full list of contributors.</p>
 
-<p>Copyright (C) 2023-2026 <a href="https://sppas.org/bigi/">Brigitte Bigi</a> - <a href="&#109;&#x61;&#105;l&#116;&#111;&#x3a;&#99;&#111;&#x6e;&#116;&#x61;c&#116;&#x40;&#x73;&#x70;p&#97;&#115;.&#x6f;&#x72;&#x67;">&#99;&#111;&#x6e;&#116;&#x61;c&#116;&#x40;&#x73;&#x70;p&#97;&#115;.&#x6f;&#x72;&#x67;</a>, CNRS,
+<p>Copyright (C) 2023-2026 <a href="https://sppas.org/bigi/">Brigitte Bigi</a> - <a href="m&#x61;&#105;&#108;&#x74;&#x6f;&#x3a;&#99;&#111;&#x6e;&#x74;&#97;&#x63;&#x74;&#x40;&#115;&#x70;&#112;&#97;&#x73;&#x2e;&#x6f;&#114;&#103;">&#99;&#111;&#x6e;&#x74;&#97;&#x63;&#x74;&#x40;&#115;&#x70;&#112;&#97;&#x73;&#x2e;&#x6f;&#114;&#103;</a>, CNRS,
 Laboratoire Parole et Langage, Aix-en-Provence, France</p>
 
 <p>This program is free software: you can redistribute it and/or modify
@@ -405,18 +372,45 @@ or products, in accordance with the best practices of the AGPL license.</p>
   web applications. Version 2.2. 2026. <a href="https://hal.science/hal-04743687">https://hal.science/hal-04743687</a></p>
 </blockquote>
     </section>
+    <section id="packages" class="chapter nonumber">
 <h1>List of packages:</h1>
       <h2>whakerpy.htmlmaker</h2>
-      <p><a href='whakerpy.htmlmaker.html'>Get documentation</a></p>
+      <p><a id="pack-link-whakerpy.htmlmaker" class="wexa-link" data-target="_self" href="whakerpy.htmlmaker.html">Get documentation</a></p>
       <h2>whakerpy.httpd</h2>
-      <p><a href='whakerpy.httpd.html'>Get documentation</a></p>
+      <p><a id="pack-link-whakerpy.httpd" class="wexa-link" data-target="_self" href="whakerpy.httpd.html">Get documentation</a></p>
       <h2>whakerpy.webapp</h2>
-      <p><a href='whakerpy.webapp.html'>Get documentation</a></p>
+      <p><a id="pack-link-whakerpy.webapp" class="wexa-link" data-target="_self" href="whakerpy.webapp.html">Get documentation</a></p>
+    </section>
     </main>
     
             <footer>
                 <p class="copyright">Copyright (C) 2023-2026 Brigitte Bigi, CNRS, Laboratoire Parole et Langage, Aix-en-Provence, France</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
             </footer>
         
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
+            data-base="./Whakerexa-2.1/wexa_statics/"
+            data-extras="js/extras/book.js"></script>
+
 </body>
 </html>

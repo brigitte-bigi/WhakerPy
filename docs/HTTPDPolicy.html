@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" class="">
 
         <head>
             
@@ -10,82 +10,49 @@
             <meta name="description" content="Python Class Documentation of HTTPDPolicy. Apply HTTP security policies consistently in HTTPD and WSGI." />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/wexa.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/book.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
-
-            <!-- Whakerexa JS loader: ES6 modules on http(s), bundle on file:// -->
-            <script>
-            (function () {
-              const usingFile = (window.location.protocol === 'file:');
-              const s = document.createElement('script');
-            
-              if (usingFile) {
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.bundle.js';
-              } else {
-                s.type = 'module';
-                s.src = './Whakerexa-2.1/wexa_statics/js/wexa.js';
-              }
-            
-              s.onload = function () {
-                window.Wexa.onload.addLoadFunction(function () {
-                  const book = new window.Wexa.Book("main-content");
-                  book.fill_table(false);
-                });
-              };
-            
-              document.head.appendChild(s);
-            })();
-            </script>
 
        </head>
        
-       <body class="light">
+       <body>
         <header>
 
             <a role="button" class="skip" href="#main-content" aria-label="Go to main content">
                 Go to main content
             </a>
-            <nav>
-                <ul>
-                    <li>
-                        <button id="btn-contrast" role="menuitem" class="print-off" onclick="window.Wexa.accessibility.switch_contrast_scheme()" aria-label="Contrast">
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/contrast_switcher.jpg" alt="Contrast" id="img-contrast"/>
-                        </button>
-                    </li>
-                    <li>
-                        <button id="btn-theme" class="print-off" role="menuitem" onclick="window.Wexa.accessibility.switch_color_scheme()" aria-label="Theme" >
-                            <img class="nav-item-img" src="./Whakerexa-2.1/wexa_statics/icons/theme_switcher.png" alt="Theme" id="img-theme"/>
-                        </button>
-                    </li>
-                </ul>
+            <nav class="nav-wexa top" aria-label="Accessibility">
+                <button id="btn-contrast" class="menuitem accessibility print-off" aria-label="Contrast" aria-pressed="false" onclick="window.Wexa.accessibility.switchContrastScheme()"></button>
+                <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.3</h1>
+    <h1>WhakerPy 2.4</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
-    <nav id="nav-book" class="side-nav">
-    <h1>WhakerPy 2.3</h1>
+    <nav id="nav-book" class="book-toc" aria-label="Table of contents">
+    <h1>WhakerPy 2.4</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
-<li><a role="button" tabindex="0" href="whakerpy.htmlmaker.html"> &crarr; Prev. Module</a></li>
-<li><a role="button" tabindex="0" href="SignedURL.html"> &uarr; Prev. Class</a></li>
-<li><a role="button" tabindex="0" href="index.html"> &#8962; Index</a></li>
-<li><a role="button" tabindex="0" aria-disabled="true"> &darr; Next Class</a></li>
-<li><a role="button" tabindex="0" href="whakerpy.webapp.html"> &rdsh; Next Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-module" href="whakerpy.htmlmaker.html" class="wexa-link" data-target="_self"> &crarr; Prev. Module</a></li>
+<li><a role="button" tabindex="0" id="nav-prev-class" href="SignedURL.html" class="wexa-link" data-target="_self"> &uarr; Prev. Class</a></li>
+<li><a role="button" tabindex="0" id="nav-index" href="index.html" class="wexa-link" data-target="_self"> &#8962; Index</a></li>
+<li><a role="button" tabindex="0" id="nav-next-class" aria-disabled="true"> &darr; Next Class</a></li>
+<li><a role="button" tabindex="0" id="nav-next-module" href="whakerpy.webapp.html" class="wexa-link" data-target="_self"> &rdsh; Next Module</a></li>
     </ul>
     <h2>Table of Contents</h2>
     <ul id="toc"></ul>
     <hr>
-    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://clamming.sf.net">ClammingPy</a></small></p>
+    <p><small>Automatically created</small></p><p><small>by <a class="external-link" href="https://github.com/brigitte-bigi/ClammingPy">ClammingPy</a></small></p>
 </nav>
     <main id="main-content">
-    <section id="#whakerpy.httpd">    <h1>Module whakerpy.httpd</h1>
+    <section id="#whakerpy.httpd" class="chapter nonumber">    <h1>Module whakerpy.httpd</h1>
 <section id="#HTTPDPolicy">
 <h2>Class HTTPDPolicy</h2>
 
@@ -96,15 +63,21 @@
 
 <p>This class centralizes the decision to accept or reject a request,
 based on:
-- blacklist (User-Agent and/or path)
+- temporary ban of the addresses that met a forbidden URL path
+- blacklist of user agents
+- blacklist of URL paths
 - signed URL verification (missing/invalid/expired)</p>
 
-<p>It must be instantiated once and configured once.</p>
+<p>It must be instantiated once and configured once. The temporary list of
+banned addresses is the only state: it is written in a file while the
+server runs, not in this instance.</p>
 
     </article>
 </section>
 <section>
 <h3 id="#constructor_HTTPDPolicy">Constructor</h3>
+<h4>__init__</h4>
+
     <article class="docstring">
 <p><em>Create the policy with default (disabled) configuration.</em></p>
 
@@ -116,13 +89,17 @@ based on:
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Create the policy with default (disabled) configuration.</span>
+<span class="w">    </span><span class="sd">"""Create the policy with default (disabled) configuration.</span>
 
-<span class="sd">    &quot;&quot;&quot;</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist</span> <span class="o">=</span> <span class="n">Blacklist</span><span class="p">()</span>
+<span class="sd">    """</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_agent</span> <span class="o">=</span> <span class="n">BlackListAgent</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path</span> <span class="o">=</span> <span class="n">BlackListPath</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__banlist</span> <span class="o">=</span> <span class="n">BanList</span><span class="p">()</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url</span> <span class="o">=</span> <span class="n">SignedURL</span><span class="p">()</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_enabled</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;ttl&#39;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">&#39;protect&#39;</span><span class="p">:</span> <span class="p">[]}</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_agent_enabled</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path_enabled</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__banlist_enabled</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'ttl'</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">'protect'</span><span class="p">:</span> <span class="p">[]}</span>
 </code></pre></div>
 
     </details>
@@ -137,8 +114,10 @@ View Source
 <p><em>Configure the policy from a configuration dict.</em></p>
 
 <p>Expected keys:
-- "blacklist": optional (filepath or json dict, depending on Blacklist.load)
-- "signed_url": optional (filepath or json dict, depending on SignedURL.load)</p>
+- "blacklist": optional, the user agents to reject
+- "blacklist<em>path": optional, the URL paths to reject
+- "banlist": optional, the file and the duration of the temporary ban
+- "signed</em>url": optional (filepath or json dict, depending on SignedURL.load)</p>
 
 <p>If a key is missing, the corresponding policy is disabled.</p>
 
@@ -156,26 +135,36 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">configure</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Configure the policy from a configuration dict.</span>
+<span class="w">    </span><span class="sd">"""Configure the policy from a configuration dict.</span>
 
 <span class="sd">        Expected keys:</span>
-<span class="sd">        - &quot;blacklist&quot;: optional (filepath or json dict, depending on Blacklist.load)</span>
-<span class="sd">        - &quot;signed_url&quot;: optional (filepath or json dict, depending on SignedURL.load)</span>
+<span class="sd">        - "blacklist": optional, the user agents to reject</span>
+<span class="sd">        - "blacklist_path": optional, the URL paths to reject</span>
+<span class="sd">        - "banlist": optional, the file and the duration of the temporary ban</span>
+<span class="sd">        - "signed_url": optional (filepath or json dict, depending on SignedURL.load)</span>
 
 <span class="sd">        If a key is missing, the corresponding policy is disabled.</span>
 
 <span class="sd">        :param config: (dict) The configuration data.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">config</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">dict</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;HTTPDPolicy.configure: config must be a dict.&#39;</span><span class="p">)</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_enabled</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="k">if</span> <span class="s1">&#39;blacklist&#39;</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;blacklist&#39;</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">&#39;blacklist&#39;</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_enabled</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;ttl&#39;</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">&#39;protect&#39;</span><span class="p">:</span> <span class="p">[]}</span>
-    <span class="k">if</span> <span class="s1">&#39;signed_url&#39;</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">&#39;signed_url&#39;</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">&#39;signed_url&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'HTTPDPolicy.configure: config must be a dict.'</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_agent_enabled</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="s1">'blacklist'</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">'blacklist'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_agent</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'blacklist'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_agent_enabled</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path_enabled</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="s1">'blacklist_path'</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">'blacklist_path'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'blacklist_path'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path_enabled</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__banlist_enabled</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="s1">'banlist'</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">'banlist'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__banlist</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'banlist'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__banlist_enabled</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'ttl'</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">'protect'</span><span class="p">:</span> <span class="p">[]}</span>
+    <span class="k">if</span> <span class="s1">'signed_url'</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">'signed_url'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'signed_url'</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -188,9 +177,9 @@ View Source
 
 <p>Returned values are:
 - allowed: (bool) True if request is accepted
-- content: (bytes|None) HTML bytes if rejected, otherwise None
+- content: (bytes|None) Response body if rejected, otherwise None
 - status: (HTTPDStatus|None) Status if rejected, otherwise None
-- mime_type: (str|None) Mime if rejected, otherwise None</p>
+- mime_type: (str|None) Mime of the body, None if the body is empty</p>
 
 <h5>Parameters</h5>
 
@@ -198,6 +187,7 @@ View Source
 <li><strong>path</strong>: (<em>str</em>) Normalized URL path (without query).</li>
 <li><strong>query_string</strong>: (<em>str</em>) Raw query string (without '?').</li>
 <li><strong>headers</strong>: (Any) Request headers or environ. Must support ".get(...)".</li>
+<li><strong>client_address</strong>: (<em>str</em>) The address of the client of the request.</li>
 </ul>
 
 <h5>Returns</h5>
@@ -213,37 +203,54 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">query_string</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">headers</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Check the request against policies and return decision and response.</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">query_string</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">headers</span><span class="p">,</span> <span class="n">client_address</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check the request against policies and return decision and response.</span>
 
 <span class="sd">        Returned values are:</span>
 <span class="sd">            - allowed: (bool) True if request is accepted</span>
-<span class="sd">            - content: (bytes|None) HTML bytes if rejected, otherwise None</span>
+<span class="sd">            - content: (bytes|None) Response body if rejected, otherwise None</span>
 <span class="sd">            - status: (HTTPDStatus|None) Status if rejected, otherwise None</span>
-<span class="sd">            - mime_type: (str|None) Mime if rejected, otherwise None</span>
+<span class="sd">            - mime_type: (str|None) Mime of the body, None if the body is empty</span>
 
 <span class="sd">        :param path: (str) Normalized URL path (without query).</span>
-<span class="sd">        :param query_string: (str) Raw query string (without &#39;?&#39;).</span>
-<span class="sd">        :param headers: (Any) Request headers or environ. Must support &quot;.get(...)&quot;.</span>
+<span class="sd">        :param query_string: (str) Raw query string (without '?').</span>
+<span class="sd">        :param headers: (Any) Request headers or environ. Must support ".get(...)".</span>
+<span class="sd">        :param client_address: (str) The address of the client of the request.</span>
 <span class="sd">        :return: (tuple) (allowed, content, status, mime_type)</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;HTTPDPolicy.check: path must be a string.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'HTTPDPolicy.check: path must be a string.'</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">query_string</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;HTTPDPolicy.check: query_string must be a string.&#39;</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'HTTPDPolicy.check: query_string must be a string.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">client_address</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'HTTPDPolicy.check: client_address must be a string.'</span><span class="p">)</span>
     <span class="n">user_agent</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_user_agent</span><span class="p">(</span><span class="n">headers</span><span class="p">)</span>
-    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_enabled</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">user_agent</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+    <span class="n">client</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_client_address</span><span class="p">(</span><span class="n">headers</span><span class="p">,</span> <span class="n">client_address</span><span class="p">)</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__banlist_enabled</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__banlist</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">client_address</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Banned address rejected: '</span><span class="si">{:s}</span><span class="s2">' for path '</span><span class="si">{:s}</span><span class="s2">'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">client_address</span><span class="p">,</span> <span class="n">path</span><span class="p">))</span>
             <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">blacklisted_page_answer</span><span class="p">()</span>
-            <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="s1">&#39;text/html&#39;</span><span class="p">)</span>
-    <span class="n">ttl_seconds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;ttl&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+            <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_agent_enabled</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_agent</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">user_agent</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Blacklisted user agent rejected: '</span><span class="si">{:s}</span><span class="s2">' for path '</span><span class="si">{:s}</span><span class="s2">' from </span><span class="si">{:s}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">user_agent</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">client</span><span class="p">))</span>
+            <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">blacklisted_page_answer</span><span class="p">()</span>
+            <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path_enabled</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Blacklisted path rejected: '</span><span class="si">{:s}</span><span class="s2">' for user agent '</span><span class="si">{:s}</span><span class="s2">' from </span><span class="si">{:s}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">user_agent</span><span class="p">,</span> <span class="n">client</span><span class="p">))</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__banlist_enabled</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">__banlist</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">client_address</span><span class="p">)</span>
+            <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">blacklisted_page_answer</span><span class="p">()</span>
+            <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">ttl_seconds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ttl'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">ttl_seconds</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">protect</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;protect&#39;</span><span class="p">,</span> <span class="p">[])</span>
+        <span class="n">protect</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'protect'</span><span class="p">,</span> <span class="p">[])</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url</span><span class="o">.</span><span class="n">match_protect</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">protect</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
                 <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">signed_url_page_answer</span><span class="p">()</span>
-                <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="s1">&#39;text/html&#39;</span><span class="p">)</span>
+                <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="s1">'text/html'</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
@@ -283,51 +290,51 @@ inside Response classes.</p>
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">finalize_html</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bytes</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Finalize an outgoing HTML page.</span>
+<span class="w">    </span><span class="sd">"""Finalize an outgoing HTML page.</span>
 
 <span class="sd">        This method applies outbound policies that must not be implemented</span>
 <span class="sd">        inside Response classes.</span>
 
 <span class="sd">        Current behavior:</span>
 <span class="sd">        - If signed URLs are enabled, sign protected links found in:</span>
-<span class="sd">          - href=&quot;...&quot;</span>
-<span class="sd">          - action=&quot;...&quot;</span>
+<span class="sd">          - href="..."</span>
+<span class="sd">          - action="..."</span>
 
 <span class="sd">        :param content: (bytes) HTML content.</span>
 <span class="sd">        :return: (bytes) Updated HTML content.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="p">(</span><span class="nb">bytes</span><span class="p">,</span> <span class="nb">bytearray</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">&#39;HTTPDPolicy.finalize_html: content must be bytes.&#39;</span><span class="p">)</span>
-    <span class="n">ttl_seconds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;ttl&#39;</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'HTTPDPolicy.finalize_html: content must be bytes.'</span><span class="p">)</span>
+    <span class="n">ttl_seconds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ttl'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">ttl_seconds</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">content</span>
-    <span class="n">protect</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;protect&#39;</span><span class="p">,</span> <span class="p">[])</span>
+    <span class="n">protect</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'protect'</span><span class="p">,</span> <span class="p">[])</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">protect</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span> <span class="ow">or</span> <span class="nb">len</span><span class="p">(</span><span class="n">protect</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">content</span>
-    <span class="n">html</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s1">&#39;replace&#39;</span><span class="p">)</span>
+    <span class="n">html</span> <span class="o">=</span> <span class="n">content</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">,</span> <span class="n">errors</span><span class="o">=</span><span class="s1">'replace'</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_should_skip</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">True</span>
         <span class="n">v</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;#&#39;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'#'</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">True</span>
-        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;http://&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;https://&#39;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'http://'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'https://'</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">True</span>
-        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;mailto:&#39;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'mailto:'</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">True</span>
-        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;javascript:&#39;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'javascript:'</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">True</span>
-        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;data:&#39;</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'data:'</span><span class="p">):</span>
             <span class="k">return</span> <span class="kc">True</span>
         <span class="k">return</span> <span class="kc">False</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_is_already_signed</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">query</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span> <span class="kc">False</span>
-        <span class="n">q</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;&amp;&#39;</span> <span class="o">+</span> <span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-        <span class="k">return</span> <span class="s1">&#39;&amp;ts=&#39;</span> <span class="ow">in</span> <span class="n">q</span> <span class="ow">and</span> <span class="s1">&#39;&amp;sig=&#39;</span> <span class="ow">in</span> <span class="n">q</span>
+        <span class="n">q</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'&amp;'</span> <span class="o">+</span> <span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="k">return</span> <span class="s1">'&amp;ts='</span> <span class="ow">in</span> <span class="n">q</span> <span class="ow">and</span> <span class="s1">'&amp;sig='</span> <span class="ow">in</span> <span class="n">q</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_sign_value</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">_should_skip</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
@@ -341,7 +348,7 @@ View Source
         <span class="n">extra_params</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="o">.</span><span class="n">query</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">parse_qsl</span><span class="p">(</span><span class="n">parts</span><span class="o">.</span><span class="n">query</span><span class="p">,</span> <span class="n">keep_blank_values</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-                <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;ts&#39;</span><span class="p">,</span> <span class="s1">&#39;sig&#39;</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'ts'</span><span class="p">,</span> <span class="s1">'sig'</span><span class="p">):</span>
                     <span class="k">continue</span>
                 <span class="n">extra_params</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">))</span>
         <span class="n">signed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="p">)</span>
@@ -350,7 +357,7 @@ View Source
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">extra_params</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="n">extra</span> <span class="o">=</span> <span class="n">urlencode</span><span class="p">(</span><span class="n">extra_params</span><span class="p">,</span> <span class="n">doseq</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
             <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">final_query</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="n">final_query</span> <span class="o">=</span> <span class="n">final_query</span> <span class="o">+</span> <span class="s1">&#39;&amp;&#39;</span> <span class="o">+</span> <span class="n">extra</span>
+                <span class="n">final_query</span> <span class="o">=</span> <span class="n">final_query</span> <span class="o">+</span> <span class="s1">'&amp;'</span> <span class="o">+</span> <span class="n">extra</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">final_query</span> <span class="o">=</span> <span class="n">extra</span>
         <span class="k">return</span> <span class="n">urlunsplit</span><span class="p">((</span><span class="n">signed_parts</span><span class="o">.</span><span class="n">scheme</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">scheme</span><span class="p">,</span> <span class="n">signed_parts</span><span class="o">.</span><span class="n">netloc</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">netloc</span><span class="p">,</span> <span class="n">signed_parts</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">final_query</span><span class="p">,</span> <span class="n">parts</span><span class="o">.</span><span class="n">fragment</span><span class="p">))</span>
@@ -359,9 +366,9 @@ View Source
         <span class="n">attr</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
         <span class="n">quote</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
         <span class="n">val</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
-        <span class="k">return</span> <span class="n">attr</span> <span class="o">+</span> <span class="s1">&#39;=&#39;</span> <span class="o">+</span> <span class="n">quote</span> <span class="o">+</span> <span class="n">_sign_value</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="o">+</span> <span class="n">quote</span>
-    <span class="n">html</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s1">&#39;(href|action)</span><span class="se">\\</span><span class="s1">s*=</span><span class="se">\\</span><span class="s1">s*([</span><span class="se">\\\&#39;</span><span class="s1">&quot;])(.*?)</span><span class="se">\\</span><span class="s1">2&#39;</span><span class="p">,</span> <span class="n">_repl</span><span class="p">,</span> <span class="n">html</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">html</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">&#39;utf-8&#39;</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">attr</span> <span class="o">+</span> <span class="s1">'='</span> <span class="o">+</span> <span class="n">quote</span> <span class="o">+</span> <span class="n">_sign_value</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="o">+</span> <span class="n">quote</span>
+    <span class="n">html</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s1">'(href|action)</span><span class="se">\\</span><span class="s1">s*=</span><span class="se">\\</span><span class="s1">s*([</span><span class="se">\\\'</span><span class="s1">"])(.*?)</span><span class="se">\\</span><span class="s1">2'</span><span class="p">,</span> <span class="n">_repl</span><span class="p">,</span> <span class="n">html</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="n">re</span><span class="o">.</span><span class="n">IGNORECASE</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">html</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -370,6 +377,102 @@ View Source
 </section>
 <section>
 <h3 id="#private_fct_HTTPDPolicy">Private functions</h3>
+<h4>_get_client_address</h4>
+
+    <article class="docstring">
+<p><em>Return the address of the client, and the relayed one if any.</em></p>
+
+<p>A relay in front of the server announces the address of the visitor
+in the "X-Forwarded-For" header. Both are returned, because only
+the first one is the address the ban list records.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>headers</strong>: (Any) Object or dict supporting get().</li>
+<li><strong>client_address</strong>: (<em>str</em>) The address the request came from.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>) The address, and the relayed one between parentheses.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_get_client_address</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">headers</span><span class="p">,</span> <span class="n">client_address</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the address of the client, and the relayed one if any.</span>
+
+<span class="sd">        A relay in front of the server announces the address of the visitor</span>
+<span class="sd">        in the "X-Forwarded-For" header. Both are returned, because only</span>
+<span class="sd">        the first one is the address the ban list records.</span>
+
+<span class="sd">        :param headers: (Any) Object or dict supporting get().</span>
+<span class="sd">        :param client_address: (str) The address the request came from.</span>
+<span class="sd">        :return: (str) The address, and the relayed one between parentheses.</span>
+
+<span class="sd">        """</span>
+    <span class="n">forwarded</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_get_forwarded_for</span><span class="p">(</span><span class="n">headers</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">forwarded</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">client_address</span>
+    <span class="k">return</span> <span class="n">client_address</span> <span class="o">+</span> <span class="s1">' (X-Forwarded-For: '</span> <span class="o">+</span> <span class="n">forwarded</span> <span class="o">+</span> <span class="s1">')'</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>_get_forwarded_for</h4>
+
+    <article class="docstring">
+<p><em>Extract X-Forwarded-For from headers/environ.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>headers</strong>: (Any) Object or dict supporting get().</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>) X-Forwarded-For or empty string.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_get_forwarded_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">headers</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Extract X-Forwarded-For from headers/environ.</span>
+
+<span class="sd">        :param headers: (Any) Object or dict supporting get().</span>
+<span class="sd">        :return: (str) X-Forwarded-For or empty string.</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="n">headers</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s1">''</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'X-Forwarded-For'</span><span class="p">,</span> <span class="s1">'HTTP_X_FORWARDED_FOR'</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s1">''</span>
+        <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">str</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">value</span>
+    <span class="k">return</span> <span class="s1">''</span>
+</code></pre></div>
+
+    </details>
+
+
 <h4>_get_user_agent</h4>
 
     <article class="docstring">
@@ -395,27 +498,27 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_get_user_agent</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">headers</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Extract User-Agent from headers/environ.</span>
+<span class="w">    </span><span class="sd">"""Extract User-Agent from headers/environ.</span>
 
 <span class="sd">        :param headers: (Any) Object or dict supporting get().</span>
 <span class="sd">        :return: (str) User-Agent or empty string.</span>
 
-<span class="sd">        &quot;&quot;&quot;</span>
+<span class="sd">        """</span>
     <span class="k">if</span> <span class="n">headers</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="k">return</span> <span class="s1">&#39;&#39;</span>
+        <span class="k">return</span> <span class="s1">''</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">ua</span> <span class="o">=</span> <span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;User-Agent&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
+        <span class="n">ua</span> <span class="o">=</span> <span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'User-Agent'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">ua</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">str</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">ua</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">ua</span>
     <span class="k">except</span><span class="p">:</span>
         <span class="k">pass</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">ua</span> <span class="o">=</span> <span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;HTTP_USER_AGENT&#39;</span><span class="p">,</span> <span class="s1">&#39;&#39;</span><span class="p">)</span>
+        <span class="n">ua</span> <span class="o">=</span> <span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'HTTP_USER_AGENT'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">ua</span><span class="p">)</span> <span class="ow">is</span> <span class="nb">str</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">ua</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
             <span class="k">return</span> <span class="n">ua</span>
     <span class="k">except</span><span class="p">:</span>
         <span class="k">pass</span>
-    <span class="k">return</span> <span class="s1">&#39;&#39;</span>
+    <span class="k">return</span> <span class="s1">''</span>
 </code></pre></div>
 
     </details>
@@ -431,15 +534,15 @@ View Source
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">True</span>
     <span class="n">v</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;#&#39;</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'#'</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">True</span>
-    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;http://&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;https://&#39;</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'http://'</span><span class="p">)</span> <span class="ow">or</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'https://'</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">True</span>
-    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;mailto:&#39;</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'mailto:'</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">True</span>
-    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;javascript:&#39;</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'javascript:'</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">True</span>
-    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;data:&#39;</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">v</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'data:'</span><span class="p">):</span>
         <span class="k">return</span> <span class="kc">True</span>
     <span class="k">return</span> <span class="kc">False</span>
 </code></pre></div>
@@ -456,8 +559,8 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">_is_already_signed</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">query</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">return</span> <span class="kc">False</span>
-    <span class="n">q</span> <span class="o">=</span> <span class="p">(</span><span class="s1">&#39;&amp;&#39;</span> <span class="o">+</span> <span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-    <span class="k">return</span> <span class="s1">&#39;&amp;ts=&#39;</span> <span class="ow">in</span> <span class="n">q</span> <span class="ow">and</span> <span class="s1">&#39;&amp;sig=&#39;</span> <span class="ow">in</span> <span class="n">q</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="p">(</span><span class="s1">'&amp;'</span> <span class="o">+</span> <span class="n">query</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">return</span> <span class="s1">'&amp;ts='</span> <span class="ow">in</span> <span class="n">q</span> <span class="ow">and</span> <span class="s1">'&amp;sig='</span> <span class="ow">in</span> <span class="n">q</span>
 </code></pre></div>
 
     </details>
@@ -481,7 +584,7 @@ View Source
     <span class="n">extra_params</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="o">.</span><span class="n">query</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">parse_qsl</span><span class="p">(</span><span class="n">parts</span><span class="o">.</span><span class="n">query</span><span class="p">,</span> <span class="n">keep_blank_values</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;ts&#39;</span><span class="p">,</span> <span class="s1">&#39;sig&#39;</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'ts'</span><span class="p">,</span> <span class="s1">'sig'</span><span class="p">):</span>
                 <span class="k">continue</span>
             <span class="n">extra_params</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">))</span>
     <span class="n">signed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="p">)</span>
@@ -490,7 +593,7 @@ View Source
     <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">extra_params</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
         <span class="n">extra</span> <span class="o">=</span> <span class="n">urlencode</span><span class="p">(</span><span class="n">extra_params</span><span class="p">,</span> <span class="n">doseq</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">final_query</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="n">final_query</span> <span class="o">=</span> <span class="n">final_query</span> <span class="o">+</span> <span class="s1">&#39;&amp;&#39;</span> <span class="o">+</span> <span class="n">extra</span>
+            <span class="n">final_query</span> <span class="o">=</span> <span class="n">final_query</span> <span class="o">+</span> <span class="s1">'&amp;'</span> <span class="o">+</span> <span class="n">extra</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="n">final_query</span> <span class="o">=</span> <span class="n">extra</span>
     <span class="k">return</span> <span class="n">urlunsplit</span><span class="p">((</span><span class="n">signed_parts</span><span class="o">.</span><span class="n">scheme</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">scheme</span><span class="p">,</span> <span class="n">signed_parts</span><span class="o">.</span><span class="n">netloc</span> <span class="ow">or</span> <span class="n">parts</span><span class="o">.</span><span class="n">netloc</span><span class="p">,</span> <span class="n">signed_parts</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">final_query</span><span class="p">,</span> <span class="n">parts</span><span class="o">.</span><span class="n">fragment</span><span class="p">))</span>
@@ -509,7 +612,7 @@ View Source
     <span class="n">attr</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
     <span class="n">quote</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
     <span class="n">val</span> <span class="o">=</span> <span class="n">m</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">attr</span> <span class="o">+</span> <span class="s1">&#39;=&#39;</span> <span class="o">+</span> <span class="n">quote</span> <span class="o">+</span> <span class="n">_sign_value</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="o">+</span> <span class="n">quote</span>
+    <span class="k">return</span> <span class="n">attr</span> <span class="o">+</span> <span class="s1">'='</span> <span class="o">+</span> <span class="n">quote</span> <span class="o">+</span> <span class="n">_sign_value</span><span class="p">(</span><span class="n">val</span><span class="p">)</span> <span class="o">+</span> <span class="n">quote</span>
 </code></pre></div>
 
     </details>
@@ -520,7 +623,32 @@ View Source
     
             <footer>
                 <p class="copyright">Copyright (C) 2023-2026 Brigitte Bigi, CNRS, Laboratoire Parole et Langage, Aix-en-Provence, France</p>
+                <p class="copyright">Powered by <a href="https://brigitte-bigi.github.io/Whakerexa/">Whakerexa</a></p>
             </footer>
         
+    
+    <script>
+        /**
+         * Start what this page has of its own: its table of contents, and the
+         * links that carry the theme and the accessibility choices to the page
+         * they open.
+         *
+         * @param {Object} wexa - The framework and the extras the loader was asked for.
+         * @returns {void}
+         */
+        function bootPage(wexa) {
+            const book = new wexa.Book("main-content");
+            book.fillTable(false);
+
+            const wexaLinks = [];
+            document.querySelectorAll('a.wexa-link[id]').forEach(function (a) { wexaLinks.push(a.id); });
+            wexa.links.handleLinksWithParameters(wexaLinks);
+        }
+    </script>
+
+    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
+            data-base="./Whakerexa-2.1/wexa_statics/"
+            data-extras="js/extras/book.js"></script>
+
 </body>
 </html>
