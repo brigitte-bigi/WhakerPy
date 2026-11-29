@@ -30,10 +30,15 @@
 
 """
 
+import json
+import os
+import shutil
+import tempfile
 import unittest
 from io import BytesIO
 
 from whakerpy.webapp.webwsgi import WSGIApplication
+from whakerpy.webapp.webconfig import WebSiteData
 from whakerpy.httpd.hresponse import BaseResponseRecipe
 
 # ---------------------------------------------------------------------------
@@ -127,6 +132,128 @@ class TestWSGIApplicationGet(unittest.TestCase):
 
         self.assertEqual(recipe.received_events, dict())
         self.assertTrue(self.captured_status.startswith("200"))
+
+
+# ---------------------------------------------------------------------------
+
+
+class FakeWebData(WebSiteData):
+    """A web site data whose maker bakes any requested page name.
+
+    It makes the application create a page on demand for a name the JSON
+    configuration file does not declare.
+
+    """
+
+    def bake_response(self, page_name: str, default: str = "") -> BaseResponseRecipe:
+        return FakeRecipe(name=page_name)
+
+# ---------------------------------------------------------------------------
+
+
+class TestWSGIApplicationPagesDuration(unittest.TestCase):
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.captured_status = None
+
+    def tearDown(self):
+        shutil.rmtree(self.folder)
+
+    def start_response(self, status, headers):
+        self.captured_status = status
+
+    # -----------------------------------------------------------------------
+
+    def application(self, duration=None):
+        """Return an application whose maker bakes any page name.
+
+        :param duration: (int) Value of the "pagesduration" key, or None
+        :return: (WSGIApplication)
+
+        """
+        section = {"pagespath": "html",
+                   "pages": {"declared.html": {"title": "D", "main": "d.htm"}}}
+        if duration is not None:
+            section["pagesduration"] = duration
+
+        filename = os.path.join(self.folder, "webapp.json")
+        with open(filename, "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+
+        return WSGIApplication(default_path=self.folder,
+                               default_filename="declared.html",
+                               web_page_maker=FakeWebData,
+                               default_web_json="webapp.json")
+
+    # -----------------------------------------------------------------------
+
+    def request(self, application, page_name: str) -> None:
+        """Send a GET request for the given page name."""
+        application(make_get_environ("/" + page_name), self.start_response)
+
+    # -----------------------------------------------------------------------
+
+    def age(self, application, page_name: str) -> None:
+        """Set to the epoch the time of the last request to a page.
+
+        The expiration is then observed without waiting for the duration.
+
+        """
+        times = application._WSGIApplication__created_pages_time
+        times[page_name] = 0.
+
+    # -----------------------------------------------------------------------
+
+    def test_page_created_on_demand_is_forgotten(self):
+        application = self.application(duration=60)
+        self.request(application, "created.html")
+        self.assertIn("created.html", application)
+
+        self.age(application, "created.html")
+        self.request(application, "other.html")
+        self.assertNotIn("created.html", application)
+
+    # -----------------------------------------------------------------------
+
+    def test_page_created_on_demand_is_kept_while_requested(self):
+        application = self.application(duration=60)
+        self.request(application, "created.html")
+        self.age(application, "created.html")
+        self.request(application, "created.html")
+        self.assertIn("created.html", application)
+
+    # -----------------------------------------------------------------------
+
+    def test_page_declared_in_json_is_kept(self):
+        application = self.application(duration=60)
+        self.request(application, "declared.html")
+        self.request(application, "created.html")
+        self.age(application, "created.html")
+        self.request(application, "other.html")
+        self.assertIn("declared.html", application)
+        self.assertNotIn("created.html", application)
+
+    # -----------------------------------------------------------------------
+
+    def test_page_added_by_add_page_is_kept(self):
+        application = self.application(duration=60)
+        application.add_page("added.html", FakeRecipe(name="added.html"))
+        self.request(application, "added.html")
+        self.request(application, "created.html")
+        self.age(application, "created.html")
+        self.request(application, "other.html")
+        self.assertIn("added.html", application)
+        self.assertNotIn("created.html", application)
+
+    # -----------------------------------------------------------------------
+
+    def test_nothing_is_forgotten_without_the_key(self):
+        application = self.application()
+        self.request(application, "created.html")
+        self.age(application, "created.html")
+        self.request(application, "other.html")
+        self.assertIn("created.html", application)
 
 
 # ---------------------------------------------------------------------------

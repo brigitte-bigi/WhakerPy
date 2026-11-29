@@ -152,6 +152,7 @@ Responsibilities:
 - register pages (`add_page`)
 - forward requests to the same HTTPD logic
 - apply the same policies as the local server
+- forget the pages created on demand and no longer requested
 
 Guarantees:
 
@@ -160,6 +161,28 @@ Guarantees:
 - a `GET` request carries its parameters the same way a `POST` does, and an
   unhandled `GET` event (status `205`) still serves the page with a `200`,
   exactly like the local `HTTPDHandler`
+
+Pages created on demand:
+
+A request for a page name the JSON configuration file does not declare is
+answered by the web page maker, and the recipe it returns is kept under that
+name. Robots ask for names nobody will ask for again, so the number of kept
+recipes grows with no limit.
+
+The `"pagesduration"` key of the `"WhakerPy"` section is a number of
+seconds: a page created on demand is removed when that many seconds elapsed
+since the last request for its name. Without the key, nothing is removed.
+
+Only the pages created on demand are removed:
+
+- a page declared in the JSON file is kept: it is a page of the web site
+- a page added by `add_page()` is kept: the application chose to serve it,
+  and the web page maker may not be able to create it again
+- a page created on demand was created by the web page maker, which creates
+  it again at the next request for its name
+
+The duration is counted from the last request and not from the creation, so
+a page in use keeps its recipe.
 
 
 ## Extensibility

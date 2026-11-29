@@ -90,6 +90,7 @@ class WebSiteData:
         self.blacklist = None
         self.blacklist_path = None
         self.banlist = None
+        self.pagesduration = None
 
         # Load configuration from a JSON file
         if json_filename is not None:
@@ -114,6 +115,8 @@ class WebSiteData:
                 self.banlist = section["banlist"]
             if "signed_url" in section:
                 self.signed_url = section["signed_url"]
+            if "pagesduration" in section:
+                self.pagesduration = section["pagesduration"]
 
         else:
             logging.debug("WebSiteData with NO given JSON config filename.")

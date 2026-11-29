@@ -28,7 +28,7 @@
 [WebSiteResponse|+page()]
 
 // The WSGI application entry point, for a production UWSGI server.
-[WSGIApplication|-default_path:str;-default_file:str;~pages:dict;-policy:HTTPDPolicy|add_page()]
+[WSGIApplication|-default_path:str;-default_file:str;~pages:dict;-policy:HTTPDPolicy;-pages_duration:int;-created_pages_time:dict|add_page()]
 
 // -------------------
 // Class relations

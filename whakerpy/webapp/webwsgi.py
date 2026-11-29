@@ -59,6 +59,7 @@ key/values:
 """
 
 import os
+import time
 import types
 import logging
 
@@ -108,6 +109,10 @@ class WSGIApplication(object):
         else:
             self.__web_site_data = WebSiteData(self.__dynamic_pages[1])
         self._pages = dict()
+        # The time of the last request is kept for each page created on demand.
+        self.__created_pages_time = dict()
+        # A page created on demand is forgotten after this number of seconds.
+        self.__pages_duration = 0
 
         if default_web_json is not None:
             self.__policy.configure(
@@ -117,6 +122,8 @@ class WSGIApplication(object):
                 "banlist": self.__web_site_data.banlist,
                 "signed_url": self.__web_site_data.signed_url
                 })
+            if self.__web_site_data.pagesduration is not None:
+                self.__pages_duration = self.__web_site_data.pagesduration
 
     # -----------------------------------------------------------------------
 
@@ -220,6 +227,28 @@ class WSGIApplication(object):
 
     # -----------------------------------------------------------------------
 
+    def __forget_unused_pages(self) -> None:
+        """Remove the pages created on demand and not requested lately.
+
+        Such a page was created by the web page maker, which creates it again
+        at the next request for its name. The pages declared in the JSON
+        configuration file and the pages added by 'add_page()' are never
+        removed: the first ones are pages of the web site, and the maker may
+        not be able to create the second ones again.
+
+        """
+        if self.__pages_duration == 0:
+            return
+
+        oldest = time.time() - self.__pages_duration
+        for page_name in list(self.__created_pages_time.keys()):
+            if self.__created_pages_time[page_name] < oldest:
+                del self.__created_pages_time[page_name]
+                if page_name in self._pages:
+                    del self._pages[page_name]
+
+    # -----------------------------------------------------------------------
+
     def __serve_dynamic_content(self, page_name: str, filepath: str, environ, handler_utils) -> tuple:
         """Handle requests for dynamic content or return a 404 if not found.
 
@@ -233,6 +262,16 @@ class WSGIApplication(object):
         # Create dynamic page if necessary
         if self.__dynamic_pages[1] is not None and page_name not in self._pages:
             self.__create_dynamic_page(page_name)
+            # The time of a page created on demand is recorded, unless that
+            # page is declared in the JSON configuration file.
+            if page_name in self._pages and page_name not in self.__web_site_data:
+                self.__created_pages_time[page_name] = time.time()
+
+        # The time of a page already recorded is set to this request.
+        elif page_name in self.__created_pages_time:
+            self.__created_pages_time[page_name] = time.time()
+
+        self.__forget_unused_pages()
 
         # Return 404 if the page does not exist or the path is invalid
         if page_name not in self._pages or filepath != f"{self.__default_path}/{page_name}":
