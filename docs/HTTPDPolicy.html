@@ -10,12 +10,12 @@
             <meta name="description" content="Python Class Documentation of HTTPDPolicy. Apply HTTP security policies consistently in HTTPD and WSGI." />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
 
        </head>
@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -65,8 +65,9 @@
 based on:
 - temporary ban of the addresses that met a forbidden URL path
 - blacklist of user agents
-- blacklist of URL paths
-- signed URL verification (missing/invalid/expired)</p>
+- blacklist of URL paths, compared on the canonical form of the path
+- signed URL verification (missing/invalid/expired)
+- refusal of the configuration file and of the entry file of a web site</p>
 
 <p>It must be instantiated once and configured once. The temporary list of
 banned addresses is the only state: it is written in a file while the
@@ -99,6 +100,9 @@ View Source
     <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_agent_enabled</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path_enabled</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__banlist_enabled</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__never_served</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__static_root</span> <span class="o">=</span> <span class="s1">''</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__static_paths</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'ttl'</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">'protect'</span><span class="p">:</span> <span class="p">[]}</span>
 </code></pre></div>
 
@@ -115,9 +119,13 @@ View Source
 
 <p>Expected keys:
 - "blacklist": optional, the user agents to reject
-- "blacklist<em>path": optional, the URL paths to reject
+- "blacklistpath": optional, the URL paths to reject
 - "banlist": optional, the file and the duration of the temporary ban
-- "signed</em>url": optional (filepath or json dict, depending on SignedURL.load)</p>
+- "signedurl": optional (filepath or json dict, depending on SignedURL.load)
+- "config<em>file": optional, the configuration file to never serve
+- "entry</em>file": optional, the file that built the application
+- "static_root": optional, the root of the web site
+- "staticspath": optional, the folders of the web site to be served</p>
 
 <p>If a key is missing, the corresponding policy is disabled.</p>
 
@@ -139,9 +147,13 @@ View Source
 
 <span class="sd">        Expected keys:</span>
 <span class="sd">        - "blacklist": optional, the user agents to reject</span>
-<span class="sd">        - "blacklist_path": optional, the URL paths to reject</span>
+<span class="sd">        - "blacklistpath": optional, the URL paths to reject</span>
 <span class="sd">        - "banlist": optional, the file and the duration of the temporary ban</span>
-<span class="sd">        - "signed_url": optional (filepath or json dict, depending on SignedURL.load)</span>
+<span class="sd">        - "signedurl": optional (filepath or json dict, depending on SignedURL.load)</span>
+<span class="sd">        - "config_file": optional, the configuration file to never serve</span>
+<span class="sd">        - "entry_file": optional, the file that built the application</span>
+<span class="sd">        - "static_root": optional, the root of the web site</span>
+<span class="sd">        - "staticspath": optional, the folders of the web site to be served</span>
 
 <span class="sd">        If a key is missing, the corresponding policy is disabled.</span>
 
@@ -155,16 +167,25 @@ View Source
         <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_agent</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'blacklist'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_agent_enabled</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path_enabled</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="k">if</span> <span class="s1">'blacklist_path'</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">'blacklist_path'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'blacklist_path'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s1">'blacklistpath'</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">'blacklistpath'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'blacklistpath'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path_enabled</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__banlist_enabled</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="k">if</span> <span class="s1">'banlist'</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">'banlist'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__banlist</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'banlist'</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__banlist_enabled</span> <span class="o">=</span> <span class="kc">True</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'ttl'</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">'protect'</span><span class="p">:</span> <span class="p">[]}</span>
-    <span class="k">if</span> <span class="s1">'signed_url'</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">'signed_url'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'signed_url'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="s1">'signedurl'</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">'signedurl'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url_cfg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">config</span><span class="p">,</span> <span class="s1">'signedurl'</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__never_served</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'config_file'</span><span class="p">,</span> <span class="s1">'entry_file'</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__never_served</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="n">key</span><span class="p">]))</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__static_root</span> <span class="o">=</span> <span class="s1">''</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__static_paths</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">if</span> <span class="s1">'static_root'</span> <span class="ow">in</span> <span class="n">config</span> <span class="ow">and</span> <span class="n">config</span><span class="p">[</span><span class="s1">'static_root'</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__static_root</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">config</span><span class="p">[</span><span class="s1">'static_root'</span><span class="p">])</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__static_paths</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__served_paths</span><span class="p">(</span><span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'staticspath'</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
 </code></pre></div>
 
     </details>
@@ -238,7 +259,7 @@ View Source
             <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">blacklisted_page_answer</span><span class="p">()</span>
             <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path_enabled</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__blacklist_path</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">canonical_path</span><span class="p">(</span><span class="n">path</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
             <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Blacklisted path rejected: '</span><span class="si">{:s}</span><span class="s2">' for user agent '</span><span class="si">{:s}</span><span class="s2">' from </span><span class="si">{:s}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">user_agent</span><span class="p">,</span> <span class="n">client</span><span class="p">))</span>
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__banlist_enabled</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">__banlist</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">client_address</span><span class="p">)</span>
@@ -251,6 +272,88 @@ View Source
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__signed_url</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
                 <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">signed_url_page_answer</span><span class="p">()</span>
                 <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="s1">'text/html'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>check_file</h4>
+
+    <article class="docstring">
+<p><em>Check a static file against policies and return decision and response.</em></p>
+
+<p>Some files are never served: the configuration file of a web site,
+which holds the secret of the signed URLs, and the file that built
+the application. A file out of the served paths is refused too: only
+a file placed in the root
+of the web site, or in one of the declared folders, is allowed. A
+hidden file is allowed in a declared folder, never in the root.</p>
+
+<p>The refusal does not depend on the read permissions of the file. The
+path is resolved before being compared, so no other spelling of it
+is served, and a symbolic link out of the web site is refused.</p>
+
+<p>Returned values are:
+- allowed: (bool) True if the file can be served
+- content: (bytes|None) Response body if rejected, otherwise None
+- status: (HTTPDStatus|None) Status if rejected, otherwise None
+- mime_type: (str|None) Mime of the body, None if the body is empty</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>filepath</strong>: (<em>str</em>) Path of the file to be served.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>tuple</em>) (allowed, content, status, mime_type)</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_file</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check a static file against policies and return decision and response.</span>
+
+<span class="sd">        Some files are never served: the configuration file of a web site,</span>
+<span class="sd">        which holds the secret of the signed URLs, and the file that built</span>
+<span class="sd">        the application. A file out of the served paths is refused too: only</span>
+<span class="sd">        a file placed in the root</span>
+<span class="sd">        of the web site, or in one of the declared folders, is allowed. A</span>
+<span class="sd">        hidden file is allowed in a declared folder, never in the root.</span>
+
+<span class="sd">        The refusal does not depend on the read permissions of the file. The</span>
+<span class="sd">        path is resolved before being compared, so no other spelling of it</span>
+<span class="sd">        is served, and a symbolic link out of the web site is refused.</span>
+
+<span class="sd">        Returned values are:</span>
+<span class="sd">            - allowed: (bool) True if the file can be served</span>
+<span class="sd">            - content: (bytes|None) Response body if rejected, otherwise None</span>
+<span class="sd">            - status: (HTTPDStatus|None) Status if rejected, otherwise None</span>
+<span class="sd">            - mime_type: (str|None) Mime of the body, None if the body is empty</span>
+
+<span class="sd">        :param filepath: (str) Path of the file to be served.</span>
+<span class="sd">        :return: (tuple) (allowed, content, status, mime_type)</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'HTTPDPolicy.check_file: filepath must be a string.'</span><span class="p">)</span>
+    <span class="n">realpath</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">realpath</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__never_served</span><span class="p">:</span>
+        <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"Request of a file never served rejected: '</span><span class="si">{:s}</span><span class="s2">'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">filepath</span><span class="p">))</span>
+        <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">blacklisted_page_answer</span><span class="p">()</span>
+        <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__static_root</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">__is_served</span><span class="p">(</span><span class="n">realpath</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"File out of the served paths rejected: '</span><span class="si">{:s}</span><span class="s2">'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">filepath</span><span class="p">))</span>
+        <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">blacklisted_page_answer</span><span class="p">()</span>
+        <span class="k">return</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="kc">True</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
@@ -619,6 +722,113 @@ View Source
 
 
 </section>
+<section>
+<h3 id="#protected_fct_HTTPDPolicy">Protected functions</h3>
+<h4>__served_paths</h4>
+
+    <article class="docstring">
+<p><em>Return the resolved paths of the given folders of a web site.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>entries</strong>: (<em>list</em>|None) Folder names, relative to the root.</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>TypeError</em>: entries is not a list.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em>) Resolved paths of the folders to be served.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__served_paths</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">entries</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the resolved paths of the given folders of a web site.</span>
+
+<span class="sd">        :param entries: (list|None) Folder names, relative to the root.</span>
+<span class="sd">        :raises: TypeError: entries is not a list.</span>
+<span class="sd">        :return: (list) Resolved paths of the folders to be served.</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="n">entries</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entries</span><span class="p">,</span> <span class="nb">list</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"HTTPDPolicy.configure: 'staticspath' must be a list."</span><span class="p">)</span>
+    <span class="n">paths</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">entry</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">paths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">realpath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__static_root</span><span class="p">,</span> <span class="n">entry</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">paths</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__is_served</h4>
+
+    <article class="docstring">
+<p><em>Return True if the given resolved path is in the served paths.</em></p>
+
+<p>A file placed in the root of a web site is served, unless its name
+starts with a dot: a hidden file of the root is never content to be
+published. A file in a sub-folder is served only if that folder was
+declared, or is inside a declared one.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>realpath</strong>: (<em>str</em>) Resolved path of a file.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bool</em>) True if the file can be served.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__is_served</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">realpath</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return True if the given resolved path is in the served paths.</span>
+
+<span class="sd">        A file placed in the root of a web site is served, unless its name</span>
+<span class="sd">        starts with a dot: a hidden file of the root is never content to be</span>
+<span class="sd">        published. A file in a sub-folder is served only if that folder was</span>
+<span class="sd">        declared, or is inside a declared one.</span>
+
+<span class="sd">        :param realpath: (str) Resolved path of a file.</span>
+<span class="sd">        :return: (bool) True if the file can be served.</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">realpath</span><span class="p">)</span> <span class="o">==</span> <span class="bp">self</span><span class="o">.</span><span class="n">__static_root</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">realpath</span><span class="p">)</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span>
+    <span class="k">for</span> <span class="n">folder</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__static_paths</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">realpath</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">folder</span> <span class="o">+</span> <span class="n">os</span><span class="o">.</span><span class="n">sep</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="kc">False</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
 </section>    </section>    </main>
     
             <footer>
@@ -646,8 +856,8 @@ View Source
         }
     </script>
 
-    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
-            data-base="./Whakerexa-2.1/wexa_statics/"
+    <script src="./whakerexa-4.2.0/wexa_statics/js/wexa.loader.js"
+            data-base="./whakerexa-4.2.0/wexa_statics/"
             data-extras="js/extras/book.js"></script>
 
 </body>

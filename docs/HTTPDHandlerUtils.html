@@ -10,12 +10,12 @@
             <meta name="description" content="Python Class Documentation of HTTPDHandlerUtils. " />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
 
        </head>
@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -423,6 +423,67 @@ View Source
         <span class="k">return</span> <span class="s1">'unknown'</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">mime_type</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>canonical_path</h4>
+
+    <article class="docstring">
+<p><em>Return the canonical form of the given URL path.</em></p>
+
+<p>The same path can be written in several ways: without the leading
+slash, with repeated slashes, or with a '.' or a '..' segment. All
+of them are reduced, so that a path is always compared under one
+single form.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>path</strong>: (<em>str</em>) URL path, without its query string.</li>
+</ul>
+
+<h5>Raises</h5>
+
+<ul>
+<li><em>TypeError</em>: path is not a string.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>) Canonical path, with a leading slash.</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="nd">@staticmethod</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">canonical_path</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the canonical form of the given URL path.</span>
+
+<span class="sd">        The same path can be written in several ways: without the leading</span>
+<span class="sd">        slash, with repeated slashes, or with a '.' or a '..' segment. All</span>
+<span class="sd">        of them are reduced, so that a path is always compared under one</span>
+<span class="sd">        single form.</span>
+
+<span class="sd">        :param path: (str) URL path, without its query string.</span>
+<span class="sd">        :raises: TypeError: path is not a string.</span>
+<span class="sd">        :return: (str) Canonical path, with a leading slash.</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'The path must be a string.'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'/'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="s1">'/'</span> <span class="o">+</span> <span class="n">path</span>
+    <span class="k">while</span> <span class="s1">'//'</span> <span class="ow">in</span> <span class="n">path</span><span class="p">:</span>
+        <span class="n">path</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'//'</span><span class="p">,</span> <span class="s1">'/'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">posixpath</span><span class="o">.</span><span class="n">normpath</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -1235,8 +1296,8 @@ View Source
         }
     </script>
 
-    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
-            data-base="./Whakerexa-2.1/wexa_statics/"
+    <script src="./whakerexa-4.2.0/wexa_statics/js/wexa.loader.js"
+            data-base="./whakerexa-4.2.0/wexa_statics/"
             data-extras="js/extras/book.js"></script>
 
 </body>

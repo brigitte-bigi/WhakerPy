@@ -41,4 +41,4 @@ echo "Create wheel"
 python -m build
 
 # transfert to pypi.org:
-# twine upload -r pypi dist/whakerpy-2.X-py3-none-any.whl
+# twine upload -r pypi dist/whakerpy-3.X-py3-none-any.whl

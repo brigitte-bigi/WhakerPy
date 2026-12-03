@@ -10,12 +10,12 @@
             <meta name="description" content="Python class documentation" />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
 
        </head>
@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -53,19 +53,12 @@
 </nav>
     <main id="main-content">
     <section id="readme" class="chapter nonumber">
-
+<h1>WhakerPy</h1>
 
 <pre>
 
 -----------------------------------------------------------------------------                                                           
-
- ██╗    ██╗ ██╗  ██╗  █████╗  ██╗  ██╗ ███████╗ ██████╗  ██████╗ ██╗   ██╗
- ██║    ██║ ██║  ██║ ██╔══██╗ ██║ ██╔╝ ██╔════╝ ██╔══██╗ ██╔══██╗╚██╗ ██╔╝
- ██║ █╗ ██║ ███████║ ███████║ █████╔╝  █████╗   ██████╔╝ ██████╔╝ ╚████╔╝ 
- ██║███╗██║ ██╔══██║ ██╔══██║ ██╔═██╗  ██╔══╝   ██╔══██╗ ██╔═══╝   ╚██╔╝  
- ╚███╔███╔╝ ██║  ██║ ██║  ██║ ██║  ██╗ ███████╗ ██║  ██║ ██║        ██║   
-  ╚══╝╚══╝  ╚═╝  ╚═╝ ╚═╝  ╚═╝ ╚═╝  ╚═╝ ╚══════╝ ╚═╝  ╚═╝ ╚═╝        ╚═╝   
-       
+ 
    a Python library to create dynamic HTML content and web applications
 
               Copyright (C) 2023-2026 Brigitte Bigi, CNRS
@@ -73,8 +66,6 @@
          
 -----------------------------------------------------------------------------                                                              
 </pre>
-<h1>WhakerPy</h1>
-
 <h2>Overview</h2>
 
 <h3>Uses cases</h3>
@@ -104,8 +95,12 @@
 <ul>
 <li>a configurable blacklist rejecting requests by URL path or User-Agent</li>
 <li>HMAC-SHA256 signed, time-limited URLs (tokens) to share ephemeral links without sessions, cookies or server-side storage — no <code>itsdangerous</code>, no <code>PyJWT</code></li>
+<li>a temporary ban of the client addresses that requested a blacklisted URL path</li>
+<li>the refusal of the static files out of the root of the web site and of its declared folders (<code>staticspath</code>)</li>
+<li>with the WSGI application, the refusal of its JSON configuration file, which holds the secret of the signed URLs, and of the Python file that creates it</li>
 </ul></li>
 <li>Serve static files only after checking Unix read permissions (owner/group/others), so a misconfigured file is never served by accident</li>
+<li>Forget the pages created on demand by the WSGI application when they were not requested for a given duration (<code>pagesduration</code>)</li>
 </ul>
 
 <h3>Main advantages</h3>
@@ -154,12 +149,13 @@ To change what gets rendered, write Python; there is no second language to learn
 
 <h3>Security is a policy, not a decorator</h3>
 
-<p><code>HTTPDPolicy</code> sits in front of both servers and is configured once: a blacklist of paths/User-Agents, and a set of HMAC-signed, time-limited URLs. 
-It applies identically whether a request comes through the dev HTTPD server or through WSGI in production — one place to configure it, not one per route.</p>
+<p><code>HTTPDPolicy</code> sits in front of both servers and is configured once: a blacklist of paths/User-Agents, a temporary ban of the addresses that requested a blacklisted path, a set of HMAC-signed, time-limited URLs, and the folders whose static files can be served. 
+It applies identically whether a request comes through the dev HTTPD server or through WSGI in production — one place to configure it, not one per route.
+The WSGI application also gives it its JSON configuration file and the Python file that creates it, so that neither of them is ever served.</p>
 
 <h3>Minimalism as a security stance</h3>
 
-<p>WhakerPy is deliberately small: code that is not written cannot be exploited. The handlers only emit the status codes their own logic actually needs — 200 (OK), 205 (Reset Content, an unhandled GET is still served), 403 (Forbidden), 404 (Not Found, including an expired signed URL), 410 (Gone, shuts the server down), 418 (I'm a Teapot, a blacklisted request), 500 (Internal Server Error) — which covers the large majority of real needs, instead of a generic status-code framework bolted onto every route.</p>
+<p>WhakerPy is deliberately small: code that is not written cannot be exploited. The handlers only emit the status codes their own logic actually needs — 200 (OK), 205 (Reset Content, an unhandled GET is still served), 403 (Forbidden, a request refused by the security policy, or a file that is not allowed to be read), 404 (Not Found, including an expired signed URL), 410 (Gone, shuts the server down), 500 (Internal Server Error) — which covers the large majority of real needs, instead of a generic status-code framework bolted onto every route.</p>
 
 <p><code>HTTPDStatus</code> still validates against the full IANA status registry, so any <code>BaseResponseRecipe</code> is free to return whichever code its page actually needs. If the built-in handlers should react to more of them, that is what contributions are for.</p>
 
@@ -190,7 +186,7 @@ It applies identically whether a request comes through the dev HTTPD server or t
 <li>"sample": a web application sample </li>
 </ol>
 
-<div class="highlight"><pre><span></span><code><span class="o">&gt;</span> <span class="n">unzip</span> <span class="n">WhakerPy</span><span class="o">-</span><span class="mf">2.2</span><span class="o">.</span><span class="n">zip</span> 
+<div class="highlight"><pre><span></span><code><span class="o">&gt;</span> <span class="n">unzip</span> <span class="n">WhakerPy</span><span class="o">-</span><span class="mf">3.0</span><span class="o">.</span><span class="n">zip</span> 
 <span class="o">&gt;</span> <span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">github</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">brigitte</span><span class="o">-</span><span class="n">bigi</span><span class="o">/</span><span class="n">WhakerPy</span><span class="o">.</span><span class="n">git</span> <span class="n">whakerpy</span><span class="o">-</span><span class="n">code</span>
 <span class="o">&gt;</span> <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pip</span> <span class="n">install</span> <span class="o">.</span>
 </code></pre></div>
@@ -218,13 +214,13 @@ It applies identically whether a request comes through the dev HTTPD server or t
 <div class="highlight"><pre><span></span><code><span class="o">&lt;</span><span class="err">!</span><span class="n">DOCTYPE</span> <span class="n">html</span><span class="o">&gt;</span>
 
 <span class="o">&lt;</span><span class="n">html</span><span class="o">&gt;</span>
-   <span class="o">&lt;</span><span class="n">head</span><span class="o">&gt;</span>    <span class="o">&lt;/</span><span class="n">head</span><span class="o">&gt;</span>
+    <span class="o">&lt;</span><span class="n">head</span><span class="o">&gt;&lt;/</span><span class="n">head</span><span class="o">&gt;</span>
 <span class="o">&lt;</span><span class="n">body</span><span class="o">&gt;</span>
- <span class="o">&lt;</span><span class="n">main</span><span class="o">&gt;</span>
-     <span class="o">&lt;</span><span class="n">h1</span><span class="o">&gt;</span>
-         <span class="n">this</span> <span class="ow">is</span> <span class="n">a</span> <span class="n">title</span>
-     <span class="o">&lt;/</span><span class="n">h1</span><span class="o">&gt;</span>
- <span class="o">&lt;/</span><span class="n">main</span><span class="o">&gt;</span>
+    <span class="o">&lt;</span><span class="n">main</span><span class="o">&gt;</span>
+        <span class="o">&lt;</span><span class="n">h1</span><span class="o">&gt;</span>
+                <span class="n">this</span> <span class="ow">is</span> <span class="n">a</span> <span class="n">title</span>
+        <span class="o">&lt;/</span><span class="n">h1</span><span class="o">&gt;</span>
+    <span class="o">&lt;/</span><span class="n">main</span><span class="o">&gt;</span>
 
 <span class="o">&lt;/</span><span class="n">body</span><span class="o">&gt;</span>
 <span class="o">&lt;/</span><span class="n">html</span><span class="o">&gt;</span>
@@ -280,7 +276,7 @@ The universal wheel is created with: <code>python -m build</code></p>
 
 <h2>Make the documentation</h2>
 
-<p>The documentation requires Whakerexa-2.1 <a href="https://whakerexa.sourceforge.io">https://whakerexa.sourceforge.io</a>. 
+<p>The documentation requires Whakerexa-4.2.0 <a href="https://whakerexa.sourceforge.io">https://whakerexa.sourceforge.io</a>. 
 Download and unzip it into the "docs" folder.</p>
 
 <p>To generate the documentation locally, install the required external program, 
@@ -344,7 +340,7 @@ Signed-off-by: Random J Developer <random@developer.example.org>
 
 <p>See the accompanying <code>LICENSE</code> and <code>AUTHORS.md</code> files for the full list of contributors.</p>
 
-<p>Copyright (C) 2023-2026 <a href="https://sppas.org/bigi/">Brigitte Bigi</a> - <a href="m&#x61;&#105;&#108;&#x74;&#x6f;&#x3a;&#99;&#111;&#x6e;&#x74;&#97;&#x63;&#x74;&#x40;&#115;&#x70;&#112;&#97;&#x73;&#x2e;&#x6f;&#114;&#103;">&#99;&#111;&#x6e;&#x74;&#97;&#x63;&#x74;&#x40;&#115;&#x70;&#112;&#97;&#x73;&#x2e;&#x6f;&#114;&#103;</a>, CNRS,
+<p>Copyright (C) 2023-2026 <a href="https://sppas.org/bigi/">Brigitte Bigi</a> - <a href="m&#x61;i&#x6c;&#x74;o&#58;&#x63;&#x6f;&#110;&#x74;&#97;&#99;&#116;&#x40;&#x73;p&#112;&#97;&#x73;.&#x6f;&#x72;g">&#x63;&#x6f;&#110;&#x74;&#97;&#99;&#116;&#x40;&#x73;p&#112;&#97;&#x73;.&#x6f;&#x72;g</a>, CNRS,
 Laboratoire Parole et Langage, Aix-en-Provence, France</p>
 
 <p>This program is free software: you can redistribute it and/or modify
@@ -369,7 +365,7 @@ or products, in accordance with the best practices of the AGPL license.</p>
 
 <blockquote>
   <p>Brigitte Bigi. WhakerPy, a Python library to create dynamic HTML content and
-  web applications. Version 2.2. 2026. <a href="https://hal.science/hal-04743687">https://hal.science/hal-04743687</a></p>
+  web applications. Version 3.0. 2026. <a href="https://hal.science/hal-04743687">https://hal.science/hal-04743687</a></p>
 </blockquote>
     </section>
     <section id="packages" class="chapter nonumber">
@@ -408,8 +404,8 @@ or products, in accordance with the best practices of the AGPL license.</p>
         }
     </script>
 
-    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
-            data-base="./Whakerexa-2.1/wexa_statics/"
+    <script src="./whakerexa-4.2.0/wexa_statics/js/wexa.loader.js"
+            data-base="./whakerexa-4.2.0/wexa_statics/"
             data-extras="js/extras/book.js"></script>
 
 </body>

@@ -10,12 +10,12 @@
             <meta name="description" content="Python Class Documentation of WSGIApplication. Create the default application for an UWSGI server." />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
 
        </head>
@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -100,6 +100,10 @@ View Source
 <span class="sd">    :param default_web_json: (str) Path to the JSON file for dynamic page definitions</span>
 
 <span class="sd">    """</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__entry_file</span> <span class="o">=</span> <span class="s1">''</span>
+    <span class="n">frame</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">currentframe</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">frame</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">frame</span><span class="o">.</span><span class="n">f_back</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__entry_file</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">f_back</span><span class="o">.</span><span class="n">f_code</span><span class="o">.</span><span class="n">co_filename</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__default_path</span> <span class="o">=</span> <span class="n">default_path</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__default_file</span> <span class="o">=</span> <span class="n">default_filename</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__policy</span> <span class="o">=</span> <span class="n">HTTPDPolicy</span><span class="p">()</span>
@@ -112,8 +116,12 @@ View Source
     <span class="k">else</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span> <span class="o">=</span> <span class="n">WebSiteData</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__dynamic_pages</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__created_pages_time</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__pages_duration</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="k">if</span> <span class="n">default_web_json</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">__policy</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s1">'blacklist'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">blacklist</span><span class="p">,</span> <span class="s1">'blacklist_path'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">blacklist_path</span><span class="p">,</span> <span class="s1">'banlist'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">banlist</span><span class="p">,</span> <span class="s1">'signed_url'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">signed_url</span><span class="p">})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__policy</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s1">'blacklist'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">blacklist</span><span class="p">,</span> <span class="s1">'blacklistpath'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">blacklist_path</span><span class="p">,</span> <span class="s1">'banlist'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">banlist</span><span class="p">,</span> <span class="s1">'signedurl'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">signed_url</span><span class="p">,</span> <span class="s1">'config_file'</span><span class="p">:</span> <span class="n">web_json_path</span><span class="p">,</span> <span class="s1">'entry_file'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__entry_file</span><span class="p">,</span> <span class="s1">'static_root'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__default_path</span><span class="p">,</span> <span class="s1">'staticspath'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">staticspath</span><span class="p">})</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">pagesduration</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__pages_duration</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">pagesduration</span>
 </code></pre></div>
 
     </details>
@@ -209,6 +217,47 @@ View Source
     </details>
 
 
+<h4>__forget_unused_pages</h4>
+
+    <article class="docstring">
+<p><em>Remove the pages created on demand and not requested lately.</em></p>
+
+<p>Such a page was created by the web page maker, which creates it again
+at the next request for its name. The pages declared in the JSON
+configuration file and the pages added by 'add_page()' are never
+removed: the first ones are pages of the web site, and the maker may
+not be able to create the second ones again.</p>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__forget_unused_pages</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Remove the pages created on demand and not requested lately.</span>
+
+<span class="sd">        Such a page was created by the web page maker, which creates it again</span>
+<span class="sd">        at the next request for its name. The pages declared in the JSON</span>
+<span class="sd">        configuration file and the pages added by 'add_page()' are never</span>
+<span class="sd">        removed: the first ones are pages of the web site, and the maker may</span>
+<span class="sd">        not be able to create the second ones again.</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__pages_duration</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">oldest</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">__pages_duration</span>
+    <span class="k">for</span> <span class="n">page_name</span> <span class="ow">in</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__created_pages_time</span><span class="o">.</span><span class="n">keys</span><span class="p">()):</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__created_pages_time</span><span class="p">[</span><span class="n">page_name</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">oldest</span><span class="p">:</span>
+            <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">__created_pages_time</span><span class="p">[</span><span class="n">page_name</span><span class="p">]</span>
+            <span class="k">if</span> <span class="n">page_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">:</span>
+                <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">[</span><span class="n">page_name</span><span class="p">]</span>
+</code></pre></div>
+
+    </details>
+
+
 <h4>__serve_dynamic_content</h4>
 
     <article class="docstring">
@@ -248,6 +297,11 @@ View Source
 <span class="sd">        """</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__dynamic_pages</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">page_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__create_dynamic_page</span><span class="p">(</span><span class="n">page_name</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__pages_duration</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">page_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span> <span class="ow">and</span> <span class="p">(</span><span class="n">page_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">__created_pages_time</span><span class="p">[</span><span class="n">page_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="k">elif</span> <span class="n">page_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__created_pages_time</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__created_pages_time</span><span class="p">[</span><span class="n">page_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">__forget_unused_pages</span><span class="p">()</span>
     <span class="k">if</span> <span class="n">page_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span> <span class="ow">or</span> <span class="n">filepath</span> <span class="o">!=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">__default_path</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">page_name</span><span class="si">}</span><span class="s1">'</span><span class="p">:</span>
         <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">404</span><span class="p">)</span>
         <span class="n">content</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Page not found: </span><span class="si">{</span><span class="n">filepath</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
@@ -279,6 +333,52 @@ View Source
     <span class="n">query</span> <span class="o">=</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'QUERY_STRING'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
     <span class="n">address</span> <span class="o">=</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'REMOTE_ADDR'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
     <span class="n">allowed</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__policy</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">requested_path</span><span class="p">,</span> <span class="n">query</span><span class="p">,</span> <span class="n">environ</span><span class="p">,</span> <span class="n">address</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">allowed</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
+        <span class="n">headers</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">mime</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">'Content-Type'</span><span class="p">,</span> <span class="n">mime</span><span class="p">))</span>
+        <span class="n">start_response</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">status</span><span class="p">),</span> <span class="n">headers</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">content</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__refused_file</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">start_response</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__refused_file</h4>
+
+    <article class="docstring">
+<p><em>Return the response of a refused file, or None if it can be served.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>filepath</strong>: (<em>str</em>) Path of the file to be served</li>
+<li><strong>start_response</strong>: (callable) Function to start the HTTP response</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>bytes</em>|None) Response content if the file is refused</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__refused_file</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">start_response</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return the response of a refused file, or None if it can be served.</span>
+
+<span class="sd">        :param filepath: (str) Path of the file to be served</span>
+<span class="sd">        :param start_response: (callable) Function to start the HTTP response</span>
+<span class="sd">        :return: (bytes|None) Response content if the file is refused</span>
+
+<span class="sd">        """</span>
+    <span class="n">allowed</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__policy</span><span class="o">.</span><span class="n">check_file</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">allowed</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
         <span class="n">headers</span> <span class="o">=</span> <span class="nb">list</span><span class="p">()</span>
         <span class="k">if</span> <span class="n">mime</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -347,6 +447,9 @@ View Source
     <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
         <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">static_content</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
     <span class="k">elif</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:])</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">refused</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__refused_file</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">start_response</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">refused</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">refused</span><span class="p">]</span>
         <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">static_content</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:])</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__serve_dynamic_content</span><span class="p">(</span><span class="n">page_name</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="n">environ</span><span class="p">,</span> <span class="n">handler_utils</span><span class="p">)</span>
@@ -428,8 +531,8 @@ View Source
         }
     </script>
 
-    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
-            data-base="./Whakerexa-2.1/wexa_statics/"
+    <script src="./whakerexa-4.2.0/wexa_statics/js/wexa.loader.js"
+            data-base="./whakerexa-4.2.0/wexa_statics/"
             data-extras="js/extras/book.js"></script>
 
 </body>

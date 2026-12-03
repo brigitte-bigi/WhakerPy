@@ -10,12 +10,12 @@
             <meta name="description" content="Python Class Documentation of BanList. Manager of a temporary list of client addresses to be rejected." />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
 
        </head>
@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -184,6 +184,9 @@ View Source
     <article class="docstring">
 <p><em>Return True if the given address is banned.</em></p>
 
+<p>The addresses that expired are dropped from the file by this
+reading, so none of them is kept longer than the duration.</p>
+
 <h5>Parameters</h5>
 
 <ul>
@@ -212,6 +215,9 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">match</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">address</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return True if the given address is banned.</span>
 
+<span class="sd">        The addresses that expired are dropped from the file by this</span>
+<span class="sd">        reading, so none of them is kept longer than the duration.</span>
+
 <span class="sd">        :param address: (str) The address of a client.</span>
 <span class="sd">        :raises: TypeError: address is not a string.</span>
 <span class="sd">        :return: (bool) True if the address was recorded and did not expire.</span>
@@ -232,7 +238,7 @@ View Source
     <article class="docstring">
 <p><em>Record the given address for the configured duration.</em></p>
 
-<p>The addresses that expired are dropped when the file is written.</p>
+<p>The addresses that expired are dropped from the file.</p>
 
 <h5>Parameters</h5>
 
@@ -256,7 +262,7 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">address</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Record the given address for the configured duration.</span>
 
-<span class="sd">        The addresses that expired are dropped when the file is written.</span>
+<span class="sd">        The addresses that expired are dropped from the file.</span>
 
 <span class="sd">        :param address: (str) The address of a client.</span>
 <span class="sd">        :raises: TypeError: address is not a string.</span>
@@ -283,6 +289,10 @@ View Source
     <article class="docstring">
 <p><em>Return the addresses of the file that did not expire.</em></p>
 
+<p>The file is written back as soon as a reading finds a line it does
+not keep, so an expired address does not survive that reading. A
+file with nothing to drop is left untouched.</p>
+
 <h5>Returns</h5>
 
 <ul>
@@ -299,6 +309,10 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__read</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the addresses of the file that did not expire.</span>
 
+<span class="sd">        The file is written back as soon as a reading finds a line it does</span>
+<span class="sd">        not keep, so an expired address does not survive that reading. A</span>
+<span class="sd">        file with nothing to drop is left untouched.</span>
+
 <span class="sd">        :return: (dict) key=address, value=time it was recorded.</span>
 
 <span class="sd">        """</span>
@@ -306,9 +320,11 @@ View Source
         <span class="k">return</span> <span class="nb">dict</span><span class="p">()</span>
     <span class="n">oldest</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">__duration</span>
     <span class="n">entries</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="n">nb_lines</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="k">try</span><span class="p">:</span>
         <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__filename</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">)</span> <span class="k">as</span> <span class="n">fp</span><span class="p">:</span>
             <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">fp</span><span class="p">:</span>
+                <span class="n">nb_lines</span> <span class="o">+=</span> <span class="mi">1</span>
                 <span class="n">items</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
                 <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)</span> <span class="o">!=</span> <span class="mi">2</span><span class="p">:</span>
                     <span class="k">continue</span>
@@ -320,6 +336,9 @@ View Source
                     <span class="n">entries</span><span class="p">[</span><span class="n">items</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">=</span> <span class="n">recorded</span>
     <span class="k">except</span> <span class="ne">OSError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
         <span class="n">logging</span><span class="o">.</span><span class="n">error</span><span class="p">(</span><span class="s2">"Ban list file can't be read: "</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">entries</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">entries</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">nb_lines</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__write</span><span class="p">(</span><span class="n">entries</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">entries</span>
 </code></pre></div>
 
@@ -403,8 +422,8 @@ View Source
         }
     </script>
 
-    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
-            data-base="./Whakerexa-2.1/wexa_statics/"
+    <script src="./whakerexa-4.2.0/wexa_statics/js/wexa.loader.js"
+            data-base="./whakerexa-4.2.0/wexa_statics/"
             data-extras="js/extras/book.js"></script>
 
 </body>

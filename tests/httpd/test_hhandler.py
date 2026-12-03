@@ -33,6 +33,8 @@
 import unittest
 from io import BytesIO
 
+from whakerpy.httpd import BaseHTTPDServer
+from whakerpy.httpd import BaseResponseRecipe
 from whakerpy.httpd.handler import HTTPDHandler
 from whakerpy.httpd.hstatus import HTTPDStatus
 
@@ -227,6 +229,115 @@ class TestHTTPDHandler(unittest.TestCase):
         handler = make_handler(object(), "GET", "/index.html")
         # Must not raise and must not print anything to stdout/stderr.
         handler.log_request()
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_generator_content(self):
+        def chunks():
+            yield b"<html>"
+            yield b"chunked</html>"
+
+        server = FakeBakeryServer(content=chunks())
+        handler = make_handler(server, "GET", "/somepage.html")
+        handler.do_GET()
+        self.assertTrue(handler.wfile.getvalue().endswith(b"<html>chunked</html>"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_static_file_allowed_by_policy(self):
+        class PolicyServer:
+            def __init__(self):
+                self.checked = None
+
+            def policy_check_file(self, filepath):
+                self.checked = filepath
+                return True, None, None, None
+
+        server = PolicyServer()
+        handler = make_handler(server, "GET", "/tests/httpd/test_hhandler.py")
+        handler.do_GET()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 200 OK"))
+        self.assertEqual(server.checked, "tests/httpd/test_hhandler.py")
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_static_file_refused_by_policy(self):
+        class PolicyServer:
+            def policy_check_file(self, filepath):
+                return False, b"", HTTPDStatus(403), None
+
+        handler = make_handler(PolicyServer(), "GET", "/tests/httpd/test_hhandler.py")
+        handler.do_GET()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 403 Forbidden"))
+        self.assertNotIn(b"Content-Type", response)
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_missing_page_without_bakery_server(self):
+        handler = make_handler(object(), "GET", "/no_such_page.html")
+        handler.do_GET()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 404 Not Found"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_query_string_given_to_policy(self):
+        class PolicyServer(FakeBakeryServer):
+            def __init__(self):
+                super().__init__()
+                self.query_string = None
+
+            def policy_check(self, path, query_string, headers, client_address):
+                self.query_string = query_string
+                return True, None, None, None
+
+        server = PolicyServer()
+        handler = make_handler(server, "POST", "/form.html?ts=1&sig=abc")
+        handler.do_POST()
+        self.assertEqual(server.query_string, "ts=1&sig=abc")
+        self.assertEqual(server.received[0], "form.html")
+
+    # -----------------------------------------------------------------------
+
+
+class SiteServer(BaseHTTPDServer):
+    """A server with one page, created by the bakery system."""
+
+    def _create_pages(self, **kwargs):
+        self._pages["index.html"] = BaseResponseRecipe(name="index.html")
+
+# ---------------------------------------------------------------------------
+
+
+class TestHTTPDHandlerWithServer(unittest.TestCase):
+
+    def setUp(self):
+        self.server = SiteServer(("localhost", 0), HTTPDHandler)
+        self.server.configure(staticspath=["tests"])
+
+    def tearDown(self):
+        self.server.server_close()
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_dynamic_page(self):
+        handler = make_handler(self.server, "GET", "/index.html")
+        handler.do_GET()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 200 OK"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_static_file_in_declared_folder(self):
+        handler = make_handler(self.server, "GET", "/tests/httpd/test_hhandler.py")
+        handler.do_GET()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 200 OK"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_static_file_out_of_declared_folders(self):
+        handler = make_handler(self.server, "GET", "/whakerpy/httpd/handler.py")
+        handler.do_GET()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 403 Forbidden"))
 
     # -----------------------------------------------------------------------
 

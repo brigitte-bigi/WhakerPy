@@ -1,14 +1,8 @@
+# WhakerPy
 
 ```
 -----------------------------------------------------------------------------                                                           
-
- ██╗    ██╗ ██╗  ██╗  █████╗  ██╗  ██╗ ███████╗ ██████╗  ██████╗ ██╗   ██╗
- ██║    ██║ ██║  ██║ ██╔══██╗ ██║ ██╔╝ ██╔════╝ ██╔══██╗ ██╔══██╗╚██╗ ██╔╝
- ██║ █╗ ██║ ███████║ ███████║ █████╔╝  █████╗   ██████╔╝ ██████╔╝ ╚████╔╝ 
- ██║███╗██║ ██╔══██║ ██╔══██║ ██╔═██╗  ██╔══╝   ██╔══██╗ ██╔═══╝   ╚██╔╝  
- ╚███╔███╔╝ ██║  ██║ ██║  ██║ ██║  ██╗ ███████╗ ██║  ██║ ██║        ██║   
-  ╚══╝╚══╝  ╚═╝  ╚═╝ ╚═╝  ╚═╝ ╚═╝  ╚═╝ ╚══════╝ ╚═╝  ╚═╝ ╚═╝        ╚═╝   
-       
+ 
    a Python library to create dynamic HTML content and web applications
 
               Copyright (C) 2023-2026 Brigitte Bigi, CNRS
@@ -16,8 +10,6 @@
          
 -----------------------------------------------------------------------------                                                              
 ```
-
-# WhakerPy
 
 ## Overview
 
@@ -45,7 +37,11 @@ WhakerPy is a free, open-source, self-hosted Python library — not a framework 
 * Protect pages and endpoints with a built-in HTTP security policy, shared by the HTTPD server and the WSGI application:
   - a configurable blacklist rejecting requests by URL path or User-Agent
   - HMAC-SHA256 signed, time-limited URLs (tokens) to share ephemeral links without sessions, cookies or server-side storage — no `itsdangerous`, no `PyJWT`
+  - a temporary ban of the client addresses that requested a blacklisted URL path
+  - the refusal of the static files out of the root of the web site and of its declared folders (`staticspath`)
+  - with the WSGI application, the refusal of its JSON configuration file, which holds the secret of the signed URLs, and of the Python file that creates it
 * Serve static files only after checking Unix read permissions (owner/group/others), so a misconfigured file is never served by accident
+* Forget the pages created on demand by the WSGI application when they were not requested for a given duration (`pagesduration`)
 
 
 ### Main advantages
@@ -90,12 +86,13 @@ The same recipe instances can then be exposed three ways, without touching the p
 
 ### Security is a policy, not a decorator
 
-`HTTPDPolicy` sits in front of both servers and is configured once: a blacklist of paths/User-Agents, and a set of HMAC-signed, time-limited URLs. 
+`HTTPDPolicy` sits in front of both servers and is configured once: a blacklist of paths/User-Agents, a temporary ban of the addresses that requested a blacklisted path, a set of HMAC-signed, time-limited URLs, and the folders whose static files can be served. 
 It applies identically whether a request comes through the dev HTTPD server or through WSGI in production — one place to configure it, not one per route.
+The WSGI application also gives it its JSON configuration file and the Python file that creates it, so that neither of them is ever served.
 
 ### Minimalism as a security stance
 
-WhakerPy is deliberately small: code that is not written cannot be exploited. The handlers only emit the status codes their own logic actually needs — 200 (OK), 205 (Reset Content, an unhandled GET is still served), 403 (Forbidden), 404 (Not Found, including an expired signed URL), 410 (Gone, shuts the server down), 418 (I'm a Teapot, a blacklisted request), 500 (Internal Server Error) — which covers the large majority of real needs, instead of a generic status-code framework bolted onto every route.
+WhakerPy is deliberately small: code that is not written cannot be exploited. The handlers only emit the status codes their own logic actually needs — 200 (OK), 205 (Reset Content, an unhandled GET is still served), 403 (Forbidden, a request refused by the security policy, or a file that is not allowed to be read), 404 (Not Found, including an expired signed URL), 410 (Gone, shuts the server down), 500 (Internal Server Error) — which covers the large majority of real needs, instead of a generic status-code framework bolted onto every route.
 
 `HTTPDStatus` still validates against the full IANA status registry, so any `BaseResponseRecipe` is free to return whichever code its page actually needs. If the built-in handlers should react to more of them, that is what contributions are for.
 
@@ -128,7 +125,7 @@ Download the latest ".zip" from it's web page and unpack it, or clone the reposi
 4. "sample": a web application sample 
 
 ```bash
-> unzip WhakerPy-2.2.zip 
+> unzip WhakerPy-3.0.zip 
 > git clone https://github.com/brigitte-bigi/WhakerPy.git whakerpy-code
 > python -m pip install .
 ```
@@ -160,13 +157,13 @@ and the result is:
 <!DOCTYPE html>
 
 <html>
-   <head>    </head>
+    <head></head>
 <body>
- <main>
-     <h1>
-         this is a title
-     </h1>
- </main>
+    <main>
+        <h1>
+                this is a title
+        </h1>
+    </main>
 
 </body>
 </html>
@@ -227,7 +224,7 @@ The universal wheel is created with: `python -m build`
 
 ## Make the documentation
 
-The documentation requires Whakerexa-2.1 <https://whakerexa.sourceforge.io>. 
+The documentation requires Whakerexa-4.2.0 <https://whakerexa.sourceforge.io>. 
 Download and unzip it into the "docs" folder.
 
 To generate the documentation locally, install the required external program, 
@@ -314,4 +311,4 @@ or products, in accordance with the best practices of the AGPL license.
 Use the following reference to cite WhakerPy:
 
 > Brigitte Bigi. WhakerPy, a Python library to create dynamic HTML content and
-> web applications. Version 2.2. 2026. <https://hal.science/hal-04743687>
+> web applications. Version 3.0. 2026. <https://hal.science/hal-04743687>

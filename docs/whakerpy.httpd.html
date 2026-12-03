@@ -10,12 +10,12 @@
             <meta name="description" content="Python Class Documentation of HTMLTreeError. " />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
 
        </head>
@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -217,7 +217,21 @@ not prevent the page from being served: the baked page is returned with a
 <li>blacklist of user agents</li>
 <li>blacklist of URL paths</li>
 <li>signed URLs (time-limited access)</li>
+<li>refusal of the configuration file and of the entry file of a web site</li>
+<li>refusal of a static file out of the served paths</li>
 </ul>
+
+<p>A static file is served only if it is placed in the root of the web site, or
+in one of the folders of the <code>"staticspath"</code> key. Without that key, no
+sub-folder is served. A hidden file of the root, whose name starts with a
+dot, is never served, except in a declared folder.</p>
+
+<p>Two files are never served, whatever their read permissions: the
+configuration file of a web site, because it holds the secret of the signed
+URLs, and the file that built the WSGI application, the one the server
+loads. The application gives both paths to the policy — it knows the file
+that built it without being told its name — and <code>check_file()</code> compares the
+resolved path of a static file with them before that file is served.</p>
 
 <p>Responsibilities:</p>
 
@@ -233,6 +247,7 @@ not prevent the page from being served: the baked page is returned with a
 <li>blacklist logic exists</li>
 <li>signed URL verification exists</li>
 <li>HTML rewriting for signed URLs exists</li>
+<li>the files never served are refused</li>
 </ul>
 
 <h3>Blacklist, BlackListAgent, BlackListPath</h3>
@@ -270,12 +285,12 @@ tells what an entry is tested against, and with which rule:</p>
 </table>
 
 <p>The two lists are configured by two distinct keys of the <code>"WhakerPy"</code>
-section: <code>"blacklist"</code> holds the user agents, <code>"blacklist_path"</code> holds the
+section: <code>"blacklist"</code> holds the user agents, <code>"blacklistpath"</code> holds the
 URL paths. The <code>"blacklist"</code> key is tested against the <code>User-Agent</code> only:
 a path fragment written there has no effect any more, and has to be moved
-to <code>"blacklist_path"</code>.</p>
+to <code>"blacklistpath"</code>.</p>
 
-<p>An entry of <code>"blacklist_path"</code> is written the way it appears in the path:
+<p>An entry of <code>"blacklistpath"</code> is written the way it appears in the path:
 <code>/wp-login.php</code>, <code>/.git/</code>, <code>.php</code>. The middle of a path is never tested, so
 an entry rejects what it names and nothing else.</p>
 
@@ -308,8 +323,8 @@ an entry rejects what it names and nothing else.</p>
 <li>an address is recorded by <code>HTTPDPolicy</code> when <code>BlackListPath</code> matched</li>
 <li>the comparison is exact: an address is never a part of another one</li>
 <li>the entries are stored in a file, shared by the processes of a server</li>
-<li>an entry older than the duration is ignored, and dropped when the file is
-written</li>
+<li>an entry older than the duration is dropped by the first reading that
+finds it, so no address is kept longer than the duration</li>
 </ul>
 
 <p>The <code>"banlist"</code> key of the <code>"WhakerPy"</code> section holds the path of that file
@@ -320,10 +335,12 @@ and the duration in seconds:</p>
 
 <p>The path is used as it is written, so a relative one depends on the working
 directory of the server. This list is the only state the package keeps
-while a server runs, and a site has two conditions to check before it
+while a server runs, and a site has three conditions to check before it
 enables the key:</p>
 
 <ul>
+<li>the file is placed outside what the server serves, because it holds the
+addresses of the visitors</li>
 <li><code>REMOTE_ADDR</code> must carry the address of the visitor and not the one of a
 relay of the hosting, otherwise a single ban reaches every reader</li>
 <li>the duration stays short, because a campus or a mobile operator shares
@@ -642,8 +659,8 @@ response sent</p>
         }
     </script>
 
-    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
-            data-base="./Whakerexa-2.1/wexa_statics/"
+    <script src="./whakerexa-4.2.0/wexa_statics/js/wexa.loader.js"
+            data-base="./whakerexa-4.2.0/wexa_statics/"
             data-extras="js/extras/book.js"></script>
 
 </body>

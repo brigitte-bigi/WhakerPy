@@ -49,6 +49,8 @@ def __init__(self, json_filename: str | None=None):
     self.blacklist = None
     self.blacklist_path = None
     self.banlist = None
+    self.pagesduration = None
+    self.staticspath = None
     if json_filename is not None:
         section = self.__get_json_whakerpy_section(json_filename)
         self._main_path = section['pagespath']
@@ -59,12 +61,16 @@ def __init__(self, json_filename: str | None=None):
                 self._default = name
         if 'blacklist' in section:
             self.blacklist = section['blacklist']
-        if 'blacklist_path' in section:
-            self.blacklist_path = section['blacklist_path']
+        if 'blacklistpath' in section:
+            self.blacklist_path = section['blacklistpath']
         if 'banlist' in section:
             self.banlist = section['banlist']
-        if 'signed_url' in section:
-            self.signed_url = section['signed_url']
+        if 'signedurl' in section:
+            self.signed_url = section['signedurl']
+        if 'pagesduration' in section:
+            self.pagesduration = section['pagesduration']
+        if 'staticspath' in section:
+            self.staticspath = section['staticspath']
     else:
         logging.debug('WebSiteData with NO given JSON config filename.')
 ```
@@ -687,6 +693,10 @@ def __init__(self, default_path: str='', default_filename: str='index.html', web
     :param default_web_json: (str) Path to the JSON file for dynamic page definitions
 
     """
+    self.__entry_file = ''
+    frame = inspect.currentframe()
+    if frame is not None and frame.f_back is not None:
+        self.__entry_file = frame.f_back.f_code.co_filename
     self.__default_path = default_path
     self.__default_file = default_filename
     self.__policy = HTTPDPolicy()
@@ -699,8 +709,12 @@ def __init__(self, default_path: str='', default_filename: str='index.html', web
     else:
         self.__web_site_data = WebSiteData(self.__dynamic_pages[1])
     self._pages = dict()
+    self.__created_pages_time = dict()
+    self.__pages_duration = 0
     if default_web_json is not None:
-        self.__policy.configure({'blacklist': self.__web_site_data.blacklist, 'blacklist_path': self.__web_site_data.blacklist_path, 'banlist': self.__web_site_data.banlist, 'signed_url': self.__web_site_data.signed_url})
+        self.__policy.configure({'blacklist': self.__web_site_data.blacklist, 'blacklistpath': self.__web_site_data.blacklist_path, 'banlist': self.__web_site_data.banlist, 'signedurl': self.__web_site_data.signed_url, 'config_file': web_json_path, 'entry_file': self.__entry_file, 'static_root': self.__default_path, 'staticspath': self.__web_site_data.staticspath})
+        if self.__web_site_data.pagesduration is not None:
+            self.__pages_duration = self.__web_site_data.pagesduration
 ```
 
 *Initialize the WSGIApplication instance.*
@@ -779,6 +793,37 @@ def __create_dynamic_page(self, page_name: str) -> None:
 
 - **page_name**: (*str*) Name of the page to bake
 
+#### __forget_unused_pages
+
+```python
+def __forget_unused_pages(self) -> None:
+    """Remove the pages created on demand and not requested lately.
+
+        Such a page was created by the web page maker, which creates it again
+        at the next request for its name. The pages declared in the JSON
+        configuration file and the pages added by 'add_page()' are never
+        removed: the first ones are pages of the web site, and the maker may
+        not be able to create the second ones again.
+
+        """
+    if self.__pages_duration == 0:
+        return
+    oldest = time.time() - self.__pages_duration
+    for page_name in list(self.__created_pages_time.keys()):
+        if self.__created_pages_time[page_name] < oldest:
+            del self.__created_pages_time[page_name]
+            if page_name in self._pages:
+                del self._pages[page_name]
+```
+
+*Remove the pages created on demand and not requested lately.*
+
+Such a page was created by the web page maker, which creates it again
+at the next request for its name. The pages declared in the JSON
+configuration file and the pages added by 'add_page()' are never
+removed: the first ones are pages of the web site, and the maker may
+not be able to create the second ones again.
+
 #### __serve_dynamic_content
 
 ```python
@@ -794,6 +839,11 @@ def __serve_dynamic_content(self, page_name: str, filepath: str, environ, handle
         """
     if self.__dynamic_pages[1] is not None and page_name not in self._pages:
         self.__create_dynamic_page(page_name)
+        if self.__pages_duration > 0 and page_name in self._pages and (page_name not in self.__web_site_data):
+            self.__created_pages_time[page_name] = time.time()
+    elif page_name in self.__created_pages_time:
+        self.__created_pages_time[page_name] = time.time()
+    self.__forget_unused_pages()
     if page_name not in self._pages or filepath != f'{self.__default_path}/{page_name}':
         status = HTTPDStatus(404)
         content = status.to_html(encode=True, msg_error=f'Page not found: {filepath}')
@@ -839,10 +889,43 @@ def __check_policy_compliance(self, requested_path: str, filepath: str, environ:
             headers.append(('Content-Type', mime))
         start_response(repr(status), headers)
         return content
-    return None
+    return self.__refused_file(filepath, start_response)
 ```
 
 
+
+#### __refused_file
+
+```python
+def __refused_file(self, filepath: str, start_response):
+    """Return the response of a refused file, or None if it can be served.
+
+        :param filepath: (str) Path of the file to be served
+        :param start_response: (callable) Function to start the HTTP response
+        :return: (bytes|None) Response content if the file is refused
+
+        """
+    allowed, content, status, mime = self.__policy.check_file(filepath)
+    if allowed is False:
+        headers = list()
+        if mime is not None:
+            headers.append(('Content-Type', mime))
+        start_response(repr(status), headers)
+        return content
+    return None
+```
+
+*Return the response of a refused file, or None if it can be served.*
+
+##### Parameters
+
+- **filepath**: (*str*) Path of the file to be served
+- **start_response**: (callable) Function to start the HTTP response
+
+
+##### Returns
+
+- (*bytes*|None) Response content if the file is refused
 
 
 
@@ -876,6 +959,9 @@ def __call__(self, environ, start_response):
     if os.path.exists(filepath) is True:
         content, status = handler_utils.static_content(filepath)
     elif os.path.isfile(handler_utils.get_path()[1:]) is True:
+        refused = self.__refused_file(handler_utils.get_path()[1:], start_response)
+        if refused is not None:
+            return [refused]
         content, status = handler_utils.static_content(handler_utils.get_path()[1:])
     else:
         content, status = self.__serve_dynamic_content(page_name, filepath, environ, handler_utils)

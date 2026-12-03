@@ -10,12 +10,12 @@
             <meta name="description" content="Python Class Documentation of BaseHTTPDServer. A base class for any custom HTTPD server." />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
 
        </head>
@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -126,9 +126,10 @@ of the BaseResponseRecipe class.</li>
 <p>Optional keys in config dict:
 - "app": application name
 - "blacklist": list of blacklisted user agents
-- "blacklist<em>path": list of blacklisted URL paths
+- "blacklistpath": list of blacklisted URL paths
 - "banlist": file and duration of the temporary ban of addresses
-- "signed</em>url": signed URL path</p>
+- "signedurl": signed URL path
+- "staticspath": list of the folders of the web site to be served</p>
 
 <h5>Parameters</h5>
 
@@ -153,14 +154,15 @@ View Source
 <span class="sd">        Optional keys in config dict:</span>
 <span class="sd">            - "app": application name</span>
 <span class="sd">            - "blacklist": list of blacklisted user agents</span>
-<span class="sd">            - "blacklist_path": list of blacklisted URL paths</span>
+<span class="sd">            - "blacklistpath": list of blacklisted URL paths</span>
 <span class="sd">            - "banlist": file and duration of the temporary ban of addresses</span>
-<span class="sd">            - "signed_url": signed URL path</span>
+<span class="sd">            - "signedurl": signed URL path</span>
+<span class="sd">            - "staticspath": list of the folders of the web site to be served</span>
 
 <span class="sd">        :param kwargs: (dict) Configuration dictionary.</span>
 
 <span class="sd">        """</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s1">'blacklist'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'blacklist'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'blacklist_path'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'blacklist_path'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'banlist'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'banlist'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'signed_url'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'signed_url'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)})</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s1">'blacklist'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'blacklist'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'blacklistpath'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'blacklistpath'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'banlist'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'banlist'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'signedurl'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'signedurl'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'static_root'</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">(),</span> <span class="s1">'staticspath'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'staticspath'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)})</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_create_pages</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </code></pre></div>
 
@@ -217,6 +219,55 @@ View Source
 
 <span class="sd">        """</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="n">headers</span><span class="p">,</span> <span class="n">client_address</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>policy_check_file</h4>
+
+    <article class="docstring">
+<p><em>Check a static file against policies and return decision and response.</em></p>
+
+<p>Returned values are:
+- allowed: (bool) True if the file can be served
+- content: (bytes|None) Response body if rejected, otherwise None
+- status: (HTTPDStatus|None) Status if rejected, otherwise None
+- mime_type: (str|None) Mime of the body, None if the body is empty</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>filepath</strong>: (<em>str</em>) Path of the file to be served.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>tuple</em>) (allowed, content, status, mime_type)</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">policy_check_file</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check a static file against policies and return decision and response.</span>
+
+<span class="sd">        Returned values are:</span>
+<span class="sd">            - allowed: (bool) True if the file can be served</span>
+<span class="sd">            - content: (bytes|None) Response body if rejected, otherwise None</span>
+<span class="sd">            - status: (HTTPDStatus|None) Status if rejected, otherwise None</span>
+<span class="sd">            - mime_type: (str|None) Mime of the body, None if the body is empty</span>
+
+<span class="sd">        :param filepath: (str) Path of the file to be served.</span>
+<span class="sd">        :return: (tuple) (allowed, content, status, mime_type)</span>
+
+<span class="sd">        """</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">check_file</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -367,8 +418,8 @@ View Source
         }
     </script>
 
-    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
-            data-base="./Whakerexa-2.1/wexa_statics/"
+    <script src="./whakerexa-4.2.0/wexa_statics/js/wexa.loader.js"
+            data-base="./whakerexa-4.2.0/wexa_statics/"
             data-extras="js/extras/book.js"></script>
 
 </body>

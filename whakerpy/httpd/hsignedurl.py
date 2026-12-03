@@ -82,7 +82,7 @@ class SignedURL:
         :return: (dict) Loaded settings: {"ttl": int, "protect": list}.
 
         """
-        # "signedurl" section must be a dict: it contains secret/ttl/protect/query_keys.
+        # "signedurl" section must be a dict: it contains secret/ttl/protect/querykeys.
         _cfg = config.get(json_key, None)
 
         # If missing: SignedURL disabled => reset and return empty config.
@@ -106,7 +106,7 @@ class SignedURL:
         if isinstance(_protect, (list, tuple)) is False:
             raise ValueError("signedurl.protect must be a list.")
 
-        # Optional: override query parameter names for ts/sig.
+        # Required: the query parameter names for ts/sig must be given.
         _query_keys = _cfg.get("querykeys", {})
         if isinstance(_query_keys, dict) is False:
             raise ValueError("signedurl.querykeys must be a dict.")

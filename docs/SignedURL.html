@@ -10,12 +10,12 @@
             <meta name="description" content="Python Class Documentation of SignedURL. Sign and verify ephemeral URLs." />
 
             <link rel="logo icon" href="./statics/whakerpy32x32.ico" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/print.css" type="text/css" media="print" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/layout.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/menu.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/code.css" type="text/css" />
-            <link rel="stylesheet" href="./Whakerexa-2.1/wexa_statics/css.min/extras/book.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/wexa.css" type="text/css" media="screen" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/print.css" type="text/css" media="print" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/layout.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/menu.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/code.css" type="text/css" />
+            <link rel="stylesheet" href="./whakerexa-4.2.0/wexa_statics/css.min/extras/book.css" type="text/css" />
             <link rel="stylesheet" href="./statics/clamming.css" type="text/css" />
 
        </head>
@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 2.4</h1>
+    <h1>WhakerPy 3.0</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -139,7 +139,7 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">configure</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">json_key</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">'signed_url'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">configure</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">config</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">json_key</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">'signedurl'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Configure the signed URLs.</span>
 
 <span class="sd">        :param config: (dict) Configuration dictionary.</span>
@@ -163,10 +163,10 @@ View Source
     <span class="bp">self</span><span class="o">.</span><span class="n">check_ttl_seconds</span><span class="p">(</span><span class="n">_ttl_seconds</span><span class="p">)</span>
     <span class="n">_protect</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'protect'</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">_protect</span><span class="p">,</span> <span class="p">(</span><span class="nb">list</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">))</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'signed_url.protect must be a list.'</span><span class="p">)</span>
-    <span class="n">_query_keys</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'query_keys'</span><span class="p">,</span> <span class="p">{})</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'signedurl.protect must be a list.'</span><span class="p">)</span>
+    <span class="n">_query_keys</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'querykeys'</span><span class="p">,</span> <span class="p">{})</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">_query_keys</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'signed_url.query_keys must be a dict.'</span><span class="p">)</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'signedurl.querykeys must be a dict.'</span><span class="p">)</span>
     <span class="n">ts_key</span> <span class="o">=</span> <span class="n">_query_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ts'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_non_empty_string</span><span class="p">(</span><span class="n">ts_key</span><span class="p">)</span>
     <span class="n">sig_key</span> <span class="o">=</span> <span class="n">_query_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'sig'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span><span class="p">)</span>
@@ -215,7 +215,7 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">json_key</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">'signed_url'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">json_key</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="s1">'signedurl'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Load signed URL configuration entries from a file.</span>
 
 <span class="sd">        Entries are loaded from the given json_key.</span>
@@ -449,19 +449,49 @@ View Source
 <h3 id="#protected_fct_SignedURL">Protected functions</h3>
 <h4>__normalize_path</h4>
 
+    <article class="docstring">
+<p><em>Return the canonical form of the given URL path.</em></p>
+
+<p>The query string is removed, then the path is normalized by the
+utilities of the package. A protected path is therefore recognized
+however it was written, and a signature is always computed on one
+single form.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>path</strong>: (<em>str</em>) URL path, as the request wrote it.</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>) Canonical path, with a leading slash.</li>
+</ul>
+
+    </article>
+
+
     <details>
     <summary>
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__normalize_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the canonical form of the given URL path.</span>
+
+<span class="sd">        The query string is removed, then the path is normalized by the</span>
+<span class="sd">        utilities of the package. A protected path is therefore recognized</span>
+<span class="sd">        however it was written, and a signature is always computed on one</span>
+<span class="sd">        single form.</span>
+
+<span class="sd">        :param path: (str) URL path, as the request wrote it.</span>
+<span class="sd">        :return: (str) Canonical path, with a leading slash.</span>
+
+<span class="sd">        """</span>
     <span class="n">p</span> <span class="o">=</span> <span class="n">path</span>
     <span class="k">if</span> <span class="s1">'?'</span> <span class="ow">in</span> <span class="n">p</span><span class="p">:</span>
         <span class="n">p</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'?'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'/'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-        <span class="n">p</span> <span class="o">=</span> <span class="s1">'/'</span> <span class="o">+</span> <span class="n">p</span>
-    <span class="k">while</span> <span class="s1">'//'</span> <span class="ow">in</span> <span class="n">p</span><span class="p">:</span>
-        <span class="n">p</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'//'</span><span class="p">,</span> <span class="s1">'/'</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">p</span>
+    <span class="k">return</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">canonical_path</span><span class="p">(</span><span class="n">p</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -525,11 +555,11 @@ View Source
 Expected JSON structure:
 {
 "WhakerPy": {
-"signed<em>url": {
+"signedurl": {
 "secret": "...",
 "ttl": 3600,
 "protect": [...],
-"query</em>keys": {"ts": "ts", "sig": "sig"}
+"querykeys": {"ts": "ts", "sig": "sig"}
 }
 }
 }</p>
@@ -569,11 +599,11 @@ View Source
 <span class="sd">        Expected JSON structure:</span>
 <span class="sd">            {</span>
 <span class="sd">                "WhakerPy": {</span>
-<span class="sd">                    "signed_url": {</span>
+<span class="sd">                    "signedurl": {</span>
 <span class="sd">                        "secret": "...",</span>
 <span class="sd">                        "ttl": 3600,</span>
 <span class="sd">                        "protect": [...],</span>
-<span class="sd">                        "query_keys": {"ts": "ts", "sig": "sig"}</span>
+<span class="sd">                        "querykeys": {"ts": "ts", "sig": "sig"}</span>
 <span class="sd">                    }</span>
 <span class="sd">                }</span>
 <span class="sd">            }</span>
@@ -630,8 +660,8 @@ View Source
         }
     </script>
 
-    <script src="./Whakerexa-2.1/wexa_statics/js/wexa.loader.js"
-            data-base="./Whakerexa-2.1/wexa_statics/"
+    <script src="./whakerexa-4.2.0/wexa_statics/js/wexa.loader.js"
+            data-base="./whakerexa-4.2.0/wexa_statics/"
             data-extras="js/extras/book.js"></script>
 
 </body>

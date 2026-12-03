@@ -887,7 +887,6 @@ The currently supported HTTPD responses status are:
 - 403: Forbidden
 - 404: Not Found -- also used for "expired"
 - 410: Gone
-- 418: I'm a teapot
 
 
 ### Constructor
@@ -990,7 +989,7 @@ def do_GET(self) -> None:
         allowed, content, status, mime = self.server.policy_check(self.path, query_string, self.headers, self.client_address[0])
     if allowed is True:
         if os.path.exists(handler_utils.get_path()) or os.path.exists(handler_utils.get_path()[1:]):
-            content, status = handler_utils.static_content(self.path[1:])
+            content, status, mime_type = self._static_content(handler_utils)
         elif mime_type == 'text/html':
             events = HTTPDHandlerUtils.parse_query_string(query_string)
             content, status = self._bakery(handler_utils, events, mime_type)
@@ -998,7 +997,7 @@ def do_GET(self) -> None:
                 logging.warning('Ignored unknown GET events {} for page {}'.format(events, self.path))
                 status = HTTPDStatus(200)
         else:
-            content, status = handler_utils.static_content(self.path[1:])
+            content, status, mime_type = self._static_content(handler_utils)
     else:
         mime_type = mime
     self._response(content, status.code, mime_type)
@@ -1127,6 +1126,42 @@ def _response(self, content, status: int, mime_type: str=None) -> None:
 - **content**: (*bytes*|iterator) The HTML response content or an iterator yielding chunks of bytes.
 - **status**: (*int*) The HTTPD status code of the response.
 - **mime_type**: (*str*) The mime type of the file response.
+
+#### _static_content
+
+```python
+def _static_content(self, handler_utils: HTTPDHandlerUtils) -> tuple:
+    """Return the content of the requested static file and its status.
+
+        The server policy is asked before the file is read, so that a file
+        out of the served paths is refused.
+
+        :param handler_utils: (HTTPDhandlerUtils)
+        :return: (tuple) (content, status, mime_type)
+
+        """
+    filepath = self.path[1:]
+    if hasattr(self.server, 'policy_check_file') is True:
+        allowed, content, status, mime = self.server.policy_check_file(filepath)
+        if allowed is False:
+            return (content, status, mime)
+    content, status = handler_utils.static_content(filepath)
+    return (content, status, HTTPDHandlerUtils.get_mime_type(self.path))
+```
+
+*Return the content of the requested static file and its status.*
+
+The server policy is asked before the file is read, so that a file
+out of the served paths is refused.
+
+##### Parameters
+
+- **handler_utils**: (HTTPDhandlerUtils)
+
+
+##### Returns
+
+- (*tuple*) (content, status, mime_type)
 
 #### _bakery
 
@@ -1423,6 +1458,53 @@ def get_mime_type(filename: str) -> str:
 ##### Returns
 
 - (*str*) The mime type of the file or 'unknown' if we can't find the type
+
+#### canonical_path
+
+```python
+@staticmethod
+def canonical_path(path: str) -> str:
+    """Return the canonical form of the given URL path.
+
+        The same path can be written in several ways: without the leading
+        slash, with repeated slashes, or with a '.' or a '..' segment. All
+        of them are reduced, so that a path is always compared under one
+        single form.
+
+        :param path: (str) URL path, without its query string.
+        :raises: TypeError: path is not a string.
+        :return: (str) Canonical path, with a leading slash.
+
+        """
+    if type(path) is not str:
+        raise TypeError('The path must be a string.')
+    if path.startswith('/') is False:
+        path = '/' + path
+    while '//' in path:
+        path = path.replace('//', '/')
+    return posixpath.normpath(path)
+```
+
+*Return the canonical form of the given URL path.*
+
+The same path can be written in several ways: without the leading
+slash, with repeated slashes, or with a '.' or a '..' segment. All
+of them are reduced, so that a path is always compared under one
+single form.
+
+##### Parameters
+
+- **path**: (*str*) URL path, without its query string.
+
+
+##### Raises
+
+- *TypeError*: path is not a string.
+
+
+##### Returns
+
+- (*str*) Canonical path, with a leading slash.
 
 #### filter_path
 
@@ -2076,14 +2158,15 @@ def configure(self, **kwargs) -> None:
         Optional keys in config dict:
             - "app": application name
             - "blacklist": list of blacklisted user agents
-            - "blacklist_path": list of blacklisted URL paths
+            - "blacklistpath": list of blacklisted URL paths
             - "banlist": file and duration of the temporary ban of addresses
-            - "signed_url": signed URL path
+            - "signedurl": signed URL path
+            - "staticspath": list of the folders of the web site to be served
 
         :param kwargs: (dict) Configuration dictionary.
 
         """
-    self._policy.configure({'blacklist': kwargs.get('blacklist', None), 'blacklist_path': kwargs.get('blacklist_path', None), 'banlist': kwargs.get('banlist', None), 'signed_url': kwargs.get('signed_url', None)})
+    self._policy.configure({'blacklist': kwargs.get('blacklist', None), 'blacklistpath': kwargs.get('blacklistpath', None), 'banlist': kwargs.get('banlist', None), 'signedurl': kwargs.get('signedurl', None), 'static_root': os.getcwd(), 'staticspath': kwargs.get('staticspath', None)})
     self._create_pages(**kwargs)
 ```
 
@@ -2096,9 +2179,10 @@ of the BaseResponseRecipe class.
 Optional keys in config dict:
 - "app": application name
 - "blacklist": list of blacklisted user agents
-- "blacklist_path": list of blacklisted URL paths
+- "blacklistpath": list of blacklisted URL paths
 - "banlist": file and duration of the temporary ban of addresses
-- "signed_url": signed URL path
+- "signedurl": signed URL path
+- "staticspath": list of the folders of the web site to be served
 
 ##### Parameters
 
@@ -2140,6 +2224,42 @@ Returned values are:
 - **query_string**: (*str*) Raw query string (without '?').
 - **headers**: (Any) Request headers or environ. Must support ".get(...)".
 - **client_address**: (*str*) The address of the client of the request.
+
+
+##### Returns
+
+- (*tuple*) (allowed, content, status, mime_type)
+
+#### policy_check_file
+
+```python
+def policy_check_file(self, filepath: str) -> tuple:
+    """Check a static file against policies and return decision and response.
+
+        Returned values are:
+            - allowed: (bool) True if the file can be served
+            - content: (bytes|None) Response body if rejected, otherwise None
+            - status: (HTTPDStatus|None) Status if rejected, otherwise None
+            - mime_type: (str|None) Mime of the body, None if the body is empty
+
+        :param filepath: (str) Path of the file to be served.
+        :return: (tuple) (allowed, content, status, mime_type)
+
+        """
+    return self._policy.check_file(filepath)
+```
+
+*Check a static file against policies and return decision and response.*
+
+Returned values are:
+- allowed: (bool) True if the file can be served
+- content: (bytes|None) Response body if rejected, otherwise None
+- status: (HTTPDStatus|None) Status if rejected, otherwise None
+- mime_type: (str|None) Mime of the body, None if the body is empty
+
+##### Parameters
+
+- **filepath**: (*str*) Path of the file to be served.
 
 
 ##### Returns
@@ -2668,6 +2788,9 @@ If the key is missing, the ban list is disabled.
 def match(self, address: str) -> bool:
     """Return True if the given address is banned.
 
+        The addresses that expired are dropped from the file by this
+        reading, so none of them is kept longer than the duration.
+
         :param address: (str) The address of a client.
         :raises: TypeError: address is not a string.
         :return: (bool) True if the address was recorded and did not expire.
@@ -2681,6 +2804,9 @@ def match(self, address: str) -> bool:
 ```
 
 *Return True if the given address is banned.*
+
+The addresses that expired are dropped from the file by this
+reading, so none of them is kept longer than the duration.
 
 ##### Parameters
 
@@ -2702,7 +2828,7 @@ def match(self, address: str) -> bool:
 def add(self, address: str) -> None:
     """Record the given address for the configured duration.
 
-        The addresses that expired are dropped when the file is written.
+        The addresses that expired are dropped from the file.
 
         :param address: (str) The address of a client.
         :raises: TypeError: address is not a string.
@@ -2720,7 +2846,7 @@ def add(self, address: str) -> None:
 
 *Record the given address for the configured duration.*
 
-The addresses that expired are dropped when the file is written.
+The addresses that expired are dropped from the file.
 
 ##### Parameters
 
@@ -2741,6 +2867,10 @@ The addresses that expired are dropped when the file is written.
 def __read(self) -> dict:
     """Return the addresses of the file that did not expire.
 
+        The file is written back as soon as a reading finds a line it does
+        not keep, so an expired address does not survive that reading. A
+        file with nothing to drop is left untouched.
+
         :return: (dict) key=address, value=time it was recorded.
 
         """
@@ -2748,9 +2878,11 @@ def __read(self) -> dict:
         return dict()
     oldest = time.time() - self.__duration
     entries = dict()
+    nb_lines = 0
     try:
         with open(self.__filename, 'r', encoding='utf-8') as fp:
             for line in fp:
+                nb_lines += 1
                 items = line.split()
                 if len(items) != 2:
                     continue
@@ -2762,10 +2894,17 @@ def __read(self) -> dict:
                     entries[items[0]] = recorded
     except OSError as e:
         logging.error("Ban list file can't be read: " + str(e))
+        return entries
+    if len(entries) < nb_lines:
+        self.__write(entries)
     return entries
 ```
 
 *Return the addresses of the file that did not expire.*
+
+The file is written back as soon as a reading finds a line it does
+not keep, so an expired address does not survive that reading. A
+file with nothing to drop is left untouched.
 
 ##### Returns
 
@@ -2856,7 +2995,7 @@ def __init__(self):
 #### configure
 
 ```python
-def configure(self, config: dict, json_key: str='signed_url') -> dict:
+def configure(self, config: dict, json_key: str='signedurl') -> dict:
     """Configure the signed URLs.
 
         :param config: (dict) Configuration dictionary.
@@ -2880,10 +3019,10 @@ def configure(self, config: dict, json_key: str='signed_url') -> dict:
     self.check_ttl_seconds(_ttl_seconds)
     _protect = _cfg.get('protect')
     if isinstance(_protect, (list, tuple)) is False:
-        raise ValueError('signed_url.protect must be a list.')
-    _query_keys = _cfg.get('query_keys', {})
+        raise ValueError('signedurl.protect must be a list.')
+    _query_keys = _cfg.get('querykeys', {})
     if isinstance(_query_keys, dict) is False:
-        raise ValueError('signed_url.query_keys must be a dict.')
+        raise ValueError('signedurl.querykeys must be a dict.')
     ts_key = _query_keys.get('ts', self.__ts_key)
     self.check_non_empty_string(ts_key)
     sig_key = _query_keys.get('sig', self.__sig_key)
@@ -2915,7 +3054,7 @@ def configure(self, config: dict, json_key: str='signed_url') -> dict:
 #### load
 
 ```python
-def load(self, filepath: str, json_key: str='signed_url') -> dict:
+def load(self, filepath: str, json_key: str='signedurl') -> dict:
     """Load signed URL configuration entries from a file.
 
         Entries are loaded from the given json_key.
@@ -3122,17 +3261,38 @@ def check_non_empty_string(value: str):
 
 ```python
 def __normalize_path(self, path: str) -> str:
+    """Return the canonical form of the given URL path.
+
+        The query string is removed, then the path is normalized by the
+        utilities of the package. A protected path is therefore recognized
+        however it was written, and a signature is always computed on one
+        single form.
+
+        :param path: (str) URL path, as the request wrote it.
+        :return: (str) Canonical path, with a leading slash.
+
+        """
     p = path
     if '?' in p:
         p = p.split('?', 1)[0]
-    if p.startswith('/') is False:
-        p = '/' + p
-    while '//' in p:
-        p = p.replace('//', '/')
-    return p
+    return HTTPDHandlerUtils.canonical_path(p)
 ```
 
+*Return the canonical form of the given URL path.*
 
+The query string is removed, then the path is normalized by the
+utilities of the package. A protected path is therefore recognized
+however it was written, and a signature is always computed on one
+single form.
+
+##### Parameters
+
+- **path**: (*str*) URL path, as the request wrote it.
+
+
+##### Returns
+
+- (*str*) Canonical path, with a leading slash.
 
 #### __hmac_signature
 
@@ -3185,11 +3345,11 @@ def __load_json(self, filepath: str, json_key: str) -> dict:
         Expected JSON structure:
             {
                 "WhakerPy": {
-                    "signed_url": {
+                    "signedurl": {
                         "secret": "...",
                         "ttl": 3600,
                         "protect": [...],
-                        "query_keys": {"ts": "ts", "sig": "sig"}
+                        "querykeys": {"ts": "ts", "sig": "sig"}
                     }
                 }
             }
@@ -3221,11 +3381,11 @@ It reads config values and updates this instance fields.
 Expected JSON structure:
 {
 "WhakerPy": {
-"signed_url": {
+"signedurl": {
 "secret": "...",
 "ttl": 3600,
 "protect": [...],
-"query_keys": {"ts": "ts", "sig": "sig"}
+"querykeys": {"ts": "ts", "sig": "sig"}
 }
 }
 }
@@ -3259,8 +3419,9 @@ This class centralizes the decision to accept or reject a request,
 based on:
 - temporary ban of the addresses that met a forbidden URL path
 - blacklist of user agents
-- blacklist of URL paths
+- blacklist of URL paths, compared on the canonical form of the path
 - signed URL verification (missing/invalid/expired)
+- refusal of the configuration file and of the entry file of a web site
 
 It must be instantiated once and configured once. The temporary list of
 banned addresses is the only state: it is written in a file while the
@@ -3283,6 +3444,9 @@ def __init__(self):
     self.__blacklist_agent_enabled = False
     self.__blacklist_path_enabled = False
     self.__banlist_enabled = False
+    self.__never_served = list()
+    self.__static_root = ''
+    self.__static_paths = list()
     self.__signed_url_cfg = {'ttl': None, 'protect': []}
 ```
 
@@ -3302,9 +3466,13 @@ def configure(self, config: dict) -> None:
 
         Expected keys:
         - "blacklist": optional, the user agents to reject
-        - "blacklist_path": optional, the URL paths to reject
+        - "blacklistpath": optional, the URL paths to reject
         - "banlist": optional, the file and the duration of the temporary ban
-        - "signed_url": optional (filepath or json dict, depending on SignedURL.load)
+        - "signedurl": optional (filepath or json dict, depending on SignedURL.load)
+        - "config_file": optional, the configuration file to never serve
+        - "entry_file": optional, the file that built the application
+        - "static_root": optional, the root of the web site
+        - "staticspath": optional, the folders of the web site to be served
 
         If a key is missing, the corresponding policy is disabled.
 
@@ -3318,25 +3486,38 @@ def configure(self, config: dict) -> None:
         self.__blacklist_agent.configure(config, 'blacklist')
         self.__blacklist_agent_enabled = True
     self.__blacklist_path_enabled = False
-    if 'blacklist_path' in config and config['blacklist_path'] is not None:
-        self.__blacklist_path.configure(config, 'blacklist_path')
+    if 'blacklistpath' in config and config['blacklistpath'] is not None:
+        self.__blacklist_path.configure(config, 'blacklistpath')
         self.__blacklist_path_enabled = True
     self.__banlist_enabled = False
     if 'banlist' in config and config['banlist'] is not None:
         self.__banlist.configure(config, 'banlist')
         self.__banlist_enabled = True
     self.__signed_url_cfg = {'ttl': None, 'protect': []}
-    if 'signed_url' in config and config['signed_url'] is not None:
-        self.__signed_url_cfg = self.__signed_url.configure(config, 'signed_url')
+    if 'signedurl' in config and config['signedurl'] is not None:
+        self.__signed_url_cfg = self.__signed_url.configure(config, 'signedurl')
+    self.__never_served = list()
+    for key in ('config_file', 'entry_file'):
+        if key in config and config[key] is not None:
+            self.__never_served.append(os.path.realpath(config[key]))
+    self.__static_root = ''
+    self.__static_paths = list()
+    if 'static_root' in config and config['static_root'] is not None:
+        self.__static_root = os.path.realpath(config['static_root'])
+        self.__static_paths = self.__served_paths(config.get('staticspath', None))
 ```
 
 *Configure the policy from a configuration dict.*
 
 Expected keys:
 - "blacklist": optional, the user agents to reject
-- "blacklist_path": optional, the URL paths to reject
+- "blacklistpath": optional, the URL paths to reject
 - "banlist": optional, the file and the duration of the temporary ban
-- "signed_url": optional (filepath or json dict, depending on SignedURL.load)
+- "signedurl": optional (filepath or json dict, depending on SignedURL.load)
+- "config_file": optional, the configuration file to never serve
+- "entry_file": optional, the file that built the application
+- "static_root": optional, the root of the web site
+- "staticspath": optional, the folders of the web site to be served
 
 If a key is missing, the corresponding policy is disabled.
 
@@ -3382,7 +3563,7 @@ def check(self, path: str, query_string: str, headers, client_address: str) -> t
             content, status = HTTPDHandlerUtils.blacklisted_page_answer()
             return (False, content, status, None)
     if self.__blacklist_path_enabled is True:
-        if self.__blacklist_path.match(path) is True:
+        if self.__blacklist_path.match(HTTPDHandlerUtils.canonical_path(path)) is True:
             logging.warning("Blacklisted path rejected: '{:s}' for user agent '{:s}' from {:s}".format(path, user_agent, client))
             if self.__banlist_enabled is True:
                 self.__banlist.add(client_address)
@@ -3412,6 +3593,75 @@ Returned values are:
 - **query_string**: (*str*) Raw query string (without '?').
 - **headers**: (Any) Request headers or environ. Must support ".get(...)".
 - **client_address**: (*str*) The address of the client of the request.
+
+
+##### Returns
+
+- (*tuple*) (allowed, content, status, mime_type)
+
+#### check_file
+
+```python
+def check_file(self, filepath: str) -> tuple:
+    """Check a static file against policies and return decision and response.
+
+        Some files are never served: the configuration file of a web site,
+        which holds the secret of the signed URLs, and the file that built
+        the application. A file out of the served paths is refused too: only
+        a file placed in the root
+        of the web site, or in one of the declared folders, is allowed. A
+        hidden file is allowed in a declared folder, never in the root.
+
+        The refusal does not depend on the read permissions of the file. The
+        path is resolved before being compared, so no other spelling of it
+        is served, and a symbolic link out of the web site is refused.
+
+        Returned values are:
+            - allowed: (bool) True if the file can be served
+            - content: (bytes|None) Response body if rejected, otherwise None
+            - status: (HTTPDStatus|None) Status if rejected, otherwise None
+            - mime_type: (str|None) Mime of the body, None if the body is empty
+
+        :param filepath: (str) Path of the file to be served.
+        :return: (tuple) (allowed, content, status, mime_type)
+
+        """
+    if type(filepath) is not str:
+        raise TypeError('HTTPDPolicy.check_file: filepath must be a string.')
+    realpath = os.path.realpath(filepath)
+    if realpath in self.__never_served:
+        logging.warning("Request of a file never served rejected: '{:s}'".format(filepath))
+        content, status = HTTPDHandlerUtils.blacklisted_page_answer()
+        return (False, content, status, None)
+    if len(self.__static_root) > 0 and self.__is_served(realpath) is False:
+        logging.warning("File out of the served paths rejected: '{:s}'".format(filepath))
+        content, status = HTTPDHandlerUtils.blacklisted_page_answer()
+        return (False, content, status, None)
+    return (True, None, None, None)
+```
+
+*Check a static file against policies and return decision and response.*
+
+Some files are never served: the configuration file of a web site,
+which holds the secret of the signed URLs, and the file that built
+the application. A file out of the served paths is refused too: only
+a file placed in the root
+of the web site, or in one of the declared folders, is allowed. A
+hidden file is allowed in a declared folder, never in the root.
+
+The refusal does not depend on the read permissions of the file. The
+path is resolved before being compared, so no other spelling of it
+is served, and a symbolic link out of the web site is refused.
+
+Returned values are:
+- allowed: (bool) True if the file can be served
+- content: (bytes|None) Response body if rejected, otherwise None
+- status: (HTTPDStatus|None) Status if rejected, otherwise None
+- mime_type: (str|None) Mime of the body, None if the body is empty
+
+##### Parameters
+
+- **filepath**: (*str*) Path of the file to be served.
 
 
 ##### Returns
@@ -3711,6 +3961,87 @@ def _repl(m):
 ```
 
 
+
+
+
+### Protected functions
+
+#### __served_paths
+
+```python
+def __served_paths(self, entries) -> list:
+    """Return the resolved paths of the given folders of a web site.
+
+        :param entries: (list|None) Folder names, relative to the root.
+        :raises: TypeError: entries is not a list.
+        :return: (list) Resolved paths of the folders to be served.
+
+        """
+    if entries is None:
+        return list()
+    if isinstance(entries, list) is False:
+        raise TypeError("HTTPDPolicy.configure: 'staticspath' must be a list.")
+    paths = list()
+    for entry in entries:
+        if isinstance(entry, str) is True and len(entry) > 0:
+            paths.append(os.path.realpath(os.path.join(self.__static_root, entry)))
+    return paths
+```
+
+*Return the resolved paths of the given folders of a web site.*
+
+##### Parameters
+
+- **entries**: (*list*|None) Folder names, relative to the root.
+
+
+##### Raises
+
+- *TypeError*: entries is not a list.
+
+
+##### Returns
+
+- (*list*) Resolved paths of the folders to be served.
+
+#### __is_served
+
+```python
+def __is_served(self, realpath: str) -> bool:
+    """Return True if the given resolved path is in the served paths.
+
+        A file placed in the root of a web site is served, unless its name
+        starts with a dot: a hidden file of the root is never content to be
+        published. A file in a sub-folder is served only if that folder was
+        declared, or is inside a declared one.
+
+        :param realpath: (str) Resolved path of a file.
+        :return: (bool) True if the file can be served.
+
+        """
+    if os.path.dirname(realpath) == self.__static_root:
+        return os.path.basename(realpath).startswith('.') is False
+    for folder in self.__static_paths:
+        if realpath.startswith(folder + os.sep) is True:
+            return True
+    return False
+```
+
+*Return True if the given resolved path is in the served paths.*
+
+A file placed in the root of a web site is served, unless its name
+starts with a dot: a hidden file of the root is never content to be
+published. A file in a sub-folder is served only if that folder was
+declared, or is inside a declared one.
+
+##### Parameters
+
+- **realpath**: (*str*) Resolved path of a file.
+
+
+##### Returns
+
+- (*bool*) True if the file can be served.
 
 
 
