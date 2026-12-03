@@ -186,6 +186,19 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # ---------------------------------------------------------------------------
 
+    def test_canonical_path(self):
+        self.assertEqual(HTTPDHandlerUtils.canonical_path("/index.html"), "/index.html")
+        self.assertEqual(HTTPDHandlerUtils.canonical_path("index.html"), "/index.html")
+        self.assertEqual(HTTPDHandlerUtils.canonical_path("//wp-admin"), "/wp-admin")
+        self.assertEqual(HTTPDHandlerUtils.canonical_path("/./wp-admin"), "/wp-admin")
+        self.assertEqual(HTTPDHandlerUtils.canonical_path("/x/../wp-admin"), "/wp-admin")
+        self.assertEqual(HTTPDHandlerUtils.canonical_path("/../../etc/passwd"), "/etc/passwd")
+        self.assertEqual(HTTPDHandlerUtils.canonical_path("/a/b/../c.html"), "/a/c.html")
+        with self.assertRaises(TypeError):
+            HTTPDHandlerUtils.canonical_path(123)
+
+    # ---------------------------------------------------------------------------
+
     def test_blacklisted_page_answer(self):
         content, status = HTTPDHandlerUtils.blacklisted_page_answer()
         self.assertEqual(status.code, 403)

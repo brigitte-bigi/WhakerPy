@@ -126,6 +126,30 @@ class TestSignedURL(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_match_protect_whatever_the_spelling(self):
+        signer = SignedURL()
+        signer.configure(self.config)
+        protect = [{"prefix": "/private/", "suffix": ".html"}]
+        spellings = ["/./private/page.html",
+                     "/x/../private/page.html",
+                     "//private/page.html",
+                     "private/page.html",
+                     "/private/./page.html"]
+        for path in spellings:
+            self.assertTrue(signer.match_protect(path, protect), path)
+
+    # -----------------------------------------------------------------------
+
+    def test_verify_whatever_the_spelling(self):
+        signer = SignedURL()
+        signer.configure(self.config)
+        signed = signer.sign("/private/page.html", 60)
+        path, query = signed.split("?", 1)
+        self.assertTrue(signer.verify("/./private/page.html", query, 60))
+        self.assertTrue(signer.verify("/x/../private/page.html", query, 60))
+
+    # -----------------------------------------------------------------------
+
     def test_match_protect_ignores_invalid_rules(self):
         signer = SignedURL()
         protect = ["not-a-dict", {"prefix": 1, "suffix": 2}]

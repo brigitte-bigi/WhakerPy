@@ -284,6 +284,12 @@ class TestWSGIApplicationConfigFile(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_entry_file_is_the_file_that_built_the_application(self):
+        entry = self.application._WSGIApplication__entry_file
+        self.assertTrue(entry.endswith("test_webwsgi.py"), entry)
+
+    # -----------------------------------------------------------------------
+
     def test_config_file_is_never_served(self):
         self.application(make_get_environ("/webapp.json"), self.start_response)
         self.assertTrue(self.captured_status.startswith("403"))
@@ -310,7 +316,9 @@ class TestWSGIApplicationStaticPaths(unittest.TestCase):
         self.folder = tempfile.mkdtemp()
         self.captured_status = None
         os.mkdir(os.path.join(self.folder, "statics"))
-        for name in ("page.css", os.path.join("statics", "style.css")):
+        for name in ("page.css", ".env",
+                     os.path.join("statics", "style.css"),
+                     os.path.join("statics", ".hidden.css")):
             with open(os.path.join(self.folder, name), "w", encoding="utf-8") as fp:
                 fp.write("body {}\n")
 
@@ -369,6 +377,20 @@ class TestWSGIApplicationStaticPaths(unittest.TestCase):
         application = self.application()
         application(make_get_environ("/../../../../../../etc/passwd"), self.start_response)
         self.assertTrue(self.captured_status.startswith("403"))
+
+    # -----------------------------------------------------------------------
+
+    def test_hidden_file_of_the_root_is_refused(self):
+        application = self.application(staticspath=["statics"])
+        application(make_get_environ("/.env"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+
+    # -----------------------------------------------------------------------
+
+    def test_hidden_file_of_a_declared_folder_is_served(self):
+        application = self.application(staticspath=["statics"])
+        application(make_get_environ("/statics/.hidden.css"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
 
 
 # ---------------------------------------------------------------------------

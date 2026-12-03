@@ -61,6 +61,7 @@ key/values:
 import os
 import time
 import types
+import inspect
 import logging
 
 from ..httpd import HTTPDStatus
@@ -96,6 +97,13 @@ class WSGIApplication(object):
         :param default_web_json: (str) Path to the JSON file for dynamic page definitions
 
         """
+        # The file that builds this application is never served: it is the
+        # program of the web site, not one of its pages.
+        self.__entry_file = ""
+        frame = inspect.currentframe()
+        if frame is not None and frame.f_back is not None:
+            self.__entry_file = frame.f_back.f_code.co_filename
+
         self.__default_path = default_path
         self.__default_file = default_filename
         self.__policy = HTTPDPolicy()
@@ -122,6 +130,7 @@ class WSGIApplication(object):
                 "banlist": self.__web_site_data.banlist,
                 "signed_url": self.__web_site_data.signed_url,
                 "config_file": web_json_path,
+                "entry_file": self.__entry_file,
                 "static_root": self.__default_path,
                 "staticspath": self.__web_site_data.staticspath
                 })

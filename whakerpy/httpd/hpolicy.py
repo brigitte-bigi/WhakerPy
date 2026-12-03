@@ -55,9 +55,9 @@ class HTTPDPolicy:
     based on:
     - temporary ban of the addresses that met a forbidden URL path
     - blacklist of user agents
-    - blacklist of URL paths
+    - blacklist of URL paths, compared on the canonical form of the path
     - signed URL verification (missing/invalid/expired)
-    - refusal of the configuration file of a web site
+    - refusal of the configuration file and of the entry file of a web site
     
     It must be instantiated once and configured once. The temporary list of
     banned addresses is the only state: it is written in a file while the
@@ -81,7 +81,7 @@ class HTTPDPolicy:
         self.__blacklist_agent_enabled = False
         self.__blacklist_path_enabled = False
         self.__banlist_enabled = False
-        self.__config_file = ""
+        self.__never_served = list()
         self.__static_root = ""
         self.__static_paths = list()
         self.__signed_url_cfg = {"ttl": None, "protect": []}
@@ -97,6 +97,7 @@ class HTTPDPolicy:
         - "banlist": optional, the file and the duration of the temporary ban
         - "signed_url": optional (filepath or json dict, depending on SignedURL.load)
         - "config_file": optional, the configuration file to never serve
+        - "entry_file": optional, the file that built the application
         - "static_root": optional, the root of the web site
         - "staticspath": optional, the folders of the web site to be served
         
@@ -127,9 +128,10 @@ class HTTPDPolicy:
         if "signed_url" in config and config["signed_url"] is not None:
             self.__signed_url_cfg = self.__signed_url.configure(config, "signed_url")
 
-        self.__config_file = ""
-        if "config_file" in config and config["config_file"] is not None:
-            self.__config_file = os.path.realpath(config["config_file"])
+        self.__never_served = list()
+        for key in ("config_file", "entry_file"):
+            if key in config and config[key] is not None:
+                self.__never_served.append(os.path.realpath(config[key]))
 
         self.__static_root = ""
         self.__static_paths = list()
@@ -184,7 +186,7 @@ class HTTPDPolicy:
 
         # 3) Blacklist of URL paths
         if self.__blacklist_path_enabled is True:
-            if self.__blacklist_path.match(path) is True:
+            if self.__blacklist_path.match(HTTPDHandlerUtils.canonical_path(path)) is True:
                 logging.warning("Blacklisted path rejected: '{:s}' "
                                 "for user agent '{:s}' from {:s}"
                                 "".format(path, user_agent, client))
@@ -209,10 +211,12 @@ class HTTPDPolicy:
     def check_file(self, filepath: str) -> tuple:
         """Check a static file against policies and return decision and response.
 
-        Two files are refused. The configuration file of a web site is never
-        served: it holds the secret of the signed URLs. A file out of the
-        served paths is never served either: only a file placed in the root
-        of the web site, or in one of the declared folders, is allowed.
+        Some files are never served: the configuration file of a web site,
+        which holds the secret of the signed URLs, and the file that built
+        the application. A file out of the served paths is refused too: only
+        a file placed in the root
+        of the web site, or in one of the declared folders, is allowed. A
+        hidden file is allowed in a declared folder, never in the root.
 
         The refusal does not depend on the read permissions of the file. The
         path is resolved before being compared, so no other spelling of it
@@ -233,8 +237,8 @@ class HTTPDPolicy:
 
         realpath = os.path.realpath(filepath)
 
-        if len(self.__config_file) > 0 and realpath == self.__config_file:
-            logging.warning("Configuration file request rejected: '{:s}'"
+        if realpath in self.__never_served:
+            logging.warning("Request of a file never served rejected: '{:s}'"
                             "".format(filepath))
             content, status = HTTPDHandlerUtils.blacklisted_page_answer()
             return False, content, status, None
@@ -375,16 +379,17 @@ class HTTPDPolicy:
     def __is_served(self, realpath: str) -> bool:
         """Return True if the given resolved path is in the served paths.
 
-        A file placed in the root of a web site is served. A file in a
-        sub-folder is served only if that folder was declared, or is inside
-        a declared one.
+        A file placed in the root of a web site is served, unless its name
+        starts with a dot: a hidden file of the root is never content to be
+        published. A file in a sub-folder is served only if that folder was
+        declared, or is inside a declared one.
 
         :param realpath: (str) Resolved path of a file.
         :return: (bool) True if the file can be served.
 
         """
         if os.path.dirname(realpath) == self.__static_root:
-            return True
+            return os.path.basename(realpath).startswith(".") is False
 
         for folder in self.__static_paths:
             if realpath.startswith(folder + os.sep) is True:

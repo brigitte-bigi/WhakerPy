@@ -38,6 +38,7 @@ import json
 import codecs
 import logging
 import mimetypes
+import posixpath
 import types
 from io import BufferedReader
 
@@ -258,6 +259,32 @@ class HTTPDHandlerUtils:
             return "unknown"
         else:
             return mime_type
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def canonical_path(path: str) -> str:
+        """Return the canonical form of the given URL path.
+
+        The same path can be written in several ways: without the leading
+        slash, with repeated slashes, or with a '.' or a '..' segment. All
+        of them are reduced, so that a path is always compared under one
+        single form.
+
+        :param path: (str) URL path, without its query string.
+        :raises: TypeError: path is not a string.
+        :return: (str) Canonical path, with a leading slash.
+
+        """
+        if type(path) is not str:
+            raise TypeError("The path must be a string.")
+
+        if path.startswith("/") is False:
+            path = "/" + path
+        while "//" in path:
+            path = path.replace("//", "/")
+
+        return posixpath.normpath(path)
 
     # -----------------------------------------------------------------------
 

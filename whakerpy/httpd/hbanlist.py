@@ -112,6 +112,9 @@ class BanList:
     def match(self, address: str) -> bool:
         """Return True if the given address is banned.
 
+        The addresses that expired are dropped from the file by this
+        reading, so none of them is kept longer than the duration.
+
         :param address: (str) The address of a client.
         :raises: TypeError: address is not a string.
         :return: (bool) True if the address was recorded and did not expire.
@@ -129,7 +132,7 @@ class BanList:
     def add(self, address: str) -> None:
         """Record the given address for the configured duration.
 
-        The addresses that expired are dropped when the file is written.
+        The addresses that expired are dropped from the file.
 
         :param address: (str) The address of a client.
         :raises: TypeError: address is not a string.
@@ -153,6 +156,10 @@ class BanList:
     def __read(self) -> dict:
         """Return the addresses of the file that did not expire.
 
+        The file is written back as soon as a reading finds a line it does
+        not keep, so an expired address does not survive that reading. A
+        file with nothing to drop is left untouched.
+
         :return: (dict) key=address, value=time it was recorded.
 
         """
@@ -161,9 +168,11 @@ class BanList:
 
         oldest = time.time() - self.__duration
         entries = dict()
+        nb_lines = 0
         try:
             with open(self.__filename, "r", encoding="utf-8") as fp:
                 for line in fp:
+                    nb_lines += 1
                     items = line.split()
                     if len(items) != 2:
                         continue
@@ -175,6 +184,10 @@ class BanList:
                         entries[items[0]] = recorded
         except OSError as e:
             logging.error("Ban list file can't be read: " + str(e))
+            return entries
+
+        if len(entries) < nb_lines:
+            self.__write(entries)
 
         return entries
 

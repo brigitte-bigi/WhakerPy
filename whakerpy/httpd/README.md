@@ -120,17 +120,20 @@ Current policies implemented:
 - blacklist of user agents
 - blacklist of URL paths
 - signed URLs (time-limited access)
-- refusal of the configuration file of a web site
+- refusal of the configuration file and of the entry file of a web site
 - refusal of a static file out of the served paths
 
 A static file is served only if it is placed in the root of the web site, or
 in one of the folders of the `"staticspath"` key. Without that key, no
-sub-folder is served.
+sub-folder is served. A hidden file of the root, whose name starts with a
+dot, is never served, except in a declared folder.
 
-The configuration file of a web site is never served, whatever its read
-permissions, because it holds the secret of the signed URLs. The WSGI
-application gives its path to the policy, and `check_file()` compares the
-resolved path of a static file with it before that file is served.
+Two files are never served, whatever their read permissions: the
+configuration file of a web site, because it holds the secret of the signed
+URLs, and the file that built the WSGI application, the one the server
+loads. The application gives both paths to the policy — it knows the file
+that built it without being told its name — and `check_file()` compares the
+resolved path of a static file with them before that file is served.
 
 Responsibilities:
 
@@ -143,7 +146,7 @@ This is the **only** place where:
 - blacklist logic exists
 - signed URL verification exists
 - HTML rewriting for signed URLs exists
-- the configuration file of a web site is refused
+- the files never served are refused
 
 
 ### Blacklist, BlackListAgent, BlackListPath
@@ -194,8 +197,8 @@ Characteristics:
 - an address is recorded by `HTTPDPolicy` when `BlackListPath` matched
 - the comparison is exact: an address is never a part of another one
 - the entries are stored in a file, shared by the processes of a server
-- an entry older than the duration is ignored, and dropped when the file is
-  written
+- an entry older than the duration is dropped by the first reading that
+  finds it, so no address is kept longer than the duration
 
 The `"banlist"` key of the `"WhakerPy"` section holds the path of that file
 and the duration in seconds:
@@ -206,9 +209,11 @@ and the duration in seconds:
 
 The path is used as it is written, so a relative one depends on the working
 directory of the server. This list is the only state the package keeps
-while a server runs, and a site has two conditions to check before it
+while a server runs, and a site has three conditions to check before it
 enables the key:
 
+- the file is placed outside what the server serves, because it holds the
+  addresses of the visitors
 - `REMOTE_ADDR` must carry the address of the visitor and not the one of a
   relay of the hosting, otherwise a single ban reaches every reader
 - the duration stays short, because a campus or a mobile operator shares

@@ -92,6 +92,21 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_check_blacklisted_path_whatever_the_spelling(self):
+        self.policy.configure({"blacklist_path": ["/wp-", "/.git/", "/phpmyadmin"]})
+        spellings = ["//wp-admin",
+                     "/./wp-admin",
+                     "/x/../wp-admin",
+                     "/x/../.git/config",
+                     "/./phpmyadmin/index.html",
+                     "wp-admin"]
+        for path in spellings:
+            allowed, content, status, mime_type = self.policy.check(path, "", {}, "")
+            self.assertFalse(allowed, path)
+            self.assertEqual(status.code, 403)
+
+    # -----------------------------------------------------------------------
+
     def test_check_not_blacklisted(self):
         self.policy.configure({"blacklist_path": ["/admin"]})
         allowed, content, status, mime_type = self.policy.check("/index.html", "", {}, "")
@@ -211,6 +226,20 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_check_file_refuses_the_entry_file(self):
+        fd, filename = tempfile.mkstemp(suffix=".py")
+        os.close(fd)
+        try:
+            self.policy.configure({"entry_file": filename})
+            allowed, content, status, mime_type = self.policy.check_file(filename)
+            self.assertFalse(allowed)
+            self.assertEqual(status.code, 403)
+            self.assertEqual(content, b"")
+        finally:
+            os.remove(filename)
+
+    # -----------------------------------------------------------------------
+
     def test_check_file_refuses_any_spelling_of_the_config_file(self):
         fd, filename = tempfile.mkstemp(suffix=".json")
         os.close(fd)
@@ -288,6 +317,34 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_check_file_refuses_a_hidden_file_of_the_root(self):
+        folder = tempfile.mkdtemp()
+        try:
+            self.policy.configure({"static_root": folder,
+                                   "staticspath": ["statics"]})
+            for name in (".env", ".npmrc", ".DS_Store"):
+                allowed, content, status, mime_type = self.policy.check_file(
+                    os.path.join(folder, name))
+                self.assertFalse(allowed, name)
+                self.assertEqual(status.code, 403)
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_serves_a_hidden_file_of_a_declared_folder(self):
+        folder = tempfile.mkdtemp()
+        try:
+            self.policy.configure({"static_root": folder,
+                                   "staticspath": ["statics"]})
+            allowed, content, status, mime_type = self.policy.check_file(
+                os.path.join(folder, "statics", ".hidden.css"))
+            self.assertTrue(allowed)
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
     def test_check_file_refuses_out_of_the_web_site(self):
         folder = tempfile.mkdtemp()
         try:
@@ -342,6 +399,25 @@ class TestHTTPDPolicy(unittest.TestCase):
         self.assertFalse(allowed)
         self.assertEqual(status.code, 404)
         self.assertEqual(mime_type, "text/html")
+
+    # -----------------------------------------------------------------------
+
+    def test_check_signed_url_required_whatever_the_spelling(self):
+        self.policy.configure({
+            "signed_url": {
+                "secret": "s3cr3t",
+                "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "query_keys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        spellings = ["/./private/doc.html",
+                     "/x/../private/doc.html",
+                     "//private/doc.html"]
+        for path in spellings:
+            allowed, content, status, mime_type = self.policy.check(path, "", {}, "")
+            self.assertFalse(allowed, path)
+            self.assertEqual(status.code, 404)
 
     # -----------------------------------------------------------------------
 

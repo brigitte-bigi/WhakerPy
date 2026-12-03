@@ -128,6 +128,39 @@ class TestBanList(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_match_cleans_the_expired_addresses(self):
+        with open(self.filename, "w", encoding="utf-8") as fp:
+            fp.write("192.0.2.4 1.0\n")
+            fp.write("192.0.2.5 1.0\n")
+        b = self.banlist()
+        self.assertFalse(b.match("192.0.2.4"))
+        with open(self.filename, "r", encoding="utf-8") as fp:
+            self.assertEqual(fp.read(), "")
+
+    # -----------------------------------------------------------------------
+
+    def test_match_cleans_an_invalid_line(self):
+        with open(self.filename, "w", encoding="utf-8") as fp:
+            fp.write("192.0.2.4\n")
+            fp.write("192.0.2.6 not-a-time\n")
+        b = self.banlist()
+        self.assertFalse(b.match("192.0.2.4"))
+        with open(self.filename, "r", encoding="utf-8") as fp:
+            self.assertEqual(fp.read(), "")
+
+    # -----------------------------------------------------------------------
+
+    def test_match_leaves_a_clean_file_untouched(self):
+        b = self.banlist()
+        b.add("192.0.2.4")
+        with open(self.filename, "r", encoding="utf-8") as fp:
+            before = fp.read()
+        self.assertTrue(b.match("192.0.2.4"))
+        with open(self.filename, "r", encoding="utf-8") as fp:
+            self.assertEqual(fp.read(), before)
+
+    # -----------------------------------------------------------------------
+
     def test_add_drops_the_expired_addresses(self):
         with open(self.filename, "w", encoding="utf-8") as fp:
             fp.write("192.0.2.4 1.0\n")
