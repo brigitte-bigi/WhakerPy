@@ -45,11 +45,11 @@ class TestSignedURL(unittest.TestCase):
 
     def setUp(self):
         self.config = {
-            "signed_url": {
+            "signedurl": {
                 "secret": "top-secret",
                 "ttl": 60,
                 "protect": [{"prefix": "/private/", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         }
 
@@ -76,37 +76,37 @@ class TestSignedURL(unittest.TestCase):
     def test_configure_not_a_dict_raises(self):
         signer = SignedURL()
         with self.assertRaises(TypeError):
-            signer.configure({"signed_url": "not-a-dict"})
+            signer.configure({"signedurl": "not-a-dict"})
 
     # -----------------------------------------------------------------------
 
     def test_configure_missing_secret_raises(self):
         signer = SignedURL()
         with self.assertRaises((TypeError, ValueError)):
-            signer.configure({"signed_url": {"ttl": 60, "protect": []}})
+            signer.configure({"signedurl": {"ttl": 60, "protect": []}})
 
     # -----------------------------------------------------------------------
 
     def test_configure_missing_ttl_raises(self):
         signer = SignedURL()
         with self.assertRaises((TypeError, ValueError)):
-            signer.configure({"signed_url": {"secret": "s", "protect": []}})
+            signer.configure({"signedurl": {"secret": "s", "protect": []}})
 
     # -----------------------------------------------------------------------
 
     def test_configure_protect_not_a_list_raises(self):
         signer = SignedURL()
         with self.assertRaises(ValueError):
-            signer.configure({"signed_url": {"secret": "s", "ttl": 60, "protect": "nope"}})
+            signer.configure({"signedurl": {"secret": "s", "ttl": 60, "protect": "nope"}})
 
     # -----------------------------------------------------------------------
 
     def test_configure_custom_query_keys(self):
         signer = SignedURL()
         cfg = {
-            "signed_url": {
+            "signedurl": {
                 "secret": "s", "ttl": 60, "protect": [],
-                "query_keys": {"ts": "t", "sig": "s2"}
+                "querykeys": {"ts": "t", "sig": "s2"}
             }
         }
         signer.configure(cfg)

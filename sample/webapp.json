@@ -34,8 +34,8 @@
       "semrush.com/bot.html",
       "SemrushBot"
     ],
-    "blacklist_path": [],
-    "signed_url": {
+    "blacklistpath": [],
+    "signedurl": {
       "secret": "CHANGE_ME",
       "ttl": 120,
       "protect": [
@@ -44,7 +44,7 @@
           "suffix": ".html"
         }
       ],
-      "query_keys": { "ts": "ts", "sig": "sig" }
+      "querykeys": { "ts": "ts", "sig": "sig" }
     }
   }
 }

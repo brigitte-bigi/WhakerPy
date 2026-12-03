@@ -74,7 +74,7 @@ class TestHTTPDPolicy(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_check_blacklisted_path(self):
-        self.policy.configure({"blacklist_path": ["/admin"]})
+        self.policy.configure({"blacklistpath": ["/admin"]})
         allowed, content, status, mime_type = self.policy.check("/admin/panel", "", {}, "")
         self.assertFalse(allowed)
         self.assertEqual(status.code, 403)
@@ -93,7 +93,7 @@ class TestHTTPDPolicy(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_check_blacklisted_path_whatever_the_spelling(self):
-        self.policy.configure({"blacklist_path": ["/wp-", "/.git/", "/phpmyadmin"]})
+        self.policy.configure({"blacklistpath": ["/wp-", "/.git/", "/phpmyadmin"]})
         spellings = ["//wp-admin",
                      "/./wp-admin",
                      "/x/../wp-admin",
@@ -108,7 +108,7 @@ class TestHTTPDPolicy(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_check_not_blacklisted(self):
-        self.policy.configure({"blacklist_path": ["/admin"]})
+        self.policy.configure({"blacklistpath": ["/admin"]})
         allowed, content, status, mime_type = self.policy.check("/index.html", "", {}, "")
         self.assertTrue(allowed)
         self.assertIsNone(content)
@@ -124,7 +124,7 @@ class TestHTTPDPolicy(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_check_path_key_does_not_reject_an_agent(self):
-        self.policy.configure({"blacklist_path": ["EvilBot"]})
+        self.policy.configure({"blacklistpath": ["EvilBot"]})
         allowed, content, status, mime_type = self.policy.check(
             "/page.html", "", {"User-Agent": "Mozilla/5.0 EvilBot/1.0"}, "")
         self.assertTrue(allowed)
@@ -137,7 +137,7 @@ class TestHTTPDPolicy(unittest.TestCase):
         os.close(fd)
         try:
             self.policy.configure({
-                "blacklist_path": ["/wp-login.php"],
+                "blacklistpath": ["/wp-login.php"],
                 "banlist": {"file": filename, "duration": 60}})
 
             # A forbidden path records the address of its client.
@@ -161,7 +161,7 @@ class TestHTTPDPolicy(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_check_does_not_ban_without_the_banlist_key(self):
-        self.policy.configure({"blacklist_path": ["/wp-login.php"]})
+        self.policy.configure({"blacklistpath": ["/wp-login.php"]})
         allowed, content, status, mime_type = self.policy.check(
             "/wp-login.php", "", {}, "192.0.2.4")
         self.assertFalse(allowed)
@@ -173,7 +173,7 @@ class TestHTTPDPolicy(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_check_logs_the_client_address(self):
-        self.policy.configure({"blacklist_path": ["/wp-login.php"]})
+        self.policy.configure({"blacklistpath": ["/wp-login.php"]})
         with self.assertLogs(level="WARNING") as captured:
             self.policy.check("/wp-login.php", "", {}, "198.51.100.7")
         self.assertIn("198.51.100.7", captured.output[0])
@@ -192,7 +192,7 @@ class TestHTTPDPolicy(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_check_logs_the_relayed_address_of_an_environ(self):
-        self.policy.configure({"blacklist_path": ["/wp-login.php"]})
+        self.policy.configure({"blacklistpath": ["/wp-login.php"]})
         with self.assertLogs(level="WARNING") as captured:
             self.policy.check("/wp-login.php", "",
                               {"HTTP_X_FORWARDED_FOR": "203.0.113.9"},
@@ -388,11 +388,11 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_check_signed_url_required_and_missing(self):
         self.policy.configure({
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t",
                 "ttl": 60,
                 "protect": [{"prefix": "/private/", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
         allowed, content, status, mime_type = self.policy.check("/private/doc.html", "", {}, "")
@@ -404,11 +404,11 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_check_signed_url_required_whatever_the_spelling(self):
         self.policy.configure({
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t",
                 "ttl": 60,
                 "protect": [{"prefix": "/private/", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
         spellings = ["/./private/doc.html",
@@ -423,11 +423,11 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_check_signed_url_valid(self):
         cfg = {
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t",
                 "ttl": 60,
                 "protect": [{"prefix": "/private/", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         }
         self.policy.configure(cfg)
@@ -443,11 +443,11 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_check_signed_url_unprotected_path_ignored(self):
         self.policy.configure({
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t",
                 "ttl": 60,
                 "protect": [{"prefix": "/private/", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
         allowed, content, status, mime_type = self.policy.check("/public/doc.html", "", {}, "")
@@ -470,9 +470,9 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_finalize_html_no_protect_returns_unchanged(self):
         self.policy.configure({
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t", "ttl": 60, "protect": [],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
         content = b'<a href="/private/doc.html">doc</a>'
@@ -482,10 +482,10 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_finalize_html_signs_protected_links(self):
         self.policy.configure({
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t", "ttl": 60,
                 "protect": [{"prefix": "/private/", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
         content = b'<a href="/private/doc.html">doc</a>'
@@ -497,10 +497,10 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_finalize_html_signs_action_attribute(self):
         self.policy.configure({
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t", "ttl": 60,
                 "protect": [{"prefix": "/private/", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
         content = b'<form action="/private/submit.html"></form>'
@@ -511,10 +511,10 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_finalize_html_skips_unprotected_links(self):
         self.policy.configure({
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t", "ttl": 60,
                 "protect": [{"prefix": "/private/", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
         content = b'<a href="/public/doc.html">doc</a>'
@@ -525,10 +525,10 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_finalize_html_skips_special_link_schemes(self):
         self.policy.configure({
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t", "ttl": 60,
                 "protect": [{"prefix": "", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
         cases = [
@@ -547,10 +547,10 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_finalize_html_does_not_resign_already_signed_link(self):
         self.policy.configure({
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t", "ttl": 60,
                 "protect": [{"prefix": "/private/", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
         content = b'<a href="/private/doc.html?ts=1&sig=abc">doc</a>'
@@ -561,10 +561,10 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_finalize_html_preserves_extra_query_params(self):
         self.policy.configure({
-            "signed_url": {
+            "signedurl": {
                 "secret": "s3cr3t", "ttl": 60,
                 "protect": [{"prefix": "/private/", "suffix": ""}],
-                "query_keys": {"ts": "ts", "sig": "sig"}
+                "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
         content = b'<a href="/private/doc.html?lang=fr">doc</a>'

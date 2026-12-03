@@ -110,12 +110,12 @@ class WebSiteData:
 
             if "blacklist" in section:
                 self.blacklist = section["blacklist"]
-            if "blacklist_path" in section:
-                self.blacklist_path = section["blacklist_path"]
+            if "blacklistpath" in section:
+                self.blacklist_path = section["blacklistpath"]
             if "banlist" in section:
                 self.banlist = section["banlist"]
-            if "signed_url" in section:
-                self.signed_url = section["signed_url"]
+            if "signedurl" in section:
+                self.signed_url = section["signedurl"]
             if "pagesduration" in section:
                 self.pagesduration = section["pagesduration"]
             if "staticspath" in section:

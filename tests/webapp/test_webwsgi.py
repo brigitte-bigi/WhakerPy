@@ -266,9 +266,9 @@ class TestWSGIApplicationConfigFile(unittest.TestCase):
         self.captured_status = None
         section = {"pagespath": "html",
                    "pages": {"declared.html": {"title": "D", "main": "d.htm"}},
-                   "signed_url": {"secret": "a-secret", "ttl": 60,
+                   "signedurl": {"secret": "a-secret", "ttl": 60,
                                   "protect": [{"prefix": "/p_", "suffix": ".html"}],
-                                  "query_keys": {"ts": "ts", "sig": "sig"}}}
+                                  "querykeys": {"ts": "ts", "sig": "sig"}}}
         with open(os.path.join(self.folder, "webapp.json"), "w", encoding="utf-8") as fp:
             json.dump({"WhakerPy": section}, fp)
         self.application = WSGIApplication(default_path=self.folder,

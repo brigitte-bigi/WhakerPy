@@ -229,7 +229,7 @@ class TestBlackListPath(unittest.TestCase):
 
     def test_match_start_of_path(self):
         b = BlackListPath()
-        b.configure({"blacklist_path": ["/wp-admin"]}, "blacklist_path")
+        b.configure({"blacklistpath": ["/wp-admin"]}, "blacklistpath")
         self.assertTrue(b.match("/wp-admin"))
         self.assertTrue(b.match("/wp-admin/"))
         self.assertTrue(b.match("/wp-admin/setup.html"))
@@ -239,7 +239,7 @@ class TestBlackListPath(unittest.TestCase):
 
     def test_match_end_of_path(self):
         b = BlackListPath()
-        b.configure({"blacklist_path": [".php"]}, "blacklist_path")
+        b.configure({"blacklistpath": [".php"]}, "blacklistpath")
         self.assertTrue(b.match("/index.php"))
         self.assertTrue(b.match("/wp/admin.php"))
         self.assertFalse(b.match("/index.html"))
@@ -248,7 +248,7 @@ class TestBlackListPath(unittest.TestCase):
 
     def test_no_match_inside_a_path(self):
         b = BlackListPath()
-        b.configure({"blacklist_path": [".env"]}, "blacklist_path")
+        b.configure({"blacklistpath": [".env"]}, "blacklistpath")
         self.assertTrue(b.match("/.env"))
         self.assertTrue(b.match("/backend/.env"))
         self.assertFalse(b.match("/dev.environment.html"))

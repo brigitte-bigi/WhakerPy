@@ -126,9 +126,9 @@ class WSGIApplication(object):
             self.__policy.configure(
                 {
                 "blacklist": self.__web_site_data.blacklist,
-                "blacklist_path": self.__web_site_data.blacklist_path,
+                "blacklistpath": self.__web_site_data.blacklist_path,
                 "banlist": self.__web_site_data.banlist,
-                "signed_url": self.__web_site_data.signed_url,
+                "signedurl": self.__web_site_data.signed_url,
                 "config_file": web_json_path,
                 "entry_file": self.__entry_file,
                 "static_root": self.__default_path,

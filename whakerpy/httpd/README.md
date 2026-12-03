@@ -165,12 +165,12 @@ tells what an entry is tested against, and with which rule:
 | `BlackListPath` | the URL path | the path starts with the entry, or ends with it |
 
 The two lists are configured by two distinct keys of the `"WhakerPy"`
-section: `"blacklist"` holds the user agents, `"blacklist_path"` holds the
+section: `"blacklist"` holds the user agents, `"blacklistpath"` holds the
 URL paths. The `"blacklist"` key is tested against the `User-Agent` only:
 a path fragment written there has no effect any more, and has to be moved
-to `"blacklist_path"`.
+to `"blacklistpath"`.
 
-An entry of `"blacklist_path"` is written the way it appears in the path:
+An entry of `"blacklistpath"` is written the way it appears in the path:
 `/wp-login.php`, `/.git/`, `.php`. The middle of a path is never tested, so
 an entry rejects what it names and nothing else.
 

@@ -83,9 +83,9 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
         Optional keys in config dict:
             - "app": application name
             - "blacklist": list of blacklisted user agents
-            - "blacklist_path": list of blacklisted URL paths
+            - "blacklistpath": list of blacklisted URL paths
             - "banlist": file and duration of the temporary ban of addresses
-            - "signed_url": signed URL path
+            - "signedurl": signed URL path
             - "staticspath": list of the folders of the web site to be served
 
         :param kwargs: (dict) Configuration dictionary.
@@ -93,9 +93,9 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
         """
         self._policy.configure({
                 "blacklist": kwargs.get("blacklist", None),
-                "blacklist_path": kwargs.get("blacklist_path", None),
+                "blacklistpath": kwargs.get("blacklistpath", None),
                 "banlist": kwargs.get("banlist", None),
-                "signed_url": kwargs.get("signed_url", None),
+                "signedurl": kwargs.get("signedurl", None),
                 "static_root": os.getcwd(),
                 "staticspath": kwargs.get("staticspath", None)
                 })

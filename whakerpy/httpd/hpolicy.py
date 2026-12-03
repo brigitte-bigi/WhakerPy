@@ -93,9 +93,9 @@ class HTTPDPolicy:
 
         Expected keys:
         - "blacklist": optional, the user agents to reject
-        - "blacklist_path": optional, the URL paths to reject
+        - "blacklistpath": optional, the URL paths to reject
         - "banlist": optional, the file and the duration of the temporary ban
-        - "signed_url": optional (filepath or json dict, depending on SignedURL.load)
+        - "signedurl": optional (filepath or json dict, depending on SignedURL.load)
         - "config_file": optional, the configuration file to never serve
         - "entry_file": optional, the file that built the application
         - "static_root": optional, the root of the web site
@@ -115,8 +115,8 @@ class HTTPDPolicy:
             self.__blacklist_agent_enabled = True
 
         self.__blacklist_path_enabled = False
-        if "blacklist_path" in config and config["blacklist_path"] is not None:
-            self.__blacklist_path.configure(config, "blacklist_path")
+        if "blacklistpath" in config and config["blacklistpath"] is not None:
+            self.__blacklist_path.configure(config, "blacklistpath")
             self.__blacklist_path_enabled = True
 
         self.__banlist_enabled = False
@@ -125,8 +125,8 @@ class HTTPDPolicy:
             self.__banlist_enabled = True
 
         self.__signed_url_cfg = {"ttl": None, "protect": []}
-        if "signed_url" in config and config["signed_url"] is not None:
-            self.__signed_url_cfg = self.__signed_url.configure(config, "signed_url")
+        if "signedurl" in config and config["signedurl"] is not None:
+            self.__signed_url_cfg = self.__signed_url.configure(config, "signedurl")
 
         self.__never_served = list()
         for key in ("config_file", "entry_file"):

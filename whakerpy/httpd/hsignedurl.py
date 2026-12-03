@@ -72,7 +72,7 @@ class SignedURL:
 
     # -----------------------------------------------------------------------
 
-    def configure(self, config: dict, json_key: str = "signed_url") -> dict:
+    def configure(self, config: dict, json_key: str = "signedurl") -> dict:
         """Configure the signed URLs.
 
         :param config: (dict) Configuration dictionary.
@@ -82,7 +82,7 @@ class SignedURL:
         :return: (dict) Loaded settings: {"ttl": int, "protect": list}.
 
         """
-        # "signed_url" section must be a dict: it contains secret/ttl/protect/query_keys.
+        # "signedurl" section must be a dict: it contains secret/ttl/protect/query_keys.
         _cfg = config.get(json_key, None)
 
         # If missing: SignedURL disabled => reset and return empty config.
@@ -104,12 +104,12 @@ class SignedURL:
         self.check_ttl_seconds(_ttl_seconds)
         _protect = _cfg.get("protect")
         if isinstance(_protect, (list, tuple)) is False:
-            raise ValueError("signed_url.protect must be a list.")
+            raise ValueError("signedurl.protect must be a list.")
 
         # Optional: override query parameter names for ts/sig.
-        _query_keys = _cfg.get("query_keys", {})
+        _query_keys = _cfg.get("querykeys", {})
         if isinstance(_query_keys, dict) is False:
-            raise ValueError("signed_url.query_keys must be a dict.")
+            raise ValueError("signedurl.querykeys must be a dict.")
         ts_key = _query_keys.get("ts", self.__ts_key)
         self.check_non_empty_string(ts_key)
         sig_key = _query_keys.get("sig", self.__sig_key)
@@ -125,7 +125,7 @@ class SignedURL:
 
     # -----------------------------------------------------------------------
 
-    def load(self, filepath: str, json_key: str = "signed_url") -> dict:
+    def load(self, filepath: str, json_key: str = "signedurl") -> dict:
         """Load signed URL configuration entries from a file.
 
         Entries are loaded from the given json_key.
@@ -317,11 +317,11 @@ class SignedURL:
         Expected JSON structure:
             {
                 "WhakerPy": {
-                    "signed_url": {
+                    "signedurl": {
                         "secret": "...",
                         "ttl": 3600,
                         "protect": [...],
-                        "query_keys": {"ts": "ts", "sig": "sig"}
+                        "querykeys": {"ts": "ts", "sig": "sig"}
                     }
                 }
             }
