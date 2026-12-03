@@ -1,6 +1,7 @@
 {
   "WhakerPy": {
     "pagespath": "body_main",
+    "staticspath": ["sample"],
     "pages" : {
       "other.html": {
         "title": "Other",

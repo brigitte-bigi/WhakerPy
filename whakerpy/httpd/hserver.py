@@ -31,6 +31,7 @@
 
 """
 
+import os
 import http.server
 
 from .hutils import HTTPDHandlerUtils
@@ -85,6 +86,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
             - "blacklist_path": list of blacklisted URL paths
             - "banlist": file and duration of the temporary ban of addresses
             - "signed_url": signed URL path
+            - "staticspath": list of the folders of the web site to be served
 
         :param kwargs: (dict) Configuration dictionary.
 
@@ -93,7 +95,9 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
                 "blacklist": kwargs.get("blacklist", None),
                 "blacklist_path": kwargs.get("blacklist_path", None),
                 "banlist": kwargs.get("banlist", None),
-                "signed_url": kwargs.get("signed_url", None)
+                "signed_url": kwargs.get("signed_url", None),
+                "static_root": os.getcwd(),
+                "staticspath": kwargs.get("staticspath", None)
                 })
         self._create_pages(**kwargs)
 
@@ -116,6 +120,23 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
 
         """
         return self._policy.check(path, query_string, headers, client_address)
+
+    # -----------------------------------------------------------------------
+
+    def policy_check_file(self, filepath: str) -> tuple:
+        """Check a static file against policies and return decision and response.
+
+        Returned values are:
+            - allowed: (bool) True if the file can be served
+            - content: (bytes|None) Response body if rejected, otherwise None
+            - status: (HTTPDStatus|None) Status if rejected, otherwise None
+            - mime_type: (str|None) Mime of the body, None if the body is empty
+
+        :param filepath: (str) Path of the file to be served.
+        :return: (tuple) (allowed, content, status, mime_type)
+
+        """
+        return self._policy.check_file(filepath)
 
     # -----------------------------------------------------------------------
     # The pages this server is serving

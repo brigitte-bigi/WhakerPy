@@ -31,6 +31,7 @@
 """
 
 import os
+import shutil
 import tempfile
 import unittest
 
@@ -183,6 +184,141 @@ class TestHTTPDPolicy(unittest.TestCase):
                               "198.51.100.7")
         self.assertIn("198.51.100.7", captured.output[0])
         self.assertIn("203.0.113.9", captured.output[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_without_a_config_file(self):
+        self.policy.configure({})
+        allowed, content, status, mime_type = self.policy.check_file("/any/file.html")
+        self.assertTrue(allowed)
+        self.assertIsNone(content)
+        self.assertIsNone(status)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_refuses_the_config_file(self):
+        fd, filename = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
+        try:
+            self.policy.configure({"config_file": filename})
+            allowed, content, status, mime_type = self.policy.check_file(filename)
+            self.assertFalse(allowed)
+            self.assertEqual(status.code, 403)
+            self.assertEqual(content, b"")
+            self.assertIsNone(mime_type)
+        finally:
+            os.remove(filename)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_refuses_any_spelling_of_the_config_file(self):
+        fd, filename = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
+        folder = os.path.dirname(filename)
+        name = os.path.basename(filename)
+        try:
+            self.policy.configure({"config_file": filename})
+            spellings = [os.path.join(folder, ".", name),
+                         os.path.join(folder, "sub", "..", name),
+                         folder + "//" + name]
+            for spelling in spellings:
+                allowed, content, status, mime_type = self.policy.check_file(spelling)
+                self.assertFalse(allowed, spelling)
+                self.assertEqual(status.code, 403)
+        finally:
+            os.remove(filename)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_serves_another_file(self):
+        fd, filename = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
+        try:
+            self.policy.configure({"config_file": filename})
+            allowed, content, status, mime_type = self.policy.check_file(filename + ".html")
+            self.assertTrue(allowed)
+            self.assertIsNone(content)
+        finally:
+            os.remove(filename)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_serves_the_root_of_the_web_site(self):
+        folder = tempfile.mkdtemp()
+        try:
+            self.policy.configure({"static_root": folder})
+            allowed, content, status, mime_type = self.policy.check_file(
+                os.path.join(folder, "index.html"))
+            self.assertTrue(allowed)
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_refuses_a_sub_folder_without_the_key(self):
+        folder = tempfile.mkdtemp()
+        try:
+            self.policy.configure({"static_root": folder})
+            allowed, content, status, mime_type = self.policy.check_file(
+                os.path.join(folder, "statics", "style.css"))
+            self.assertFalse(allowed)
+            self.assertEqual(status.code, 403)
+            self.assertEqual(content, b"")
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_serves_a_declared_folder(self):
+        folder = tempfile.mkdtemp()
+        try:
+            self.policy.configure({"static_root": folder,
+                                   "staticspath": ["statics"]})
+            allowed, content, status, mime_type = self.policy.check_file(
+                os.path.join(folder, "statics", "style.css"))
+            self.assertTrue(allowed)
+            allowed, content, status, mime_type = self.policy.check_file(
+                os.path.join(folder, "statics", "css", "deeper.css"))
+            self.assertTrue(allowed)
+            allowed, content, status, mime_type = self.policy.check_file(
+                os.path.join(folder, "other", "style.css"))
+            self.assertFalse(allowed)
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_refuses_out_of_the_web_site(self):
+        folder = tempfile.mkdtemp()
+        try:
+            self.policy.configure({"static_root": folder,
+                                   "staticspath": ["statics"]})
+            for filepath in (os.path.join(folder, "..", "..", "etc", "passwd"),
+                             "/etc/passwd",
+                             os.path.join(folder, "statics", "..", "..", "etc", "passwd")):
+                allowed, content, status, mime_type = self.policy.check_file(filepath)
+                self.assertFalse(allowed, filepath)
+                self.assertEqual(status.code, 403)
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_staticspath_not_a_list_raises(self):
+        folder = tempfile.mkdtemp()
+        try:
+            with self.assertRaises(TypeError):
+                self.policy.configure({"static_root": folder,
+                                       "staticspath": "statics"})
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_not_a_string_raises(self):
+        self.policy.configure({})
+        with self.assertRaises(TypeError):
+            self.policy.check_file(123)
 
     # -----------------------------------------------------------------------
 

@@ -259,5 +259,120 @@ class TestWSGIApplicationPagesDuration(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
+class TestWSGIApplicationConfigFile(unittest.TestCase):
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.captured_status = None
+        section = {"pagespath": "html",
+                   "pages": {"declared.html": {"title": "D", "main": "d.htm"}},
+                   "signed_url": {"secret": "a-secret", "ttl": 60,
+                                  "protect": [{"prefix": "/p_", "suffix": ".html"}],
+                                  "query_keys": {"ts": "ts", "sig": "sig"}}}
+        with open(os.path.join(self.folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+        self.application = WSGIApplication(default_path=self.folder,
+                                           default_filename="declared.html",
+                                           web_page_maker=FakeWebData,
+                                           default_web_json="webapp.json")
+
+    def tearDown(self):
+        shutil.rmtree(self.folder)
+
+    def start_response(self, status, headers):
+        self.captured_status = status
+
+    # -----------------------------------------------------------------------
+
+    def test_config_file_is_never_served(self):
+        self.application(make_get_environ("/webapp.json"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+
+    # -----------------------------------------------------------------------
+
+    def test_config_file_is_never_served_whatever_the_spelling(self):
+        for path in ("/./webapp.json", "/sub/../webapp.json", "/html/../webapp.json"):
+            self.application(make_get_environ(path), self.start_response)
+            self.assertTrue(self.captured_status.startswith("403"), path)
+
+    # -----------------------------------------------------------------------
+
+    def test_another_page_is_served(self):
+        self.application(make_get_environ("/declared.html"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+
+# ---------------------------------------------------------------------------
+
+
+class TestWSGIApplicationStaticPaths(unittest.TestCase):
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.captured_status = None
+        os.mkdir(os.path.join(self.folder, "statics"))
+        for name in ("page.css", os.path.join("statics", "style.css")):
+            with open(os.path.join(self.folder, name), "w", encoding="utf-8") as fp:
+                fp.write("body {}\n")
+
+    def tearDown(self):
+        shutil.rmtree(self.folder)
+
+    def start_response(self, status, headers):
+        self.captured_status = status
+
+    # -----------------------------------------------------------------------
+
+    def application(self, staticspath=None):
+        """Return an application whose web site is the temporary folder.
+
+        :param staticspath: (list) Value of the "staticspath" key, or None
+        :return: (WSGIApplication)
+
+        """
+        section = {"pagespath": "html",
+                   "pages": {"declared.html": {"title": "D", "main": "d.htm"}}}
+        if staticspath is not None:
+            section["staticspath"] = staticspath
+
+        with open(os.path.join(self.folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+
+        return WSGIApplication(default_path=self.folder,
+                               default_filename="declared.html",
+                               web_page_maker=FakeWebData,
+                               default_web_json="webapp.json")
+
+    # -----------------------------------------------------------------------
+
+    def test_file_of_the_root_is_served(self):
+        application = self.application()
+        application(make_get_environ("/page.css"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    def test_file_of_a_sub_folder_is_refused_without_the_key(self):
+        application = self.application()
+        application(make_get_environ("/statics/style.css"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+
+    # -----------------------------------------------------------------------
+
+    def test_file_of_a_declared_folder_is_served(self):
+        application = self.application(staticspath=["statics"])
+        application(make_get_environ("/statics/style.css"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    def test_file_out_of_the_web_site_is_refused(self):
+        application = self.application()
+        application(make_get_environ("/../../../../../../etc/passwd"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+
+
+# ---------------------------------------------------------------------------
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -120,6 +120,17 @@ Current policies implemented:
 - blacklist of user agents
 - blacklist of URL paths
 - signed URLs (time-limited access)
+- refusal of the configuration file of a web site
+- refusal of a static file out of the served paths
+
+A static file is served only if it is placed in the root of the web site, or
+in one of the folders of the `"staticspath"` key. Without that key, no
+sub-folder is served.
+
+The configuration file of a web site is never served, whatever its read
+permissions, because it holds the secret of the signed URLs. The WSGI
+application gives its path to the policy, and `check_file()` compares the
+resolved path of a static file with it before that file is served.
 
 Responsibilities:
 
@@ -132,6 +143,7 @@ This is the **only** place where:
 - blacklist logic exists
 - signed URL verification exists
 - HTML rewriting for signed URLs exists
+- the configuration file of a web site is refused
 
 
 ### Blacklist, BlackListAgent, BlackListPath

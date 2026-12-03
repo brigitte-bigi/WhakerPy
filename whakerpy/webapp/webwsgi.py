@@ -120,7 +120,10 @@ class WSGIApplication(object):
                 "blacklist": self.__web_site_data.blacklist,
                 "blacklist_path": self.__web_site_data.blacklist_path,
                 "banlist": self.__web_site_data.banlist,
-                "signed_url": self.__web_site_data.signed_url
+                "signed_url": self.__web_site_data.signed_url,
+                "config_file": web_json_path,
+                "static_root": self.__default_path,
+                "staticspath": self.__web_site_data.staticspath
                 })
             if self.__web_site_data.pagesduration is not None:
                 self.__pages_duration = self.__web_site_data.pagesduration
@@ -161,6 +164,9 @@ class WSGIApplication(object):
 
         # If the requested file doesn't exist in the given default path
         elif os.path.isfile(handler_utils.get_path()[1:]) is True:
+            refused = self.__refused_file(handler_utils.get_path()[1:], start_response)
+            if refused is not None:
+                return [refused]
             content, status = handler_utils.static_content(handler_utils.get_path()[1:])
 
         # else, it's a dynamic page
@@ -264,7 +270,8 @@ class WSGIApplication(object):
             self.__create_dynamic_page(page_name)
             # The time of a page created on demand is recorded, unless that
             # page is declared in the JSON configuration file.
-            if page_name in self._pages and page_name not in self.__web_site_data:
+            if self.__pages_duration > 0 and page_name in self._pages \
+                    and page_name not in self.__web_site_data:
                 self.__created_pages_time[page_name] = time.time()
 
         # The time of a page already recorded is set to this request.
@@ -322,6 +329,27 @@ class WSGIApplication(object):
                 headers.append(('Content-Type', mime))
             start_response(repr(status), headers)
             return content
+
+        return self.__refused_file(filepath, start_response)
+
+    # ---------------------------------------------------------------------------
+
+    def __refused_file(self, filepath: str, start_response):
+        """Return the response of a refused file, or None if it can be served.
+
+        :param filepath: (str) Path of the file to be served
+        :param start_response: (callable) Function to start the HTTP response
+        :return: (bytes|None) Response content if the file is refused
+
+        """
+        allowed, content, status, mime = self.__policy.check_file(filepath)
+        if allowed is False:
+            headers = list()
+            if mime is not None:
+                headers.append(('Content-Type', mime))
+            start_response(repr(status), headers)
+            return content
+
         return None
 
     # ---------------------------------------------------------------------------
