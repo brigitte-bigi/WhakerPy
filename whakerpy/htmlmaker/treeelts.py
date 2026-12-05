@@ -87,13 +87,43 @@ class HTMLHeadNode(HTMLNode):
     def title(self, title) -> None:
         """Set the title to the header.
 
+        The title node is created if the header does not have it yet.
+
         :param title: (str) The page title (expected short!)
 
         """
+        title_node = None
         for child in self._children:
             if child.identifier == "title":
-                child.set_value(title)
-                break
+                title_node = child
+
+        if title_node is None:
+            title_node = HTMLNode(self.identifier, "title", "title")
+            self._children.append(title_node)
+
+        title_node.set_value(title)
+
+    # -----------------------------------------------------------------------
+
+    def description(self, description) -> None:
+        """Set the description meta tag to the header.
+
+        The description is the content of the meta tag named "description".
+        This meta tag is created if the header does not have it yet.
+
+        :param description: (str) The page description (expected short!)
+
+        """
+        meta_node = None
+        for child in self._children:
+            if child.identifier == "description":
+                meta_node = child
+
+        if meta_node is None:
+            meta_node = EmptyNode(self.identifier, "description", "meta", attributes={"name": "description"})
+            self._children.append(meta_node)
+
+        meta_node.set_attribute("content", description)
 
     # -----------------------------------------------------------------------
 

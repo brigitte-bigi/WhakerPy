@@ -68,10 +68,28 @@ class TestHeadNode(unittest.TestCase):
             node.insert_child(0, EmptyNode(node.identifier, None, "img"))
 
     def test_title(self):
-        pass
+        node = HTMLHeadNode(parent=None)
+        node.title("A title")
+        self.assertIn("A title", node.serialize())
+
+        node.title("Another title")
+        html = node.serialize()
+        self.assertEqual(1, html.count("<title>"))
+        self.assertIn("Another title", html)
+        self.assertNotIn("A title", html)
 
     def test_meta(self):
         pass
+
+    def test_description(self):
+        node = HTMLHeadNode(parent=None)
+        node.description("A short description.")
+        self.assertIn('<meta name="description" content="A short description." />', node.serialize())
+
+        node.description("Another description.")
+        html = node.serialize()
+        self.assertEqual(1, html.count("<meta"))
+        self.assertIn('<meta name="description" content="Another description." />', html)
 
     def test_link(self):
         pass

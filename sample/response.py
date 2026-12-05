@@ -135,7 +135,7 @@ class SampleWebResponse(WebSiteResponse):
         self._htree.set_body_nav(SampleNavNode(self._htree.body_main.identifier))
         self._htree.head.script(src="sample/request.js", script_type="application/javascript")
         if len(self._description) > 0:
-            self._htree.head.meta({"description": self._description})
+            self._htree.head.description(self._description)
 
 # ---------------------------------------------------------------------------
 
@@ -179,7 +179,7 @@ class SampleAppResponse(BaseResponseRecipe):
         self._htree.head.title(self._name)
         self._htree.head.script(src="sample/request.js", script_type="application/javascript")
         if len(self._description) > 0:
-            self._htree.head.meta({"description": self._description})
+            self._htree.head.description(self._description)
 
         # Add elements in the header
         _h1 = HTMLNode(self._htree.body_header.identifier, None, "h1",
