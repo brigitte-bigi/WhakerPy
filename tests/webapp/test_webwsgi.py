@@ -396,5 +396,238 @@ class TestWSGIApplicationStaticPaths(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
+class TestWSGIApplicationAddPage(unittest.TestCase):
+
+    def test_add_page(self):
+        application = WSGIApplication(default_path="")
+        self.assertTrue(application.add_page("somepage.html", FakeRecipe(name="somepage.html")))
+        self.assertIn("somepage.html", application)
+
+        self.assertFalse(application.add_page("somepage.html", FakeRecipe(name="somepage.html")))
+        self.assertFalse(application.add_page("other.html", "not a recipe"))
+        self.assertNotIn("other.html", application)
+
+# ---------------------------------------------------------------------------
+
+
+def _make_post_environ(path, body):
+    """Build the minimal WSGI environ dictionary for a POST of JSON data.
+
+    :param path: (str) The requested path (PATH_INFO)
+    :param body: (bytes) The posted JSON data
+    :return: (dict) A WSGI environment dictionary
+
+    """
+    return {
+        "REQUEST_METHOD": "POST",
+        "PATH_INFO": path,
+        "QUERY_STRING": "",
+        "CONTENT_TYPE": "application/json",
+        "CONTENT_LENGTH": str(len(body)),
+        "wsgi.input": BytesIO(body),
+    }
+
+# ---------------------------------------------------------------------------
+
+
+class TestWSGIApplicationPost(unittest.TestCase):
+
+    def setUp(self):
+        self.captured_status = None
+        self.application = WSGIApplication(default_path="")
+        self.application.add_page("somepage.html", FakeRecipe(name="somepage.html"))
+
+    def start_response(self, status, headers):
+        self.captured_status = status
+
+    # -----------------------------------------------------------------------
+
+    def test_accept_header_asks_for_data(self):
+        environ = _make_post_environ("/somepage.html", b'{"a": 1}')
+        environ["HTTP_ACCEPT"] = "application/json"
+        content = self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual([b"{}"], content)
+
+    # -----------------------------------------------------------------------
+
+    def test_without_accept_header_the_page_is_returned(self):
+        environ = _make_post_environ("/somepage.html", b'{"a": 1}')
+        content = self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertTrue(content[0].startswith(b"<!DOCTYPE html>"))
+
+    # -----------------------------------------------------------------------
+
+    def test_unreadable_body_is_a_bad_request(self):
+        filename = "été.bin".encode("cp1252")
+        body = b"".join([
+            b"------WebKitFormBoundaryABC--\r\n",
+            b'Content-Disposition: form-data; name="file"; filename="' + filename + b'"\r\n',
+            b"Content-Type: application/octet-stream\r\n",
+            b"\r\n",
+            bytes([0, 1, 2, 255, 254, 253]),
+            b"\r\n------WebKitFormBoundaryABC--\r\n"])
+        environ = _make_post_environ("/somepage.html", body)
+        environ["CONTENT_TYPE"] = "multipart/form-data; boundary=----WebKitFormBoundaryABC"
+        content = self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("400"))
+        self.assertIn(b"The body of the POST request can't be read.", content[0])
+
+# ---------------------------------------------------------------------------
+
+
+class _DeclaredWebData(WebSiteData):
+    """A web site data whose maker bakes only the pages of the JSON file."""
+
+    def bake_response(self, page_name, default=""):
+        if page_name in self:
+            return FakeRecipe(name=page_name)
+        return None
+
+# ---------------------------------------------------------------------------
+
+
+class TestWSGIApplicationRefusals(unittest.TestCase):
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.captured_status = None
+        self.captured_headers = None
+        section = {"pagespath": "html",
+                   "pages": {"declared.html": {"title": "D", "main": "d.htm"},
+                             "p_secret.html": {"title": "S", "main": "s.htm"}},
+                   "blacklist": ["SomeBot"],
+                   "signedurl": {"secret": "a-secret", "ttl": 60,
+                                 "protect": [{"prefix": "/p_", "suffix": ".html"}],
+                                 "querykeys": {"ts": "ts", "sig": "sig"}}}
+        with open(os.path.join(self.folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+        self.application = WSGIApplication(default_path=self.folder,
+                                           default_filename="declared.html",
+                                           web_page_maker=_DeclaredWebData,
+                                           default_web_json="webapp.json")
+
+    def tearDown(self):
+        shutil.rmtree(self.folder)
+
+    def start_response(self, status, headers):
+        self.captured_status = status
+        self.captured_headers = headers
+
+    # -----------------------------------------------------------------------
+
+    def test_declared_page_is_served(self):
+        self.application(make_get_environ("/declared.html"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    def test_blacklisted_user_agent_is_refused(self):
+        environ = make_get_environ("/declared.html")
+        environ["HTTP_USER_AGENT"] = "SomeBot/1.0"
+        content = self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+        self.assertEqual(list(), self.captured_headers)
+        self.assertEqual([b""], content)
+
+    # -----------------------------------------------------------------------
+
+    def test_unsigned_url_is_refused(self):
+        self.application(make_get_environ("/p_secret.html"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("404"))
+        self.assertEqual([("Content-Type", "text/html")], self.captured_headers)
+
+    # -----------------------------------------------------------------------
+
+    def test_unknown_page_is_not_found(self):
+        self.application(make_get_environ("/unknown.html"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("404"))
+
+# ---------------------------------------------------------------------------
+
+
+class TestWSGIApplicationDefaultPageMaker(unittest.TestCase):
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.captured_status = None
+        os.mkdir(os.path.join(self.folder, "html"))
+        with open(os.path.join(self.folder, "html", "d.htm"), "w", encoding="utf-8") as fp:
+            fp.write("<p>Declared.</p>")
+        section = {"pagespath": "html",
+                   "pages": {"declared.html": {"title": "D", "main": "d.htm"}}}
+        with open(os.path.join(self.folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+
+    def tearDown(self):
+        shutil.rmtree(self.folder)
+
+    def start_response(self, status, headers):
+        self.captured_status = status
+
+    # -----------------------------------------------------------------------
+
+    def test_declared_page_is_served(self):
+        application = WSGIApplication(default_path=self.folder,
+                                      default_filename="declared.html",
+                                      default_web_json="webapp.json")
+        content = application(make_get_environ("/declared.html"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertIn(b"<p>Declared.</p>", content[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_undeclared_page_is_not_found(self):
+        application = WSGIApplication(default_path=self.folder,
+                                      default_filename="declared.html",
+                                      default_web_json="webapp.json")
+        application(make_get_environ("/unknown.html"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("404"))
+
+# ---------------------------------------------------------------------------
+
+
+class TestWSGIApplicationCurrentFolder(unittest.TestCase):
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.current_folder = tempfile.mkdtemp()
+        self.previous_folder = os.getcwd()
+        self.captured_status = None
+        with open(os.path.join(self.current_folder, "other.css"), "w", encoding="utf-8") as fp:
+            fp.write("body {}\n")
+        os.chdir(self.current_folder)
+
+    def tearDown(self):
+        os.chdir(self.previous_folder)
+        shutil.rmtree(self.folder)
+        shutil.rmtree(self.current_folder)
+
+    def start_response(self, status, headers):
+        self.captured_status = status
+
+    # -----------------------------------------------------------------------
+
+    def test_file_of_the_current_folder_is_served(self):
+        application = WSGIApplication(default_path=self.folder)
+        content = application(make_get_environ("/other.css"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual([b"body {}\n"], content)
+
+    # -----------------------------------------------------------------------
+
+    def test_file_of_the_current_folder_is_refused_with_a_configuration(self):
+        section = {"pagespath": "html", "pages": {}}
+        with open(os.path.join(self.folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+        application = WSGIApplication(default_path=self.folder, default_web_json="webapp.json")
+        application(make_get_environ("/other.css"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+
+
+# ---------------------------------------------------------------------------
+
+
 if __name__ == "__main__":
     unittest.main()

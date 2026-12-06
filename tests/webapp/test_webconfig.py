@@ -33,9 +33,11 @@
 import os
 import unittest
 import json
+import shutil
 import tempfile
 
 from whakerpy.webapp.webconfig import WebSiteData
+from whakerpy.webapp.webresponse import WebSiteResponse
 
 # ---------------------------------------------------------------------------
 
@@ -150,6 +152,91 @@ class TestWebSiteData(unittest.TestCase):
         with self.assertRaises(ValueError):
             WebSiteData(path)
         os.remove(path)
+
+    # -----------------------------------------------------------------------
+
+    def test_missing_pages_raises(self):
+        path = self._write_config({"pagespath": "html"})
+        with self.assertRaises(ValueError):
+            WebSiteData(path)
+
+    # -----------------------------------------------------------------------
+
+    def test_sections(self):
+        signed_url = {"secret": "a-secret", "ttl": 60,
+                      "protect": [{"prefix": "/p_", "suffix": ".html"}],
+                      "querykeys": {"ts": "ts", "sig": "sig"}}
+        section = {"pagespath": "html",
+                   "pages": {},
+                   "blacklist": ["SomeBot"],
+                   "blacklistpath": ["/wp-admin"],
+                   "banlist": {"file": "ban.json", "duration": 60},
+                   "signedurl": signed_url,
+                   "pagesduration": 120,
+                   "staticspath": ["statics"]}
+        data = WebSiteData(self._write_config(section))
+        self.assertEqual(["SomeBot"], data.blacklist)
+        self.assertEqual(["/wp-admin"], data.blacklist_path)
+        self.assertEqual({"file": "ban.json", "duration": 60}, data.banlist)
+        self.assertEqual(signed_url, data.signed_url)
+        self.assertEqual(120, data.pagesduration)
+        self.assertEqual(["statics"], data.staticspath)
+
+    # -----------------------------------------------------------------------
+
+    def test_default_values(self):
+        data = WebSiteData(self.new_path)
+        self.assertEqual("No description provided.", data.description())
+        self.assertEqual("", data.icon())
+        self.assertEqual("NoName", data.name())
+
+    # -----------------------------------------------------------------------
+
+    def test_short_description(self):
+        section = {"pagespath": "html",
+                   "pages": {"index.html": {"main": "index.htm", "description": "  The home page.  "},
+                             "long.html": {"main": "long.htm", "description": "A" * 200},
+                             "about.html": {"main": "about.htm"}}}
+        data = WebSiteData(self._write_config(section))
+        self.assertEqual("The home page.", data.short_description("index.html"))
+        self.assertEqual("A" * 160, data.short_description("long.html"))
+        self.assertEqual("", data.short_description("about.html"))
+        self.assertEqual("", data.short_description("missing.html"))
+
+    # -----------------------------------------------------------------------
+
+    def test_create_pages(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        os.mkdir(os.path.join(folder, "html"))
+        with open(os.path.join(folder, "html", "index.htm"), "w", encoding="utf-8") as fp:
+            fp.write("<p>Home.</p>")
+        with open(os.path.join(folder, "html", "about.htm"), "w", encoding="utf-8") as fp:
+            fp.write("<p>About.</p>")
+
+        data = WebSiteData(self.new_path)
+        pages = data.create_pages(default_path=folder)
+        self.assertEqual(["index.html", "about.html"], list(pages))
+        self.assertIsInstance(pages["index.html"], WebSiteResponse)
+        self.assertIsInstance(pages["about.html"], WebSiteResponse)
+        self.assertEqual(os.path.join(folder, "html", "index.htm"), pages["index.html"].page())
+        self.assertIn("<p>Home.</p>", pages["index.html"].bake(dict()))
+        self.assertIn("<p>About.</p>", pages["about.html"].bake(dict()))
+
+    # -----------------------------------------------------------------------
+
+    def _write_config(self, section):
+        """Write a JSON configuration file with the given WhakerPy section.
+
+        :param section: (dict) Content of the "WhakerPy" section
+        :return: (str) Path of the JSON file, removed at the end of the test
+
+        """
+        fd, path = tempfile.mkstemp(suffix='.json')
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump({"WhakerPy": section}, f)
+        self.addCleanup(os.remove, path)
+        return path
 
     # -----------------------------------------------------------------------
 

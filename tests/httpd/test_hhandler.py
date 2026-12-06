@@ -218,6 +218,27 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_do_post_unreadable_body_is_a_bad_request(self):
+        server = FakeBakeryServer()
+        filename = "été.bin".encode("cp1252")
+        body = b"".join([
+            b"------WebKitFormBoundaryABC--\r\n",
+            b'Content-Disposition: form-data; name="file"; filename="' + filename + b'"\r\n',
+            b"Content-Type: application/octet-stream\r\n",
+            b"\r\n",
+            bytes([0, 1, 2, 255, 254, 253]),
+            b"\r\n------WebKitFormBoundaryABC--\r\n"])
+        headers = {"Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryABC",
+                   "Content-Length": str(len(body))}
+        handler = make_handler(server, "POST", "/upload.html", headers=headers, body=body)
+        handler.do_POST()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 400 Bad Request"))
+        self.assertIn(b"The body of the POST request can't be read.", response)
+        self.assertIsNone(server.received)
+
+    # -----------------------------------------------------------------------
+
     def test_do_get_no_bakery_server_serves_static_content(self):
         handler = make_handler(object(), "GET", "/tests/httpd/test_hhandler.py")
         handler.do_GET()

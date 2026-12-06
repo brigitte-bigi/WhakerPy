@@ -238,7 +238,9 @@ class WSGIApplication(object):
                 self._pages[page_name] = page
         else:
             if page_name in self.__web_site_data:
-                self._pages[page_name] = web_data(page_name)
+                # The body->main content of the page is loaded from its file in the pages path.
+                page_path = os.path.join(self.__default_path, self.__web_site_data.filename(page_name))
+                self._pages[page_name] = web_data(page_path)
 
     # -----------------------------------------------------------------------
 
@@ -295,7 +297,13 @@ class WSGIApplication(object):
             content = status.to_html(encode=True, msg_error=f"Page not found: {filepath}")
         else:
             # Process dynamic content. Events are empty if POST request.
-            events, accept = handler_utils.process_post(environ['wsgi.input'])
+            try:
+                events, accept = handler_utils.process_post(environ['wsgi.input'])
+            except ValueError:
+                # A body that can't be read is answered with an error page.
+                status = HTTPDStatus(400)
+                content = status.to_html(encode=True, msg_error="The body of the POST request can't be read.")
+                return content, status
 
             # A GET carries its data in the query string, the very same way a
             # POST carries it in its body -- e.g. for a plain HTML form using

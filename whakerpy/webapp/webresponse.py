@@ -120,4 +120,4 @@ class WebSiteResponse(BaseResponseRecipe):
         with codecs.open(self._name, "r", "utf-8") as fp:
             lines = fp.readlines()
             if self._htree.get_body_main() is not None:
-                self._htree.body_main.set_value(" ".join(lines))
+                self._htree.body_main.set_value("".join(lines))

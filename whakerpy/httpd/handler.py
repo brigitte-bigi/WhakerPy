@@ -69,6 +69,7 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
 
         - 200: OK
         - 205: Reset Content
+        - 400: Bad Request -- the body of a POST request can't be read
         - 403: Forbidden
         - 404: Not Found -- also used for "expired"
         - 410: Gone
@@ -292,8 +293,18 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
 
         if allowed is True:
             # 3) Process POST body and build the dynamic page.
-            events, accept = handler_utils.process_post(self.rfile)
-            content, status = self._bakery(handler_utils, events, accept)
+            try:
+                events, accept = handler_utils.process_post(self.rfile)
+                is_body_read = True
+            except ValueError:
+                is_body_read = False
+
+            if is_body_read is True:
+                content, status = self._bakery(handler_utils, events, accept)
+            else:
+                # A body that can't be read is answered with an error page.
+                status = HTTPDStatus(400)
+                content = status.to_html(encode=True, msg_error="The body of the POST request can't be read.")
         else:
             mime_type = mime
 

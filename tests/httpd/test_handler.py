@@ -31,6 +31,9 @@
 """
 
 import os
+import stat
+import sys
+import tempfile
 import types
 import unittest
 from io import BytesIO
@@ -153,6 +156,20 @@ class TestHTTPDHandler(unittest.TestCase):
         handler_utils = HTTPDHandlerUtils(header, path)
         content, status = handler_utils.static_content(path)
         self.assertEqual(status, 200)
+        self.assertEqual(type(content), bytes)
+
+    # ---------------------------------------------------------------------------
+
+    @unittest.skipIf(sys.platform == "win32", "Unix permissions are not available.")
+    def test_static_content_not_readable_by_group_and_others(self):
+        fd, path = tempfile.mkstemp(suffix=".css")
+        os.close(fd)
+        self.addCleanup(os.remove, path)
+        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
+
+        handler_utils = HTTPDHandlerUtils({'CONTENT_TYPE': "text/css"}, path)
+        content, status = handler_utils.static_content(path)
+        self.assertEqual(status, 403)
         self.assertEqual(type(content), bytes)
 
     # ---------------------------------------------------------------------------
@@ -297,6 +314,16 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # ---------------------------------------------------------------------------
 
+    def test_process_post_invalid_content_length(self):
+        body = b'{"a": 1}'
+        headers = {"Content-Type": "application/json",
+                   "Content-Length": "abc"}
+        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events, dict())
+
+    # ---------------------------------------------------------------------------
+
     def test_process_post_auth_token_header(self):
         body = b"a=1"
         headers = {"Content-Type": "application/x-www-form-urlencoded",
@@ -366,6 +393,27 @@ class TestHTTPDHandler(unittest.TestCase):
         handler_utils = HTTPDHandlerUtils(headers, "/upload")
         events, accept = handler_utils.process_post(BytesIO(body))
         self.assertEqual(events["upload_file"]["filename"], "img.bin")
+        self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
+        self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_binary_file_upload_with_non_ascii_filename(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        header_part = (
+            "------WebKitFormBoundaryABC--\r\n"
+            'Content-Disposition: form-data; name="file"; filename="été.bin"\r\n'
+            "Content-Type: application/octet-stream\r\n"
+            "\r\n"
+        ).encode("utf-8")
+        binary_payload = bytes([0, 1, 2, 255, 254, 253])
+        footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
+        body = header_part + binary_payload + footer_part
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events["upload_file"]["filename"], "été.bin")
         self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
         self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
 

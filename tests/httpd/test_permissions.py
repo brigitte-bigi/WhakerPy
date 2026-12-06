@@ -157,6 +157,17 @@ if sys.platform != 'win32':
             with self.assertRaises(ValueError):
                 checker.read_allowed(who="invalid")
 
+        def test_get_filename(self):
+            """Test that the checked filename is the given one."""
+            checker = FileAccessChecker(self.mock_filename)
+            self.assertEqual(self.mock_filename, checker.get_filename())
+
+        def test_combination_of_and_and_or_is_forbidden(self):
+            """Test that '&' and '|' cannot be used together in the 'who' parameter."""
+            checker = FileAccessChecker(self.mock_filename)
+            with self.assertRaises(ValueError):
+                checker.read_allowed(who="owner&group|others")
+
         @mock.patch('os.path.exists', return_value=False)
         def test_file_not_found(self, mock_exists):
             """Test behavior when the file does not exist."""

@@ -639,25 +639,26 @@ class HTTPDHandlerUtils:
         # extract prefix data
         file_content_begin = None
         content_type_pass = False
-        prefix = ""
+        prefix = b""
 
         for i in range(len(data)):
-            # if we found a no ascii character (binary data of the file content)
-            if data[i] <= 127:
-                prefix += chr(data[i])
+            # Before the content-type data, a no ascii character belongs to a header, like the filename.
+            # After it, a no ascii character is the binary data of the file content.
+            if data[i] <= 127 or content_type_pass is False:
+                prefix += data[i:i + 1]
             else:
                 file_content_begin = i
                 break
 
             # if we pass the content-type data, and we finished the line then the next things is the file content
             if content_type_pass is True:
-                index = prefix.index("Content-Type")
-                if '\n\n' in prefix[index:] or '\r\n\r\n' in prefix[index:]:
+                index = prefix.index(b"Content-Type")
+                if b'\n\n' in prefix[index:] or b'\r\n\r\n' in prefix[index:]:
                     file_content_begin = i + 1
                     break
 
             # check if we pass the content-type data (last data before the file content)
-            if content_type_pass is False and "Content-Type" in prefix:
+            if content_type_pass is False and b"Content-Type" in prefix:
                 content_type_pass = True
 
         # extract postfix data
@@ -671,6 +672,9 @@ class HTTPDHandlerUtils:
             else:
                 file_content_end = i
                 break
+
+        # The headers are decoded like the body of the request, so that an utf-8 filename is kept.
+        prefix = prefix.decode("utf-8")
 
         # get variables to return
         content = data[file_content_begin:file_content_end + 1]
