@@ -54,12 +54,14 @@ class WebSiteData:
     For each semi-dynamic page, this class stores:
       - the page name (used in the URL),
       - the page title,
+      - the page description,
       - the local filename of the main body content.
 
     Example entry in the JSON file:
         "index.html": {
             "title": "Home",
             "main": "index.htm",
+            "description": "A short description of the page.",
             "header": true,
             "footer": true
         }

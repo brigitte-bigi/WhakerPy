@@ -85,6 +85,16 @@ It does **not**:
 
 It is a **data container**, not a controller.
 
+Title and description of a page:
+
+A page entry of the JSON file can give the `"title"` and the `"description"`
+of the page. They are returned by `title(page)` and `short_description(page)`;
+the description is cut to 160 characters.
+
+`WebSiteData` does not put them into the page: a response recipe can place
+them into the head of its tree with `head.title()` and `head.description()`.
+The latter creates `<meta name="description" content="...">`.
+
 ### WebSiteApplication
 
 Role:
