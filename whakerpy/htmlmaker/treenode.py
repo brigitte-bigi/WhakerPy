@@ -39,6 +39,7 @@ from .hexc import NodeIdentifierError
 from .basenodes import BaseNode
 from .basenodes import Doctype
 from .basenodes import HTMLComment
+from .emptynodes import EmptyNode
 from .htmnodes import HTMLNode
 from .treeelts import HTMLHeadNode
 from .treeelts import HTMLHeaderNode
@@ -462,7 +463,7 @@ class HTMLTree(BaseNode):
         :return: (HTMLNode) The button node created
 
         """
-        attributes = {'onclik': on_clik}
+        attributes = {'onclick': on_clik}
 
         if identifier is not None:
             attributes['id'] = identifier
@@ -475,7 +476,7 @@ class HTMLTree(BaseNode):
 
     # -----------------------------------------------------------------------
 
-    def image(self, src: str, alt_text: str, identifier: str = None, class_name: str = None) -> HTMLNode:
+    def image(self, src: str, alt_text: str, identifier: str = None, class_name: str = None) -> EmptyNode:
         """Add an image to the body->main.
 
         :param src: (str) The path of the image file
@@ -483,7 +484,7 @@ class HTMLTree(BaseNode):
         :param identifier: (str) Optional, the identifier of the node (and also the id of the tag in the html generated)
         :param class_name: (str) Optional, the classes attribute for css of the button tag
 
-        :return: (HTMLNode) The image node created
+        :return: (EmptyNode) The image node created
 
         """
         attributes = {
@@ -496,7 +497,7 @@ class HTMLTree(BaseNode):
         if class_name is not None:
             attributes['class'] = class_name
 
-        img = HTMLNode(self.body_main.identifier, identifier, "img", attributes=attributes)
+        img = EmptyNode(self.body_main.identifier, identifier, "img", attributes=attributes)
         self.body_main.append_child(img)
         return img
 
@@ -516,7 +517,7 @@ class HTMLTree(BaseNode):
     def add_css(self, filename):
         with open(filename) as f:
             content = f.readlines()
-        self.head.css("\n".join(content))
+        self.head.css("".join(content))
 
     def add_css_link(self, href):
         self.head.link("stylesheet", href, link_type="text/css")

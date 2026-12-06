@@ -40,8 +40,18 @@ from whakerpy.htmlmaker.basenodes import BaseNode
 from whakerpy.htmlmaker.emptynodes import BaseTagNode
 from whakerpy.htmlmaker.emptynodes import EmptyNode
 from whakerpy.htmlmaker.emptynodes import HTMLHr
+from whakerpy.htmlmaker.emptynodes import HTMLBr
 from whakerpy.htmlmaker.emptynodes import HTMLImage
 from whakerpy.htmlmaker.emptynodes import HTMLInputText
+
+# ---------------------------------------------------------------------------
+
+
+class _UnconvertibleKey(object):
+    """An attribute key that can't be converted to a string."""
+
+    def __str__(self):
+        raise RuntimeError("This key can't be converted to a string.")
 
 # ---------------------------------------------------------------------------
 
@@ -102,6 +112,8 @@ class TestEmptyNode(unittest.TestCase):
             node.check_attribute(BaseNode())
         with self.assertRaises(NodeAttributeError):
             node.check_attribute(123)
+        with self.assertRaises(NodeAttributeError):
+            node.check_attribute(_UnconvertibleKey())
 
         # Unknown attribute
         with self.assertRaises(NodeAttributeError):
@@ -258,3 +270,14 @@ class TestElements(unittest.TestCase):
         self.assertTrue(hr.has_attribute("class"))
         with self.assertRaises(NodeAttributeError):
             hr.set_attribute("required", None)
+        with self.assertRaises(NodeAttributeError):
+            hr.check_attribute(_UnconvertibleKey())
+
+    def test_br(self):
+        br = HTMLBr("parent_id")
+        self.assertEqual("br", br.tag)
+        self.assertEqual("    <br />\n", br.serialize())
+
+        # Not any attribute, even a global one
+        with self.assertRaises(NodeAttributeError):
+            br.set_attribute("class", "newline")

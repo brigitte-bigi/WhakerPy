@@ -116,7 +116,7 @@ class HTMLHr(EmptyNode):
         try:
             key = str(key)
         except Exception:
-            raise NodeAttributeError(key)
+            raise NodeAttributeError(type(key))
 
         if (key not in HTML_GLOBAL_ATTR
             and key.startswith("data-") is False

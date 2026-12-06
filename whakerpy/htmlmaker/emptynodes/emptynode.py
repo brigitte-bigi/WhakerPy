@@ -112,7 +112,7 @@ class BaseTagNode(BaseNode):
             key = str(key)
             key = key.lower()
         except Exception:
-            raise NodeAttributeError(key)
+            raise NodeAttributeError(type(key))
 
         if key not in HTML_GLOBAL_ATTR and \
                 key.startswith("data-") is False and \

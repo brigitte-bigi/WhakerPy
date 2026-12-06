@@ -30,13 +30,21 @@
 
 """
 
+import os
+import tempfile
 import unittest
 
 from whakerpy.htmlmaker.hexc import NodeChildTagError
+from whakerpy.htmlmaker.hexc import NodeTypeError
+from whakerpy.htmlmaker.hexc import NodeIdentifierError
 from whakerpy.htmlmaker.emptynodes import EmptyNode
 from whakerpy.htmlmaker.htmnodes import HTMLNode
 
 from whakerpy.htmlmaker.treeelts import HTMLHeadNode
+from whakerpy.htmlmaker.treeelts import HTMLHeaderNode
+from whakerpy.htmlmaker.treeelts import HTMLNavNode
+from whakerpy.htmlmaker.treeelts import HTMLFooterNode
+from whakerpy.htmlmaker.treeelts import HTMLScriptNode
 from whakerpy.htmlmaker.treenode import HTMLTree
 
 # ---------------------------------------------------------------------------
@@ -79,7 +87,12 @@ class TestHeadNode(unittest.TestCase):
         self.assertNotIn("A title", html)
 
     def test_meta(self):
-        pass
+        node = HTMLHeadNode(parent=None)
+        node.meta({"charset": "utf-8"})
+        self.assertIn('<meta charset="utf-8" />', node.serialize())
+
+        with self.assertRaises(TypeError):
+            node.meta("charset")
 
     def test_description(self):
         node = HTMLHeadNode(parent=None)
@@ -92,13 +105,32 @@ class TestHeadNode(unittest.TestCase):
         self.assertIn('<meta name="description" content="Another description." />', html)
 
     def test_link(self):
-        pass
+        node = HTMLHeadNode(parent=None)
+        node.link("icon", "static/favicon.ico")
+        self.assertIn('<link rel="icon" href="' + os.sep + 'static/favicon.ico" />', node.serialize())
+
+        node = HTMLHeadNode(parent=None)
+        node.link("stylesheet", "/static/main.css", link_type="text/css")
+        self.assertIn('<link rel="stylesheet" href="/static/main.css" type="text/css" />', node.serialize())
 
     def test_script(self):
-        pass
+        node = HTMLHeadNode(parent=None)
+        node.script("static/main.js", "application/javascript")
+        expected = '<script type="application/javascript" src="' + os.sep + 'static/main.js"></script>'
+        self.assertIn(expected, node.serialize())
+
+        node = HTMLHeadNode(parent=None)
+        node.script("var a = 1;", None)
+        html = node.serialize()
+        self.assertIn("var a = 1;", html)
+        self.assertNotIn("type=", html)
 
     def test_css(self):
-        pass
+        node = HTMLHeadNode(parent=None)
+        node.css("body { color: red; }")
+        html = node.serialize()
+        self.assertIn("<style>", html)
+        self.assertIn("body { color: red; }", html)
 
 # ---------------------------------------------------------------------------
 
@@ -146,6 +178,181 @@ class TestTree(unittest.TestCase):
         head_node = HTMLNode(tree.identifier, "head", "head")
         tree.set_head(head_node)
         self.assertIs(tree.get_head(), head_node)
+
+    def test_set_head_error(self):
+        tree = HTMLTree("home")
+        with self.assertRaises(NodeTypeError):
+            tree.set_head("head")
+        with self.assertRaises(NodeIdentifierError):
+            tree.set_head(HTMLNode(None, "other", "head"))
+
+    def test_get_body_identifier(self):
+        tree = HTMLTree("home")
+        self.assertEqual("body", tree.get_body_identifier())
+
+    def test_insert_body_child(self):
+        tree = HTMLTree("home")
+        node = HTMLNode(tree.get_body_identifier(), "intro", "div")
+        tree.insert_body_child(node)
+        self.assertIs(node, tree._get_body().get_nidx_child(0))
+
+        with self.assertRaises(ValueError):
+            tree.insert_body_child(HTMLNode(tree.get_body_identifier(), None, "div"), -1)
+
+    def test_set_body_header(self):
+        tree = HTMLTree("home")
+        node = HTMLHeaderNode(parent=None)
+        tree.set_body_header(node)
+        self.assertIs(node, tree.body_header)
+        self.assertEqual("body", node.get_parent())
+        self.assertIs(node, tree._get_body().get_nidx_child(0))
+
+        with self.assertRaises(NodeTypeError):
+            tree.set_body_header("body_header")
+        with self.assertRaises(NodeIdentifierError):
+            tree.set_body_header(HTMLNode(None, "other", "header"))
+
+    def test_set_body_nav(self):
+        tree = HTMLTree("home")
+        node = HTMLNavNode(parent=None)
+        tree.set_body_nav(node)
+        self.assertIs(node, tree.body_nav)
+        self.assertEqual("body", node.get_parent())
+        self.assertIs(node, tree._get_body().get_nidx_child(1))
+
+        with self.assertRaises(NodeTypeError):
+            tree.set_body_nav("body_nav")
+        with self.assertRaises(NodeIdentifierError):
+            tree.set_body_nav(HTMLNode(None, "other", "nav"))
+
+    def test_set_body_footer(self):
+        tree = HTMLTree("home")
+        node = HTMLFooterNode(parent=None)
+        tree.set_body_footer(node)
+        self.assertIs(node, tree.body_footer)
+        self.assertEqual("body", node.get_parent())
+
+        with self.assertRaises(NodeTypeError):
+            tree.set_body_footer("body_footer")
+        with self.assertRaises(NodeIdentifierError):
+            tree.set_body_footer(HTMLNode(None, "other", "footer"))
+
+    def test_set_body_script(self):
+        tree = HTMLTree("home")
+        node = HTMLScriptNode(parent=None)
+        tree.set_body_script(node)
+        self.assertIs(node, tree.body_script)
+        self.assertEqual("body", node.get_parent())
+
+        with self.assertRaises(NodeTypeError):
+            tree.set_body_script("body_script")
+        with self.assertRaises(NodeIdentifierError):
+            tree.set_body_script(HTMLNode(None, "other", "script"))
+
+    def test_comment(self):
+        tree = HTMLTree("home")
+        node = tree.comment("A comment")
+        self.assertTrue(tree.body_main.has_child(node.identifier))
+        self.assertIn("A comment", tree.serialize())
+
+    def test_element(self):
+        tree = HTMLTree("home")
+        node = tree.element("p", ident="intro", class_name="note")
+        self.assertIs(node, tree.body_main.get_child("intro"))
+        self.assertEqual("intro", node.get_attribute_value("id"))
+        self.assertEqual("note", node.get_attribute_value("class"))
+
+    def test_image(self):
+        tree = HTMLTree("home")
+        node = tree.image("static/logo.png", "The logo", identifier="logo", class_name="small")
+        self.assertIs(node, tree.body_main.get_child("logo"))
+        self.assertEqual("static/logo.png", node.get_attribute_value("src"))
+        self.assertEqual("The logo", node.get_attribute_value("alt"))
+        self.assertEqual("logo", node.get_attribute_value("id"))
+        self.assertEqual("small", node.get_attribute_value("class"))
+
+        expected = '<img src="static/logo.png" alt="The logo" id="logo" class="small" />'
+        self.assertIn(expected, tree.serialize())
+        self.assertNotIn("</img>", tree.serialize())
+
+    def test_button(self):
+        tree = HTMLTree("home")
+        node = tree.button("Go", "go();", identifier="go", class_name="big")
+        self.assertIs(node, tree.body_main.get_child("go"))
+        self.assertEqual("Go", node.get_value())
+        self.assertEqual("go();", node.get_attribute_value("onclick"))
+        self.assertEqual("go", node.get_attribute_value("id"))
+        self.assertEqual("big", node.get_attribute_value("class"))
+
+    def test_set_title(self):
+        tree = HTMLTree("home")
+        tree.set_title("A title")
+        self.assertIn("A title", tree.head.serialize())
+
+    def test_add_meta(self):
+        tree = HTMLTree("home")
+        tree.add_meta({"charset": "utf-8"})
+        self.assertIn('<meta charset="utf-8" />', tree.head.serialize())
+
+    def test_add_link(self):
+        tree = HTMLTree("home")
+        tree.add_link("icon", "/static/favicon.ico")
+        self.assertIn('<link rel="icon" href="/static/favicon.ico" />', tree.head.serialize())
+
+    def test_add_css(self):
+        tree = HTMLTree("home")
+        with tempfile.TemporaryDirectory() as folder:
+            filename = os.path.join(folder, "main.css")
+            with open(filename, "w") as fp:
+                fp.write("body {\n    color: red;\n}\n")
+            tree.add_css(filename)
+        self.assertIn("body {\n    color: red;\n}\n", tree.head.serialize())
+
+    def test_add_css_link(self):
+        tree = HTMLTree("home")
+        tree.add_css_link("/static/main.css")
+        self.assertIn('<link rel="stylesheet" href="/static/main.css" type="text/css" />', tree.head.serialize())
+
+    def test_add_script(self):
+        tree = HTMLTree("home")
+        tree.add_script("var a = 1;")
+        html = tree.head.serialize()
+        self.assertIn('<script type="application/javascript">', html)
+        self.assertIn("var a = 1;", html)
+
+    def test_add_script_file(self):
+        tree = HTMLTree("home")
+        tree.add_script_file("/static/main.js")
+        expected = '<script type="application/javascript" src="/static/main.js"></script>'
+        self.assertIn(expected, tree.head.serialize())
+
+    def test_serialize_element(self):
+        self.assertEqual("", HTMLTree.serialize_element(None))
+        with self.assertRaises(NodeTypeError):
+            HTMLTree.serialize_element("body_main")
+
+        node = HTMLNode(None, None, "p")
+        self.assertEqual("", HTMLTree.serialize_element(node))
+        node.set_value("A text.")
+        self.assertEqual(node.serialize(), HTMLTree.serialize_element(node))
+
+    def test_serialize_attributes(self):
+        tree = HTMLTree("home")
+        tree.add_html_attribute("lang", "en")
+        tree.add_body_attribute("class", "dark")
+        html = tree.serialize()
+        self.assertIn('<html lang="en">', html)
+        self.assertIn('<body class="dark">', html)
+
+    def test_serialize_to_file(self):
+        tree = HTMLTree("home")
+        with tempfile.TemporaryDirectory() as folder:
+            filename = os.path.join(folder, "home.html")
+            url = tree.serialize_to_file(filename)
+            with open(filename) as fp:
+                content = fp.read()
+        self.assertEqual("file://" + os.path.abspath(filename), url)
+        self.assertEqual(tree.serialize(), content)
 
     def test_set_parent(self):
         tree = HTMLTree("home")
