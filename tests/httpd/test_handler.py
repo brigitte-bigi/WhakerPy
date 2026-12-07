@@ -174,6 +174,22 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # ---------------------------------------------------------------------------
 
+    def test_static_content_text_with_crlf(self):
+        fd, path = tempfile.mkstemp(suffix=".txt")
+        os.close(fd)
+        self.addCleanup(os.remove, path)
+        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+        expected = "first line\r\nsecond line é\r\n".encode("utf-8")
+        with open(path, "wb") as fp:
+            fp.write(expected)
+
+        handler_utils = HTTPDHandlerUtils({'CONTENT_TYPE': "text/plain"}, path)
+        content, status = handler_utils.static_content(path)
+        self.assertEqual(status, 200)
+        self.assertEqual(content, expected)
+
+    # ---------------------------------------------------------------------------
+
     def test_get_path_and_page_name(self):
         handler_utils = HTTPDHandlerUtils({}, "/documents/hello.html")
         self.assertEqual(handler_utils.get_path(), "/documents/hello.html")

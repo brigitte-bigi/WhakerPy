@@ -33,7 +33,6 @@
 """
 
 import logging
-import codecs
 
 from whakerpy.httpd import HTTPDStatus
 from whakerpy.httpd import BaseResponseRecipe
@@ -117,7 +116,7 @@ class WebSiteResponse(BaseResponseRecipe):
         """
         logging.debug(" -> Set {:s} content to the body->main".format(self._name))
         # Define this page main content.
-        with codecs.open(self._name, "r", "utf-8") as fp:
+        with open(self._name, "r", encoding="utf-8", newline="") as fp:
             lines = fp.readlines()
             if self._htree.get_body_main() is not None:
                 self._htree.body_main.set_value("".join(lines))

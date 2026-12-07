@@ -31,7 +31,6 @@
 """
 
 from __future__ import annotations
-import codecs
 import logging
 import os
 import json
@@ -296,7 +295,7 @@ class WebSiteData:
 
         """
         # may raise FileNotFoundError / OSError here
-        with codecs.open(filename, "r", "utf-8") as f:
+        with open(filename, "r", encoding="utf-8", newline="") as f:
             _full_data = json.load(f)  # may raise JSONDecodeError
 
         if "WhakerPy" not in _full_data:

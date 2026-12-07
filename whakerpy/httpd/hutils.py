@@ -35,7 +35,6 @@
 from __future__ import annotations
 import os
 import json
-import codecs
 import logging
 import mimetypes
 import posixpath
@@ -527,7 +526,7 @@ class HTTPDHandlerUtils:
         if file_type is not None and (file_type.startswith("text/")
                                       or file_type == "application/javascript"
                                       or file_type == "application/json"):
-            with codecs.open(filepath, "r", "utf-8") as fp:
+            with open(filepath, "r", encoding="utf-8", newline="") as fp:
                 content = bytes("", "utf-8")
                 for line in fp.readlines():
                     content += bytes(line, "utf-8")
@@ -536,7 +535,8 @@ class HTTPDHandlerUtils:
         # Binary file
         sz = os.path.getsize(filepath)
         if sz < 100*1024*1024:  # 100Mo
-            return open(filepath, "rb").read()
+            with open(filepath, "rb") as fp:
+                return fp.read()
 
         # For large binary files, return an iterator to stream the content
         def file_iterator():
