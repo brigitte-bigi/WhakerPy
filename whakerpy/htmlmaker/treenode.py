@@ -108,8 +108,8 @@ class HTMLTree(BaseNode):
     >>> # Save into a file
     >>> htree.serialize_to_file("/path/to/file.html")
 
-    This class does not support yet the global attributes -- i.e. attributes
-    that can be used with all HTML elements.
+    The global attributes -- i.e. attributes that can be used with all HTML
+    elements -- are supported.
     See <https://www.w3schools.com/TAgs/ref_standardattributes.asp>
 
     """
@@ -121,7 +121,7 @@ class HTMLTree(BaseNode):
         structure. The HTML tree has 2 children: a doctype and an HTML element.
         The HTML node has 2 children: the "head" and the "body". The body
         has 5 children: "header", "nav", "main", "footer", "script".
-        The empty nodes are not serialized.
+        The empty nodes are not serialized, except the "head" and the "main".
 
         :param identifier: (str) An identifier for the tree node.
 
@@ -168,7 +168,7 @@ class HTMLTree(BaseNode):
         :param key: (str) Key property of an HTML attribute
         :param value: (str) Value of the attribute
 
-        :Raises: NodeTypeError: if key or value is not a string
+        :Raises: NodeAttributeError: if given key can't be converted to string
         :Raises: NodeAttributeError: if unknown key.
 
         """
@@ -192,7 +192,7 @@ class HTMLTree(BaseNode):
 
         :param key: (str) Key property of an HTML attribute
         :param value: (str) Value of the attribute
-        :Raises: NodeTypeError: if key or value is not a string
+        :raises: NodeAttributeError: if given key can't be converted to string
         :raises: NodeAttributeError: if unknown key
         :return: normalized key
 

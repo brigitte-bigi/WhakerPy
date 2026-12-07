@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -68,8 +68,9 @@ and then a response is created. This is an HTTPD handler for any Web-based
 application server. It parses the request and the headers, then call a
 specific method depending on the request type.</p>
 
-<p>In this handler, HTML pages are supposed to not be static. Instead,
-they are serialized from an HTMLTree instance -- so not read from disk.
+<p>In this handler, an HTML file that exists on the disk is served like any
+other static file. Otherwise, the HTML page is serialized from an
+HTMLTree instance.
 The server contains the page's bakery, the handler is then asking the
 server page's bakery to get the html content and response status.</p>
 
@@ -83,9 +84,11 @@ with any other http.server.ThreadingHTTPServer.</p>
 <ul>
 <li>200: OK</li>
 <li>205: Reset Content</li>
+<li>400: Bad Request -- the body of a POST request can't be read</li>
 <li>403: Forbidden</li>
 <li>404: Not Found -- also used for "expired"</li>
 <li>410: Gone</li>
+<li>500: Internal Server Error -- a static file can't be read</li>
 </ul>
 
     </article>
@@ -168,6 +171,9 @@ View Source
     <article class="docstring">
 <p><em>Prepare the response to a HEAD request.</em></p>
 
+<p>The response has the status and the headers of the response to a
+GET request of the same path, without its content.</p>
+
     </article>
 
 
@@ -178,9 +184,13 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">do_HEAD</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Prepare the response to a HEAD request.</span>
 
+<span class="sd">        The response has the status and the headers of the response to a</span>
+<span class="sd">        GET request of the same path, without its content.</span>
+
 <span class="sd">        """</span>
     <span class="n">logging</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">'HEAD -- requested: </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">))</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_set_headers</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span>
+    <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__response_to_get</span><span class="p">()</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_response</span><span class="p">(</span><span class="sa">b</span><span class="s1">''</span><span class="p">,</span> <span class="n">status</span><span class="o">.</span><span class="n">code</span><span class="p">,</span> <span class="n">mime_type</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -219,29 +229,7 @@ View Source
 
 <span class="sd">        """</span>
     <span class="n">logging</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">' ---- DO GET -- requested: </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">))</span>
-    <span class="n">raw_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">path</span>
-    <span class="n">query_string</span> <span class="o">=</span> <span class="s1">''</span>
-    <span class="k">if</span> <span class="s1">'?'</span> <span class="ow">in</span> <span class="n">raw_path</span><span class="p">:</span>
-        <span class="n">query_string</span> <span class="o">=</span> <span class="n">raw_path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'?'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
-    <span class="n">handler_utils</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="n">raw_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_default_page</span><span class="p">())</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">path</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()</span>
-    <span class="n">mime_type</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">get_mime_type</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
-    <span class="n">allowed</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">server</span><span class="p">,</span> <span class="s1">'policy_check'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-        <span class="n">allowed</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">server</span><span class="o">.</span><span class="n">policy_check</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">client_address</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-    <span class="k">if</span> <span class="n">allowed</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">())</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:]):</span>
-            <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_static_content</span><span class="p">(</span><span class="n">handler_utils</span><span class="p">)</span>
-        <span class="k">elif</span> <span class="n">mime_type</span> <span class="o">==</span> <span class="s1">'text/html'</span><span class="p">:</span>
-            <span class="n">events</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">parse_query_string</span><span class="p">(</span><span class="n">query_string</span><span class="p">)</span>
-            <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bakery</span><span class="p">(</span><span class="n">handler_utils</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">mime_type</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">status</span><span class="o">.</span><span class="n">code</span> <span class="o">==</span> <span class="mi">205</span><span class="p">:</span>
-                <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s1">'Ignored unknown GET events </span><span class="si">{}</span><span class="s1"> for page </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">))</span>
-                <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_static_content</span><span class="p">(</span><span class="n">handler_utils</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">mime_type</span> <span class="o">=</span> <span class="n">mime</span>
+    <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__response_to_get</span><span class="p">()</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_response</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="o">.</span><span class="n">code</span><span class="p">,</span> <span class="n">mime_type</span><span class="p">)</span>
 </code></pre></div>
 
@@ -288,8 +276,16 @@ View Source
     <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">server</span><span class="p">,</span> <span class="s1">'policy_check'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
         <span class="n">allowed</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">server</span><span class="o">.</span><span class="n">policy_check</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">client_address</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
     <span class="k">if</span> <span class="n">allowed</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-        <span class="n">events</span><span class="p">,</span> <span class="n">accept</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">process_post</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rfile</span><span class="p">)</span>
-        <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bakery</span><span class="p">(</span><span class="n">handler_utils</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">accept</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">events</span><span class="p">,</span> <span class="n">accept</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">process_post</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rfile</span><span class="p">)</span>
+            <span class="n">is_body_read</span> <span class="o">=</span> <span class="kc">True</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="n">is_body_read</span> <span class="o">=</span> <span class="kc">False</span>
+        <span class="k">if</span> <span class="n">is_body_read</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bakery</span><span class="p">(</span><span class="n">handler_utils</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">accept</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">400</span><span class="p">)</span>
+            <span class="n">content</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="s2">"The body of the POST request can't be read."</span><span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
         <span class="n">mime_type</span> <span class="o">=</span> <span class="n">mime</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_response</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="o">.</span><span class="n">code</span><span class="p">,</span> <span class="n">mime_type</span><span class="p">)</span>
@@ -453,6 +449,8 @@ View Source
         <span class="k">if</span> <span class="n">allowed</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
             <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime</span><span class="p">)</span>
     <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">static_content</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">status</span><span class="o">.</span><span class="n">code</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="s1">'text/html'</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">get_mime_type</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">))</span>
 </code></pre></div>
 
@@ -498,6 +496,62 @@ View Source
         <span class="k">return</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">static_content</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
     <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">server</span><span class="o">.</span><span class="n">page_bakery</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_page_name</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">has_to_return_data</span><span class="p">(</span><span class="n">mime_type</span><span class="p">))</span>
     <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+</section>
+<section>
+<h3 id="#protected_fct_HTTPDHandler">Protected functions</h3>
+<h4>__response_to_get</h4>
+
+    <article class="docstring">
+<p><em>Return the response to a GET request: its content, status and mime type.</em></p>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>tuple</em>) (content, status, mime_type)</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__response_to_get</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the response to a GET request: its content, status and mime type.</span>
+
+<span class="sd">        :return: (tuple) (content, status, mime_type)</span>
+
+<span class="sd">        """</span>
+    <span class="n">raw_path</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">path</span>
+    <span class="n">query_string</span> <span class="o">=</span> <span class="s1">''</span>
+    <span class="k">if</span> <span class="s1">'?'</span> <span class="ow">in</span> <span class="n">raw_path</span><span class="p">:</span>
+        <span class="n">query_string</span> <span class="o">=</span> <span class="n">raw_path</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">'?'</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">handler_utils</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="n">raw_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_default_page</span><span class="p">())</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">path</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()</span>
+    <span class="n">mime_type</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">get_mime_type</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+    <span class="n">allowed</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">server</span><span class="p">,</span> <span class="s1">'policy_check'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">allowed</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">server</span><span class="o">.</span><span class="n">policy_check</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">headers</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">client_address</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">allowed</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">())</span> <span class="ow">or</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:]):</span>
+            <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_static_content</span><span class="p">(</span><span class="n">handler_utils</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">mime_type</span> <span class="o">==</span> <span class="s1">'text/html'</span><span class="p">:</span>
+            <span class="n">events</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">parse_query_string</span><span class="p">(</span><span class="n">query_string</span><span class="p">)</span>
+            <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bakery</span><span class="p">(</span><span class="n">handler_utils</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">mime_type</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">status</span><span class="o">.</span><span class="n">code</span> <span class="o">==</span> <span class="mi">205</span><span class="p">:</span>
+                <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s1">'Ignored unknown GET events </span><span class="si">{}</span><span class="s1"> for page </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="p">))</span>
+                <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_static_content</span><span class="p">(</span><span class="n">handler_utils</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">mime_type</span> <span class="o">=</span> <span class="n">mime</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span><span class="p">)</span>
 </code></pre></div>
 
     </details>

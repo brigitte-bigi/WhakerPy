@@ -48,7 +48,7 @@ class HTTPDValueError(ValueError):
 
     def __init__(self, value):
         self._status = 377
-        self.parameter = error(self._status) + (error(self._status)).format(value)
+        self.parameter = error(self._status).format(value)
 
     def __str__(self):
         return repr(self.parameter)

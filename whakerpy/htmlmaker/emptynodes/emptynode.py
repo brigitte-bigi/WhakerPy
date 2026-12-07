@@ -103,7 +103,7 @@ class BaseTagNode(BaseNode):
         """Raises NodeAttributeError if key is not a valid attribute.
 
         :param key: (any) An attribute
-        :raises: NodeAttributeError: The attribute can't be assigned to this element.
+        :raises: NodeAttributeError: The attribute is not a known HTML attribute.
         :raises: NodeAttributeError: if given key can't be converted to string
         :return: key (str) valid key
 
@@ -160,6 +160,7 @@ class BaseTagNode(BaseNode):
         :return: key (str) valid assigned key
 
         """
+        key = self.check_attribute(key)
         if key not in self._attributes:
             self.set_attribute(key, value)
         else:

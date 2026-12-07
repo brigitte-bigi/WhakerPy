@@ -824,7 +824,7 @@ Invalid HTTPD status code value '{!s:s}'.
 ```python
 def __init__(self, value):
     self._status = 377
-    self.parameter = error(self._status) + error(self._status).format(value)
+    self.parameter = error(self._status).format(value)
 ```
 
 
@@ -870,8 +870,9 @@ and then a response is created. This is an HTTPD handler for any Web-based
 application server. It parses the request and the headers, then call a
 specific method depending on the request type.
 
-In this handler, HTML pages are supposed to not be static. Instead,
-they are serialized from an HTMLTree instance -- so not read from disk.
+In this handler, an HTML file that exists on the disk is served like any
+other static file. Otherwise, the HTML page is serialized from an
+HTMLTree instance.
 The server contains the page's bakery, the handler is then asking the
 server page's bakery to get the html content and response status.
 
@@ -884,9 +885,11 @@ The currently supported HTTPD responses status are:
 
 - 200: OK
 - 205: Reset Content
+- 400: Bad Request -- the body of a POST request can't be read
 - 403: Forbidden
 - 404: Not Found -- also used for "expired"
 - 410: Gone
+- 500: Internal Server Error -- a static file can't be read
 
 
 ### Constructor
@@ -952,14 +955,19 @@ provided default value.
 def do_HEAD(self) -> None:
     """Prepare the response to a HEAD request.
 
+        The response has the status and the headers of the response to a
+        GET request of the same path, without its content.
+
         """
     logging.debug('HEAD -- requested: {}'.format(self.path))
-    self._set_headers(200)
+    content, status, mime_type = self.__response_to_get()
+    self._response(b'', status.code, mime_type)
 ```
 
 *Prepare the response to a HEAD request.*
 
-
+The response has the status and the headers of the response to a
+GET request of the same path, without its content.
 
 #### do_GET
 
@@ -977,29 +985,7 @@ def do_GET(self) -> None:
 
         """
     logging.debug(' ---- DO GET -- requested: {}'.format(self.path))
-    raw_path = self.path
-    query_string = ''
-    if '?' in raw_path:
-        query_string = raw_path.split('?', 1)[1]
-    handler_utils = HTTPDHandlerUtils(self.headers, raw_path, self.get_default_page())
-    self.path = handler_utils.get_path()
-    mime_type = HTTPDHandlerUtils.get_mime_type(self.path)
-    allowed = True
-    if hasattr(self.server, 'policy_check') is True:
-        allowed, content, status, mime = self.server.policy_check(self.path, query_string, self.headers, self.client_address[0])
-    if allowed is True:
-        if os.path.exists(handler_utils.get_path()) or os.path.exists(handler_utils.get_path()[1:]):
-            content, status, mime_type = self._static_content(handler_utils)
-        elif mime_type == 'text/html':
-            events = HTTPDHandlerUtils.parse_query_string(query_string)
-            content, status = self._bakery(handler_utils, events, mime_type)
-            if status.code == 205:
-                logging.warning('Ignored unknown GET events {} for page {}'.format(events, self.path))
-                status = HTTPDStatus(200)
-        else:
-            content, status, mime_type = self._static_content(handler_utils)
-    else:
-        mime_type = mime
+    content, status, mime_type = self.__response_to_get()
     self._response(content, status.code, mime_type)
 ```
 
@@ -1038,8 +1024,16 @@ def do_POST(self) -> None:
     if hasattr(self.server, 'policy_check') is True:
         allowed, content, status, mime = self.server.policy_check(self.path, query_string, self.headers, self.client_address[0])
     if allowed is True:
-        events, accept = handler_utils.process_post(self.rfile)
-        content, status = self._bakery(handler_utils, events, accept)
+        try:
+            events, accept = handler_utils.process_post(self.rfile)
+            is_body_read = True
+        except ValueError:
+            is_body_read = False
+        if is_body_read is True:
+            content, status = self._bakery(handler_utils, events, accept)
+        else:
+            status = HTTPDStatus(400)
+            content = status.to_html(encode=True, msg_error="The body of the POST request can't be read.")
     else:
         mime_type = mime
     self._response(content, status.code, mime_type)
@@ -1146,6 +1140,8 @@ def _static_content(self, handler_utils: HTTPDHandlerUtils) -> tuple:
         if allowed is False:
             return (content, status, mime)
     content, status = handler_utils.static_content(filepath)
+    if status.code != 200:
+        return (content, status, 'text/html')
     return (content, status, HTTPDHandlerUtils.get_mime_type(self.path))
 ```
 
@@ -1193,6 +1189,51 @@ def _bakery(self, handler_utils: HTTPDHandlerUtils, events: dict, mime_type: str
 ##### Returns
 
 - tuple(*bytes*, HTTPDStatus) the content of the response the httpd status
+
+
+
+### Protected functions
+
+#### __response_to_get
+
+```python
+def __response_to_get(self) -> tuple:
+    """Return the response to a GET request: its content, status and mime type.
+
+        :return: (tuple) (content, status, mime_type)
+
+        """
+    raw_path = self.path
+    query_string = ''
+    if '?' in raw_path:
+        query_string = raw_path.split('?', 1)[1]
+    handler_utils = HTTPDHandlerUtils(self.headers, raw_path, self.get_default_page())
+    self.path = handler_utils.get_path()
+    mime_type = HTTPDHandlerUtils.get_mime_type(self.path)
+    allowed = True
+    if hasattr(self.server, 'policy_check') is True:
+        allowed, content, status, mime = self.server.policy_check(self.path, query_string, self.headers, self.client_address[0])
+    if allowed is True:
+        if os.path.exists(handler_utils.get_path()) or os.path.exists(handler_utils.get_path()[1:]):
+            content, status, mime_type = self._static_content(handler_utils)
+        elif mime_type == 'text/html':
+            events = HTTPDHandlerUtils.parse_query_string(query_string)
+            content, status = self._bakery(handler_utils, events, mime_type)
+            if status.code == 205:
+                logging.warning('Ignored unknown GET events {} for page {}'.format(events, self.path))
+                status = HTTPDStatus(200)
+        else:
+            content, status, mime_type = self._static_content(handler_utils)
+    else:
+        mime_type = mime
+    return (content, status, mime_type)
+```
+
+*Return the response to a GET request: its content, status and mime type.*
+
+##### Returns
+
+- (*tuple*) (content, status, mime_type)
 
 
 
@@ -1296,9 +1337,10 @@ def static_content(self, filepath: str) -> tuple:
     try:
         content = self.__open_file_to_binary(filepath)
         return (content, HTTPDStatus(200))
+    except OSError as e:
+        return self.__log_and_status(500, filepath, e.strerror)
     except Exception as e:
-        status = HTTPDStatus(500)
-        return (status.to_html(encode=True, msg_error=str(e)), status)
+        return self.__log_and_status(500, filepath, str(e))
 ```
 
 *Return the content of a static file and update the corresponding status.*
@@ -1430,6 +1472,31 @@ def signed_url_page_answer() -> tuple:
 
 - (*tuple*) Response content and status to send back to the client
 
+#### invalid_path_page_answer
+
+```python
+@staticmethod
+def invalid_path_page_answer() -> tuple:
+    """Create the response with 400 status code for a path with a null character.
+
+        No file nor page can have such a path: the request is malformed.
+
+        :return: (tuple) Response content and status to send back to the client
+
+        """
+    status = HTTPDStatus(400)
+    content = status.to_html(encode=True, msg_error='The path of the request contains a null character.')
+    return (content, status)
+```
+
+*Create the response with 400 status code for a path with a null character.*
+
+No file nor page can have such a path: the request is malformed.
+
+##### Returns
+
+- (*tuple*) Response content and status to send back to the client
+
 #### get_mime_type
 
 ```python
@@ -1518,9 +1585,9 @@ def filter_path(path: str, default_path: str='index.html') -> tuple[str, str]:
         :return: (tuple[str, str]) the requested filename and the requested page name
 
         """
-    path = unquote(path)
     if '?' in path:
         path = path[:path.index('?')]
+    path = unquote(path)
     if len(path) == 0:
         return (f'/{default_path}', default_path)
     filepath = path
@@ -1633,7 +1700,7 @@ def bakery(pages: dict, page_name: str, headers: dict, events: dict, has_to_retu
 
 ```python
 @staticmethod
-def build_default_headers(filepath: str, content=None, browser_cache=False, varnish=False) -> list:
+def build_default_headers(filepath: str, content=None, browser_cache=False, varnish=False, mime_type=None) -> list:
     """Build HTTP response headers for the requested file.
 
         This method generates the HTTP headers necessary for serving a file,
@@ -1645,6 +1712,8 @@ def build_default_headers(filepath: str, content=None, browser_cache=False, varn
                         If False, browser caching is explicitly disabled.
         :param varnish: (bool) Indicates whether the server should enable Varnish cache.
                         If False, server caching is explicitly disabled.
+        :param mime_type: (str|None) The MIME type of the content, like the one of an error page.
+                        If None, it is the MIME type of the requested file.
         :return: (list) A list of tuples representing the HTTP response headers.
 
         """
@@ -1653,13 +1722,17 @@ def build_default_headers(filepath: str, content=None, browser_cache=False, varn
         cache.append('no-cache')
         cache.append('no-store')
         cache.append('must-revalidate')
-    if varnish is False:
-        cache.append('max-age=0')
-    headers = [('Content-Type', HTTPDHandlerUtils.get_mime_type(filepath))]
+        if varnish is False:
+            cache.append('max-age=0')
+    if mime_type is None:
+        mime_type = HTTPDHandlerUtils.get_mime_type(filepath)
+    headers = [('Content-Type', mime_type)]
     if len(cache) > 0:
         headers.append(('Cache-Control', ','.join(cache)))
         headers.append(('Pragma', 'no-cache'))
         headers.append(('Expires', '0'))
+    elif varnish is False:
+        headers.append(('Cache-Control', 'private'))
     if isinstance(content, types.GeneratorType) is True:
         content_length, content = HTTPDHandlerUtils.getsize_from_iterator(content)
         headers.append(('Content-Length', str(content_length)))
@@ -1677,6 +1750,7 @@ including its MIME type and cache-control directives.
 - **content**: (*bytes*|iterator|None) The content of the requested file.
 - **browser_cache**: (*bool*) Whether the browser cache is enabled or not. If False, browser caching is explicitly disabled.
 - **varnish**: (*bool*) Indicates whether the server should enable Varnish cache. If False, server caching is explicitly disabled.
+- **mime_type**: (*str*|None) The MIME type of the content, like the one of an error page. If None, it is the MIME type of the requested file.
 
 
 ##### Returns
@@ -1821,23 +1895,16 @@ def __get_headers_value(self, key: str, default_value: object=None) -> object:
 def __open_file_to_binary(self, filepath: str) -> bytes:
     """Open and read the given file and transform the content to bytes value.
 
+        The file is read as it is, whatever its type and its encoding.
+
         :param filepath: (str) The path of the file to read
         :return: (bytes|iterator) the file content in bytes format
 
         """
-    if self.__get_headers_value('Content-Type') is None:
-        file_type = HTTPDHandlerUtils.get_mime_type(filepath)
-    else:
-        file_type = self.__get_headers_value('Content-Type')
-    if file_type is not None and (file_type.startswith('text/') or file_type == 'application/javascript' or file_type == 'application/json'):
-        with codecs.open(filepath, 'r', 'utf-8') as fp:
-            content = bytes('', 'utf-8')
-            for line in fp.readlines():
-                content += bytes(line, 'utf-8')
-            return content
     sz = os.path.getsize(filepath)
     if sz < 100 * 1024 * 1024:
-        return open(filepath, 'rb').read()
+        with open(filepath, 'rb') as fp:
+            return fp.read()
 
     def file_iterator():
         with open(filepath, 'rb') as fp:
@@ -1849,6 +1916,8 @@ def __open_file_to_binary(self, filepath: str) -> bytes:
 ```
 
 *Open and read the given file and transform the content to bytes value.*
+
+The file is read as it is, whatever its type and its encoding.
 
 ##### Parameters
 
@@ -1876,6 +1945,8 @@ def __extract_body_content(self, content) -> dict:
         content_length = int(content_length)
     except (TypeError, ValueError):
         content_length = 0
+    if content_length < 0:
+        content_length = 0
     data = content.read(content_length)
     try:
         data = data.decode('utf-8')
@@ -1889,16 +1960,18 @@ def __extract_body_content(self, content) -> dict:
             data = json.loads(data)
         except json.JSONDecodeError:
             logging.error(f"Can't decode JSON posted data : {data}")
+            raise
+        if isinstance(data, dict) is False:
+            raise ValueError('The JSON posted data is not an object.')
     elif 'multipart/form-data; boundary=' in content_type:
         if isinstance(data, bytes) is True:
             filename, mime_type, content = HTTPDHandlerUtils.__extract_binary_form_data_file(content_type, data)
         else:
             filename, mime_type, content = HTTPDHandlerUtils.__extract_form_data_file(content_type, data)
         data = {'upload_file': {'filename': filename, 'mime_type': mime_type, 'file_content': content}}
+        logging.debug(f" -- upload_file[{data['upload_file']['filename']}]")
     else:
         data = dict(parse_qsl(data, keep_blank_values=True, strict_parsing=False))
-    if 'upload_file' in data:
-        logging.debug(f" -- upload_file[{data['upload_file']['filename']}]")
     return data
 ```
 
@@ -1935,7 +2008,6 @@ def __extract_form_data_file(content_type: str, data: str) -> tuple[str, str, st
     start_content = data.index('\n') + 1
     end_content = data[start_content:].index(boundary)
     content = data[start_content:end_content]
-    content = content.replace('\r', '')
     return (filename, mimetype, content)
 ```
 
@@ -1969,20 +2041,22 @@ def __extract_binary_form_data_file(content_type: str, data: bytes) -> tuple:
         """
     file_content_begin = None
     content_type_pass = False
-    prefix = ''
+    prefix = b''
     for i in range(len(data)):
-        if data[i] <= 127:
-            prefix += chr(data[i])
+        if data[i] <= 127 or content_type_pass is False:
+            prefix += data[i:i + 1]
         else:
             file_content_begin = i
             break
         if content_type_pass is True:
-            index = prefix.index('Content-Type')
-            if '\n\n' in prefix[index:] or '\r\n\r\n' in prefix[index:]:
+            index = prefix.index(b'Content-Type')
+            if b'\n\n' in prefix[index:] or b'\r\n\r\n' in prefix[index:]:
                 file_content_begin = i + 1
                 break
-        if content_type_pass is False and 'Content-Type' in prefix:
+        if content_type_pass is False and b'Content-Type' in prefix:
             content_type_pass = True
+    if file_content_begin is None:
+        raise ValueError("The beginning of the uploaded file content can't be found.")
     reversed_boundary = HTTPDHandlerUtils.__extract_form_data_boundary(content_type)[::-1]
     file_content_end = None
     postfix = ''
@@ -1992,7 +2066,14 @@ def __extract_binary_form_data_file(content_type: str, data: bytes) -> tuple:
         else:
             file_content_end = i
             break
+    if file_content_end is None:
+        raise ValueError("The end of the uploaded file content can't be found.")
+    prefix = prefix.decode('utf-8')
     content = data[file_content_begin:file_content_end + 1]
+    if content.endswith(b'\r\n') is True:
+        content = content[:-2]
+    elif content.endswith(b'\n') is True:
+        content = content[:-1]
     filename = HTTPDHandlerUtils.__extract_form_data_filename(prefix)[0]
     mimetype = HTTPDHandlerUtils.__extract_form_data_mimetype(prefix)[0]
     return (filename, mimetype, content)
@@ -2160,13 +2241,14 @@ def configure(self, **kwargs) -> None:
             - "blacklist": list of blacklisted user agents
             - "blacklistpath": list of blacklisted URL paths
             - "banlist": file and duration of the temporary ban of addresses
-            - "signedurl": signed URL path
+            - "signedurl": dict of the signed URLs (secret, ttl, protect, querykeys)
+            - "default_path": the root of the web site
             - "staticspath": list of the folders of the web site to be served
 
         :param kwargs: (dict) Configuration dictionary.
 
         """
-    self._policy.configure({'blacklist': kwargs.get('blacklist', None), 'blacklistpath': kwargs.get('blacklistpath', None), 'banlist': kwargs.get('banlist', None), 'signedurl': kwargs.get('signedurl', None), 'static_root': os.getcwd(), 'staticspath': kwargs.get('staticspath', None)})
+    self._policy.configure({'blacklist': kwargs.get('blacklist', None), 'blacklistpath': kwargs.get('blacklistpath', None), 'banlist': kwargs.get('banlist', None), 'signedurl': kwargs.get('signedurl', None), 'static_root': kwargs.get('default_path', ''), 'staticspath': kwargs.get('staticspath', None)})
     self._create_pages(**kwargs)
 ```
 
@@ -2181,7 +2263,8 @@ Optional keys in config dict:
 - "blacklist": list of blacklisted user agents
 - "blacklistpath": list of blacklisted URL paths
 - "banlist": file and duration of the temporary ban of addresses
-- "signedurl": signed URL path
+- "signedurl": dict of the signed URLs (secret, ttl, protect, querykeys)
+- "default_path": the root of the web site
 - "staticspath": list of the folders of the web site to be served
 
 ##### Parameters
@@ -2468,7 +2551,9 @@ def load(self, filepath: str, json_key: str='blacklist') -> int:
         :param json_key: (str) Key of the blacklist list in JSON files.
         :raises: TypeError: filepath is not a string.
         :raises: IOError: file does not exist.
-        :raises: ValueError: JSON content is invalid, or json_key is not a list.
+        :raises: ValueError: JSON content is invalid.
+        :raises: KeyError: the JSON file has no 'WhakerPy' section.
+        :raises: TypeError: the 'WhakerPy' section is not a dict, or json_key is not a list.
         :return: (int) Number of loaded entries.
 
         """
@@ -2496,7 +2581,9 @@ Otherwise, entries are loaded from a text file (one entry per line).
 
 - *TypeError*: filepath is not a string.
 - *IOError*: file does not exist.
-- *ValueError*: JSON content is invalid, or json_key is not a list.
+- *ValueError*: JSON content is invalid.
+- *KeyError*: the JSON file has no 'WhakerPy' section.
+- *TypeError*: the 'WhakerPy' section is not a dict, or json_key is not a list.
 
 
 ##### Returns
@@ -2538,7 +2625,7 @@ def __load_json(self, filepath: str, json_key: str) -> int:
     _section = _full_data['WhakerPy']
     if isinstance(_section, dict) is False:
         raise TypeError("JSON key 'WhakerPy' must be a dict.")
-    return self.configure(_section)
+    return self.configure(_section, json_key)
 ```
 
 
@@ -2890,7 +2977,7 @@ def __read(self) -> dict:
                     recorded = float(items[1])
                 except ValueError:
                     continue
-                if recorded > oldest:
+                if recorded >= oldest:
                     entries[items[0]] = recorded
     except OSError as e:
         logging.error("Ban list file can't be read: " + str(e))
@@ -2965,7 +3052,9 @@ No cookie. No server-side storage. Python standard library only.
 
 ##### Example
 
-    >>> signer = SignedURL(secret='YOUR_PRIVATE_SECRET')
+    >>> signer = SignedURL()
+    >>> signer.configure({"signedurl": {"secret": "YOUR_PRIVATE_SECRET", "ttl": 120, "protect": [],
+    > ...                                 "querykeys": {"ts": "ts", "sig": "sig"}}})
     >>> url = signer.sign('/text_12345.html', ttl_seconds=120)
     >>> ok = signer.verify('/text_12345.html', query_string, ttl_seconds=120)
 
@@ -3023,9 +3112,9 @@ def configure(self, config: dict, json_key: str='signedurl') -> dict:
     _query_keys = _cfg.get('querykeys', {})
     if isinstance(_query_keys, dict) is False:
         raise ValueError('signedurl.querykeys must be a dict.')
-    ts_key = _query_keys.get('ts', self.__ts_key)
+    ts_key = _query_keys.get('ts', '')
     self.check_non_empty_string(ts_key)
-    sig_key = _query_keys.get('sig', self.__sig_key)
+    sig_key = _query_keys.get('sig', '')
     self.check_non_empty_string(sig_key)
     self.__secret = _secret.encode('utf-8')
     self.__ts_key = ts_key
@@ -3372,7 +3461,7 @@ def __load_json(self, filepath: str, json_key: str) -> dict:
     _section = _full_data['WhakerPy']
     if isinstance(_section, dict) is False:
         raise TypeError("JSON key 'WhakerPy' must be a dict.")
-    return self.configure(_section)
+    return self.configure(_section, json_key)
 ```
 
 *Load signed URL configuration from a JSON file.*
@@ -3417,6 +3506,7 @@ Expected JSON structure:
 
 This class centralizes the decision to accept or reject a request,
 based on:
+- refusal of a path with a null character
 - temporary ban of the addresses that met a forbidden URL path
 - blacklist of user agents
 - blacklist of URL paths, compared on the canonical form of the path
@@ -3468,7 +3558,7 @@ def configure(self, config: dict) -> None:
         - "blacklist": optional, the user agents to reject
         - "blacklistpath": optional, the URL paths to reject
         - "banlist": optional, the file and the duration of the temporary ban
-        - "signedurl": optional (filepath or json dict, depending on SignedURL.load)
+        - "signedurl": optional, the dict of the signed URLs (secret, ttl, protect, querykeys)
         - "config_file": optional, the configuration file to never serve
         - "entry_file": optional, the file that built the application
         - "static_root": optional, the root of the web site
@@ -3513,7 +3603,7 @@ Expected keys:
 - "blacklist": optional, the user agents to reject
 - "blacklistpath": optional, the URL paths to reject
 - "banlist": optional, the file and the duration of the temporary ban
-- "signedurl": optional (filepath or json dict, depending on SignedURL.load)
+- "signedurl": optional, the dict of the signed URLs (secret, ttl, protect, querykeys)
 - "config_file": optional, the configuration file to never serve
 - "entry_file": optional, the file that built the application
 - "static_root": optional, the root of the web site
@@ -3552,6 +3642,9 @@ def check(self, path: str, query_string: str, headers, client_address: str) -> t
         raise TypeError('HTTPDPolicy.check: client_address must be a string.')
     user_agent = self._get_user_agent(headers)
     client = self._get_client_address(headers, client_address)
+    if '\x00' in path:
+        content, status = HTTPDHandlerUtils.invalid_path_page_answer()
+        return (False, content, status, 'text/html')
     if self.__banlist_enabled is True:
         if self.__banlist.match(client_address) is True:
             logging.warning("Banned address rejected: '{:s}' for path '{:s}'".format(client_address, path))
@@ -3694,7 +3787,7 @@ def finalize_html(self, content: bytes) -> bytes:
     protect = self.__signed_url_cfg.get('protect', [])
     if isinstance(protect, list) is False or len(protect) == 0:
         return content
-    html = content.decode('utf-8', errors='replace')
+    html = content.decode('utf-8', errors='surrogateescape')
 
     def _should_skip(value: str) -> bool:
         if len(value) == 0:
@@ -3704,11 +3797,24 @@ def finalize_html(self, content: bytes) -> bytes:
             return True
         if v.startswith('http://') or v.startswith('https://'):
             return True
+        if v.startswith('ftp://'):
+            return True
+        if v.startswith('//'):
+            return True
         if v.startswith('mailto:'):
             return True
         if v.startswith('javascript:'):
             return True
         if v.startswith('data:'):
+            return True
+        try:
+            value.encode('utf-8')
+            parts = urlsplit(value)
+        except ValueError:
+            return True
+        if len(parts.scheme) > 0 or len(parts.netloc) > 0:
+            return True
+        if len(parts.path) == 0:
             return True
         return False
 
@@ -3750,7 +3856,7 @@ def finalize_html(self, content: bytes) -> bytes:
         val = m.group(3)
         return attr + '=' + quote + _sign_value(val) + quote
     html = re.sub('(href|action)\\s*=\\s*([\\\'"])(.*?)\\2', _repl, html, flags=re.IGNORECASE)
-    return html.encode('utf-8')
+    return html.encode('utf-8', errors='surrogateescape')
 ```
 
 *Finalize an outgoing HTML page.*
@@ -3895,11 +4001,24 @@ def _should_skip(value: str) -> bool:
         return True
     if v.startswith('http://') or v.startswith('https://'):
         return True
+    if v.startswith('ftp://'):
+        return True
+    if v.startswith('//'):
+        return True
     if v.startswith('mailto:'):
         return True
     if v.startswith('javascript:'):
         return True
     if v.startswith('data:'):
+        return True
+    try:
+        value.encode('utf-8')
+        parts = urlsplit(value)
+    except ValueError:
+        return True
+    if len(parts.scheme) > 0 or len(parts.netloc) > 0:
+        return True
+    if len(parts.path) == 0:
         return True
     return False
 ```

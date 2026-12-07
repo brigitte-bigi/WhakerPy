@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -71,7 +71,9 @@ path + "\n" + unix_ts</p>
 
 <h5>Example</h5>
 
-<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">signer</span> <span class="o">=</span> <span class="n">SignedURL</span><span class="p">(</span><span class="n">secret</span><span class="o">=</span><span class="s1">'YOUR_PRIVATE_SECRET'</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code> <span class="o">&gt;&gt;&gt;</span> <span class="n">signer</span> <span class="o">=</span> <span class="n">SignedURL</span><span class="p">()</span>
+ <span class="o">&gt;&gt;&gt;</span> <span class="n">signer</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s2">"signedurl"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"secret"</span><span class="p">:</span> <span class="s2">"YOUR_PRIVATE_SECRET"</span><span class="p">,</span> <span class="s2">"ttl"</span><span class="p">:</span> <span class="mi">120</span><span class="p">,</span> <span class="s2">"protect"</span><span class="p">:</span> <span class="p">[],</span>
+ <span class="o">&gt;</span> <span class="o">...</span>                                 <span class="s2">"querykeys"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"ts"</span><span class="p">:</span> <span class="s2">"ts"</span><span class="p">,</span> <span class="s2">"sig"</span><span class="p">:</span> <span class="s2">"sig"</span><span class="p">}}})</span>
  <span class="o">&gt;&gt;&gt;</span> <span class="n">url</span> <span class="o">=</span> <span class="n">signer</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="s1">'/text_12345.html'</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
  <span class="o">&gt;&gt;&gt;</span> <span class="n">ok</span> <span class="o">=</span> <span class="n">signer</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span><span class="s1">'/text_12345.html'</span><span class="p">,</span> <span class="n">query_string</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
 </code></pre></div>
@@ -167,9 +169,9 @@ View Source
     <span class="n">_query_keys</span> <span class="o">=</span> <span class="n">_cfg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'querykeys'</span><span class="p">,</span> <span class="p">{})</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">_query_keys</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'signedurl.querykeys must be a dict.'</span><span class="p">)</span>
-    <span class="n">ts_key</span> <span class="o">=</span> <span class="n">_query_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ts'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span><span class="p">)</span>
+    <span class="n">ts_key</span> <span class="o">=</span> <span class="n">_query_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'ts'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_non_empty_string</span><span class="p">(</span><span class="n">ts_key</span><span class="p">)</span>
-    <span class="n">sig_key</span> <span class="o">=</span> <span class="n">_query_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'sig'</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__sig_key</span><span class="p">)</span>
+    <span class="n">sig_key</span> <span class="o">=</span> <span class="n">_query_keys</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'sig'</span><span class="p">,</span> <span class="s1">''</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">check_non_empty_string</span><span class="p">(</span><span class="n">sig_key</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__secret</span> <span class="o">=</span> <span class="n">_secret</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s1">'utf-8'</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__ts_key</span> <span class="o">=</span> <span class="n">ts_key</span>
@@ -626,7 +628,7 @@ View Source
     <span class="n">_section</span> <span class="o">=</span> <span class="n">_full_data</span><span class="p">[</span><span class="s1">'WhakerPy'</span><span class="p">]</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">_section</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"JSON key 'WhakerPy' must be a dict."</span><span class="p">)</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">_section</span><span class="p">)</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">_section</span><span class="p">,</span> <span class="n">json_key</span><span class="p">)</span>
 </code></pre></div>
 
     </details>

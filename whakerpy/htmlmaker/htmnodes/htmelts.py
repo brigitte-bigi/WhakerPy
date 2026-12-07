@@ -98,7 +98,7 @@ class HTMLButtonNode(HTMLNode):
     """
 
     def __init__(self, parent, identifier, attributes=dict()):
-        """Create an input node. Default type is 'text'.
+        """Create a button node. Default type is 'button'.
 
         """
         super(HTMLButtonNode, self).__init__(parent, identifier, "button", attributes=attributes)

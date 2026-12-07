@@ -111,7 +111,9 @@ class Blacklist:
         :param json_key: (str) Key of the blacklist list in JSON files.
         :raises: TypeError: filepath is not a string.
         :raises: IOError: file does not exist.
-        :raises: ValueError: JSON content is invalid, or json_key is not a list.
+        :raises: ValueError: JSON content is invalid.
+        :raises: KeyError: the JSON file has no 'WhakerPy' section.
+        :raises: TypeError: the 'WhakerPy' section is not a dict, or json_key is not a list.
         :return: (int) Number of loaded entries.
 
         """

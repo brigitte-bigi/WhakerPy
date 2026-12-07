@@ -40,7 +40,7 @@ WhakerPy is a free, open-source, self-hosted Python library — not a framework 
   - a temporary ban of the client addresses that requested a blacklisted URL path
   - the refusal of the static files out of the root of the web site and of its declared folders (`staticspath`)
   - with the WSGI application, the refusal of its JSON configuration file, which holds the secret of the signed URLs, and of the Python file that creates it
-* Serve static files only after checking Unix read permissions (owner/group/others), so a misconfigured file is never served by accident
+* Serve static files only when both the group and the others can read them (Unix read permissions), so a misconfigured file is never served by accident
 * Forget the pages created on demand by the WSGI application when they were not requested for a given duration (`pagesduration`)
 
 
@@ -76,7 +76,7 @@ That is the whole of "the WhakerPy templating language".
 
 ### One page class, three ways to serve it
 
-A page is a subclass of `BaseResponseRecipe`. `create()` builds the parts of the tree that never change; `bake(events)` runs on every request, decides from the incoming `events` (query string or POST data) whether anything changed, and only rebuilds the dynamic part when it did — a static page is never re-serialized for nothing.
+A page is a subclass of `BaseResponseRecipe`. `create()` builds the parts of the tree that never change; `bake(events)` runs on every request, decides from the incoming `events` (query string or POST data) whether anything changed, and only rebuilds the dynamic part when it did — what did not change is never rebuilt for nothing. The whole tree is then serialized into the response.
 
 The same recipe instances can then be exposed three ways, without touching the page code:
 
@@ -92,9 +92,9 @@ The WSGI application also gives it its JSON configuration file and the Python fi
 
 ### Minimalism as a security stance
 
-WhakerPy is deliberately small: code that is not written cannot be exploited. The handlers only emit the status codes their own logic actually needs — 200 (OK), 205 (Reset Content, an unhandled GET is still served), 403 (Forbidden, a request refused by the security policy, or a file that is not allowed to be read), 404 (Not Found, including an expired signed URL), 410 (Gone, shuts the server down), 500 (Internal Server Error) — which covers the large majority of real needs, instead of a generic status-code framework bolted onto every route.
+WhakerPy is deliberately small: code that is not written cannot be exploited. The handlers only emit the status codes their own logic actually needs — 200 (OK), 205 (Reset Content, an unhandled GET is still served), 400 (Bad Request, a POST body that can't be read, or a path with a null character), 403 (Forbidden, a request refused by the security policy, or a file that is not allowed to be read), 404 (Not Found, including an expired signed URL), 410 (Gone, shuts the server down), 500 (Internal Server Error), and with the WSGI application only 501 (Not Implemented, a method other than GET, HEAD and POST) — which covers the large majority of real needs, instead of a generic status-code framework bolted onto every route.
 
-`HTTPDStatus` still validates against the full IANA status registry, so any `BaseResponseRecipe` is free to return whichever code its page actually needs. If the built-in handlers should react to more of them, that is what contributions are for.
+`HTTPDStatus` still validates against its full table of the standard status codes, so any `BaseResponseRecipe` is free to return whichever code its page actually needs. If the built-in handlers should react to more of them, that is what contributions are for.
 
 
 ## Get and install WhakerPy

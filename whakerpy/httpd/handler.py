@@ -55,8 +55,9 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
     application server. It parses the request and the headers, then call a
     specific method depending on the request type.
 
-    In this handler, HTML pages are supposed to not be static. Instead,
-    they are serialized from an HTMLTree instance -- so not read from disk.
+    In this handler, an HTML file that exists on the disk is served like any
+    other static file. Otherwise, the HTML page is serialized from an
+    HTMLTree instance.
     The server contains the page's bakery, the handler is then asking the
     server page's bakery to get the html content and response status.
 
@@ -73,6 +74,7 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
         - 403: Forbidden
         - 404: Not Found -- also used for "expired"
         - 410: Gone
+        - 500: Internal Server Error -- a static file can't be read
 
     """
 

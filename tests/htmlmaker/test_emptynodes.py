@@ -221,6 +221,12 @@ class TestEmptyNode(unittest.TestCase):
         node.remove_attribute_value("class", "b")
         self.assertEqual("a c", node.get_attribute_value("class"))
 
+    def test_add_attribute_key_in_uppercase(self):
+        node = BaseTagNode(None, None, "div")
+        node.add_attribute("Class", "a")
+        self.assertEqual("class", node.add_attribute("Class", "b"))
+        self.assertEqual("a b", node.get_attribute_value("class"))
+
     def test_nb_attributes(self):
         empty_node = BaseTagNode("parent_id", "test_id", "a", {"href": "https://example.com", "target": "_blank"})
         # Check if nb_attributes method returns the correct number of attributes

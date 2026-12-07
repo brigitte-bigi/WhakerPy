@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -175,6 +175,16 @@ Those belong to <code>httpd</code>.</p>
 
 <p>It is a <strong>data container</strong>, not a controller.</p>
 
+<p>Title and description of a page:</p>
+
+<p>A page entry of the JSON file can give the <code>"title"</code> and the <code>"description"</code>
+of the page. They are returned by <code>title(page)</code> and <code>short_description(page)</code>;
+the description is cut to 160 characters.</p>
+
+<p><code>WebSiteData</code> does not put them into the page: a response recipe can place
+them into the head of its tree with <code>head.title()</code> and <code>head.description()</code>.
+The latter creates <code>&lt;meta name="description" content="..."&gt;</code>.</p>
+
 <h3>WebSiteApplication</h3>
 
 <p>Role:</p>
@@ -201,7 +211,8 @@ Those belong to <code>httpd</code>.</p>
 <p>This is the <strong>only place</strong> where:</p>
 
 <ul>
-<li>server lifecycle is managed</li>
+<li>server lifecycle is managed, except the shutdown of the server by
+<code>HTTPDHandler</code> when a page answers with the status 410</li>
 <li>configuration is injected into the server</li>
 </ul>
 
@@ -225,7 +236,7 @@ Those belong to <code>httpd</code>.</p>
 
 <ul>
 <li>define how an application exposes pages</li>
-<li>map page names to response builders</li>
+<li>load the body->main content of a page from its file</li>
 <li>provide default behaviors</li>
 </ul>
 
@@ -272,13 +283,18 @@ to be served by WhakerPy.</p>
 <li>a <code>GET</code> request carries its parameters the same way a <code>POST</code> does, and an
 unhandled <code>GET</code> event (status <code>205</code>) still serves the page with a <code>200</code>,
 exactly like the local <code>HTTPDHandler</code></li>
+<li>a <code>HEAD</code> request gets the status and the headers of a <code>GET</code>, with the
+length of its content but without the content</li>
+<li>a method other than <code>GET</code>, <code>HEAD</code> and <code>POST</code> gets a <code>501</code>, like in the
+local server</li>
 </ul>
 
 <p>Pages created on demand:</p>
 
-<p>A request for a page name the JSON configuration file does not declare is
-answered by the web page maker, and the recipe it returns is kept under that
-name. Robots ask for names nobody will ask for again, so the number of kept
+<p>When the web page maker has a <code>bake_response</code> method, a request for a page
+name the JSON configuration file does not declare is answered by the
+<code>bake_response()</code> of the web site data, and the recipe it returns is kept
+under that name. With the default web page maker, such a request gets a 404. Robots ask for names nobody will ask for again, so the number of kept
 recipes grows with no limit.</p>
 
 <p>The <code>"pagesduration"</code> key of the <code>"WhakerPy"</code> section is a number of

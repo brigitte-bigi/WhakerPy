@@ -94,7 +94,8 @@ Flow (GET / POST):
 
 1. extract the query string, then normalize the path
 2. delegate the request to the server policy (`policy_check`)
-3. serve a static file when it exists, else bake the dynamic page
+3. for a GET, serve a static file when it exists, else bake the dynamic page;
+   a POST always bakes the dynamic page
 4. send the response
 
 A `GET` carries its data in the query string exactly the way a `POST`
@@ -137,8 +138,8 @@ dot, is never served, except in a declared folder.
 
 Two files are never served, whatever their read permissions: the
 configuration file of a web site, because it holds the secret of the signed
-URLs, and the file that built the WSGI application, the one the server
-loads. The application gives both paths to the policy — it knows the file
+URLs, and the file that built the WSGI application, the one that calls its
+constructor. The application gives both paths to the policy — it knows the file
 that built it without being told its name — and `check_file()` compares the
 resolved path of a static file with them before that file is served.
 
@@ -265,7 +266,8 @@ Includes:
 - HTML error generation
 - content baking helpers
 - MIME utilities
-- query string parsing (`parse_query_string`, shared by GET and POST)
+- query string parsing (`parse_query_string`, for GET and HEAD; the body of
+  a POST is parsed by `process_post`)
 
 No policy logic here.
 
@@ -302,14 +304,14 @@ HTTP request
 ↓
 HTTPDHandler / WSGIApplication
 ↓
-HTTPDPolicy.check(path, query, headers)
+HTTPDPolicy.check(path, query, headers, client_address)
 ↓
-├─ rejected → standard HTML error response
+├─ rejected → error response (an empty body for a blacklisted or banned request)
 └─ allowed → content resolution
 ├─ static file
 └─ dynamic page (bakery)
 ↓
-HTTPDPolicy.finalize_html (HTML only)
+HTTPDPolicy.finalize_html (HTML of a dynamic page only)
 ↓
 response sent
 

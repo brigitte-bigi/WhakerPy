@@ -3,7 +3,7 @@
 :author: Brigitte Bigi
 :contributor: Florian Lopitaux
 :contact: contact@sppas.org
-:summary: Create a HTTPD localhost server.
+:summary: Create a WSGI application for a web site.
 
 .. _This file is part of WhakerPy: https://whakerpy.sourceforge.io
 ..

@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -65,6 +65,9 @@
 with start_response.</p>
 
 <p>This class checks if the request comes from a blacklisted URL ASAP.</p>
+
+<p>Only the GET, HEAD and POST methods are supported: any other method is
+answered with a 501.</p>
 
     </article>
 </section>
@@ -122,6 +125,8 @@ View Source
         <span class="bp">self</span><span class="o">.</span><span class="n">__policy</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s1">'blacklist'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">blacklist</span><span class="p">,</span> <span class="s1">'blacklistpath'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">blacklist_path</span><span class="p">,</span> <span class="s1">'banlist'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">banlist</span><span class="p">,</span> <span class="s1">'signedurl'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">signed_url</span><span class="p">,</span> <span class="s1">'config_file'</span><span class="p">:</span> <span class="n">web_json_path</span><span class="p">,</span> <span class="s1">'entry_file'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__entry_file</span><span class="p">,</span> <span class="s1">'static_root'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__default_path</span><span class="p">,</span> <span class="s1">'staticspath'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">staticspath</span><span class="p">})</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">pagesduration</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">__pages_duration</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">pagesduration</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">__policy</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s1">'static_root'</span><span class="p">:</span> <span class="bp">self</span><span class="o">.</span><span class="n">__default_path</span><span class="p">,</span> <span class="s1">'staticspath'</span><span class="p">:</span> <span class="p">[</span><span class="s1">'.'</span><span class="p">]})</span>
 </code></pre></div>
 
     </details>
@@ -178,9 +183,194 @@ View Source
     </details>
 
 
+<h4>keep_status_and_headers</h4>
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">keep_status_and_headers</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="n">headers</span><span class="p">):</span>
+    <span class="n">response_to_get</span><span class="p">[</span><span class="s1">'status'</span><span class="p">]</span> <span class="o">=</span> <span class="n">status</span>
+    <span class="n">response_to_get</span><span class="p">[</span><span class="s1">'headers'</span><span class="p">]</span> <span class="o">=</span> <span class="n">headers</span>
+</code></pre></div>
+
+    </details>
+
+
 </section>
 <section>
 <h3 id="#protected_fct_WSGIApplication">Protected functions</h3>
+<h4>__answer_head</h4>
+
+    <article class="docstring">
+<p><em>Answer a HEAD request.</em></p>
+
+<p>The response has the status and the headers of the response to a GET
+request of the same path, and the length of its content, without the
+content itself.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>environ</strong>: (<em>dict</em>) WSGI environment dictionary with request data</li>
+<li><strong>start_response</strong>: (callable) Function to start the HTTP response</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em>) An empty response content</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__answer_head</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">environ</span><span class="p">,</span> <span class="n">start_response</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Answer a HEAD request.</span>
+
+<span class="sd">        The response has the status and the headers of the response to a GET</span>
+<span class="sd">        request of the same path, and the length of its content, without the</span>
+<span class="sd">        content itself.</span>
+
+<span class="sd">        :param environ: (dict) WSGI environment dictionary with request data</span>
+<span class="sd">        :param start_response: (callable) Function to start the HTTP response</span>
+<span class="sd">        :return: (list) An empty response content</span>
+
+<span class="sd">        """</span>
+    <span class="n">response_to_get</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">keep_status_and_headers</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="n">headers</span><span class="p">):</span>
+        <span class="n">response_to_get</span><span class="p">[</span><span class="s1">'status'</span><span class="p">]</span> <span class="o">=</span> <span class="n">status</span>
+        <span class="n">response_to_get</span><span class="p">[</span><span class="s1">'headers'</span><span class="p">]</span> <span class="o">=</span> <span class="n">headers</span>
+    <span class="n">content</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__answer</span><span class="p">(</span><span class="n">environ</span><span class="p">,</span> <span class="n">keep_status_and_headers</span><span class="p">)</span>
+    <span class="n">headers</span> <span class="o">=</span> <span class="n">response_to_get</span><span class="p">[</span><span class="s1">'headers'</span><span class="p">]</span>
+    <span class="k">if</span> <span class="s1">'Content-Length'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="nb">dict</span><span class="p">(</span><span class="n">headers</span><span class="p">):</span>
+        <span class="n">length</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">content</span><span class="p">:</span>
+            <span class="n">length</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">chunk</span><span class="p">)</span>
+        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">'Content-Length'</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">length</span><span class="p">)))</span>
+    <span class="n">start_response</span><span class="p">(</span><span class="n">response_to_get</span><span class="p">[</span><span class="s1">'status'</span><span class="p">],</span> <span class="n">headers</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="sa">b</span><span class="s1">''</span><span class="p">]</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__answer</h4>
+
+    <article class="docstring">
+<p><em>Answer a request with the status, the headers and the content of its response.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>environ</strong>: (<em>dict</em>) WSGI environment dictionary with request data</li>
+<li><strong>start_response</strong>: (callable) Function to start the HTTP response</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>list</em>|iterator) Response content to send back to the client</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__answer</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">environ</span><span class="p">,</span> <span class="n">start_response</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Answer a request with the status, the headers and the content of its response.</span>
+
+<span class="sd">        :param environ: (dict) WSGI environment dictionary with request data</span>
+<span class="sd">        :param start_response: (callable) Function to start the HTTP response</span>
+<span class="sd">        :return: (list|iterator) Response content to send back to the client</span>
+
+<span class="sd">        """</span>
+    <span class="k">if</span> <span class="s1">'HTTP_ACCEPT'</span> <span class="ow">in</span> <span class="n">environ</span><span class="p">:</span>
+        <span class="n">environ</span><span class="p">[</span><span class="s1">'Accept'</span><span class="p">]</span> <span class="o">=</span> <span class="n">environ</span><span class="p">[</span><span class="s1">'HTTP_ACCEPT'</span><span class="p">]</span>
+    <span class="n">handler_utils</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="p">(</span><span class="n">environ</span><span class="p">,</span> <span class="n">quote</span><span class="p">(</span><span class="n">environ</span><span class="p">[</span><span class="s1">'PATH_INFO'</span><span class="p">]),</span> <span class="bp">self</span><span class="o">.</span><span class="n">__default_file</span><span class="p">)</span>
+    <span class="n">requested_path</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()</span>
+    <span class="n">filepath</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__site_path</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:])</span>
+    <span class="n">page_name</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">get_page_name</span><span class="p">()</span>
+    <span class="n">content</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_policy_compliance</span><span class="p">(</span><span class="n">requested_path</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="n">environ</span><span class="p">,</span> <span class="n">start_response</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">content</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">content</span><span class="p">]</span>
+    <span class="n">use_cache</span> <span class="o">=</span> <span class="kc">True</span>
+    <span class="n">static_path</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">static_path</span> <span class="o">=</span> <span class="n">filepath</span>
+        <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__static_content</span><span class="p">(</span><span class="n">handler_utils</span><span class="p">,</span> <span class="n">static_path</span><span class="p">)</span>
+    <span class="k">elif</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:])</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">refused</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__refused_file</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">start_response</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">refused</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">refused</span><span class="p">]</span>
+        <span class="n">static_path</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:]</span>
+        <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__static_content</span><span class="p">(</span><span class="n">handler_utils</span><span class="p">,</span> <span class="n">static_path</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__serve_dynamic_content</span><span class="p">(</span><span class="n">page_name</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="n">environ</span><span class="p">,</span> <span class="n">handler_utils</span><span class="p">)</span>
+        <span class="n">use_cache</span> <span class="o">=</span> <span class="kc">False</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">types</span><span class="o">.</span><span class="n">GeneratorType</span><span class="p">):</span>
+        <span class="n">headers</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">build_default_headers</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">browser_cache</span><span class="o">=</span><span class="n">use_cache</span><span class="p">,</span> <span class="n">varnish</span><span class="o">=</span><span class="n">use_cache</span><span class="p">,</span> <span class="n">mime_type</span><span class="o">=</span><span class="n">mime_type</span><span class="p">)</span>
+        <span class="n">headers</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s1">'Content-Length'</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">getsize</span><span class="p">(</span><span class="n">static_path</span><span class="p">))))</span>
+        <span class="n">start_response</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">status</span><span class="p">),</span> <span class="n">headers</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">content</span>
+    <span class="n">headers</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">build_default_headers</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">browser_cache</span><span class="o">=</span><span class="n">use_cache</span><span class="p">,</span> <span class="n">varnish</span><span class="o">=</span><span class="n">use_cache</span><span class="p">,</span> <span class="n">mime_type</span><span class="o">=</span><span class="n">mime_type</span><span class="p">)</span>
+    <span class="n">start_response</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">status</span><span class="p">),</span> <span class="n">headers</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">content</span><span class="p">]</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__static_content</h4>
+
+    <article class="docstring">
+<p><em>Return the content of a static file, its status and the MIME type of an error page.</em></p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>handler_utils</strong>: (HTTPDHandlerUtils) Handler utils</li>
+<li><strong>filepath</strong>: (<em>str</em>) Path of the static file</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>tuple</em>) (content, status, mime<em>type) -- mime</em>type is None for the content of the file</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__static_content</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">handler_utils</span><span class="p">,</span> <span class="n">filepath</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the content of a static file, its status and the MIME type of an error page.</span>
+
+<span class="sd">        :param handler_utils: (HTTPDHandlerUtils) Handler utils</span>
+<span class="sd">        :param filepath: (str) Path of the static file</span>
+<span class="sd">        :return: (tuple) (content, status, mime_type) -- mime_type is None for the content of the file</span>
+
+<span class="sd">        """</span>
+    <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">static_content</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">status</span><span class="o">.</span><span class="n">code</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="s1">'text/html'</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
 <h4>__create_dynamic_page</h4>
 
     <article class="docstring">
@@ -211,7 +401,8 @@ View Source
         <span class="k">if</span> <span class="n">page</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">[</span><span class="n">page_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">page</span>
     <span class="k">elif</span> <span class="n">page_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="p">:</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">[</span><span class="n">page_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">web_data</span><span class="p">(</span><span class="n">page_name</span><span class="p">)</span>
+        <span class="n">page_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__default_path</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">__web_site_data</span><span class="o">.</span><span class="n">filename</span><span class="p">(</span><span class="n">page_name</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">[</span><span class="n">page_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">web_data</span><span class="p">(</span><span class="n">page_path</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -275,7 +466,7 @@ View Source
 <h5>Returns</h5>
 
 <ul>
-<li>(<em>tuple</em>) Return content and status code</li>
+<li>(<em>tuple</em>) Return content, status code and the MIME type of an error page -- the MIME type is None for a baked page</li>
 </ul>
 
     </article>
@@ -292,7 +483,8 @@ View Source
 <span class="sd">        :param filepath: (str) Path to the file to bake</span>
 <span class="sd">        :param environ: (dict) WSGI environment dictionary with request data</span>
 <span class="sd">        :param handler_utils: (HTTPDHandlerUtils) Handler utils</span>
-<span class="sd">        :return: (tuple) Return content and status code</span>
+<span class="sd">        :return: (tuple) Return content, status code and the MIME type of an error</span>
+<span class="sd">                 page -- the MIME type is None for a baked page</span>
 
 <span class="sd">        """</span>
     <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">__dynamic_pages</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">page_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">:</span>
@@ -302,22 +494,73 @@ View Source
     <span class="k">elif</span> <span class="n">page_name</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">__created_pages_time</span><span class="p">:</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">__created_pages_time</span><span class="p">[</span><span class="n">page_name</span><span class="p">]</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">__forget_unused_pages</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">page_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span> <span class="ow">or</span> <span class="n">filepath</span> <span class="o">!=</span> <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">__default_path</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">page_name</span><span class="si">}</span><span class="s1">'</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">page_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span> <span class="ow">or</span> <span class="n">filepath</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__site_path</span><span class="p">(</span><span class="n">page_name</span><span class="p">):</span>
         <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">404</span><span class="p">)</span>
-        <span class="n">content</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Page not found: </span><span class="si">{</span><span class="n">filepath</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">content</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="sa">f</span><span class="s1">'Page not found: </span><span class="si">{</span><span class="n">page_name</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="n">mime_type</span> <span class="o">=</span> <span class="s1">'text/html'</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">events</span><span class="p">,</span> <span class="n">accept</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">process_post</span><span class="p">(</span><span class="n">environ</span><span class="p">[</span><span class="s1">'wsgi.input'</span><span class="p">])</span>
-        <span class="n">is_get</span> <span class="o">=</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'REQUEST_METHOD'</span><span class="p">,</span> <span class="s1">'GET'</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'GET'</span>
+        <span class="n">mime_type</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">events</span><span class="p">,</span> <span class="n">accept</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">process_post</span><span class="p">(</span><span class="n">environ</span><span class="p">[</span><span class="s1">'wsgi.input'</span><span class="p">])</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">400</span><span class="p">)</span>
+            <span class="n">content</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="s2">"The body of the POST request can't be read."</span><span class="p">)</span>
+            <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="s1">'text/html'</span><span class="p">)</span>
+        <span class="n">is_get</span> <span class="o">=</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'REQUEST_METHOD'</span><span class="p">,</span> <span class="s1">'GET'</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'GET'</span><span class="p">,</span> <span class="s1">'HEAD'</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">is_get</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
             <span class="n">events</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">parse_query_string</span><span class="p">(</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'QUERY_STRING'</span><span class="p">,</span> <span class="s1">''</span><span class="p">))</span>
         <span class="n">has_to_return_data</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">has_to_return_data</span><span class="p">(</span><span class="n">accept</span><span class="p">)</span>
-        <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">bakery</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">,</span> <span class="n">page_name</span><span class="p">,</span> <span class="n">environ</span><span class="p">[</span><span class="s1">'PATH_INFO'</span><span class="p">],</span> <span class="n">events</span><span class="p">,</span> <span class="n">has_to_return_data</span><span class="p">)</span>
+        <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">bakery</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">,</span> <span class="n">page_name</span><span class="p">,</span> <span class="n">environ</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">has_to_return_data</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">is_get</span> <span class="ow">is</span> <span class="kc">True</span> <span class="ow">and</span> <span class="n">status</span><span class="o">.</span><span class="n">code</span> <span class="o">==</span> <span class="mi">205</span><span class="p">:</span>
             <span class="n">logging</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s1">'Ignored unknown GET events </span><span class="si">{}</span><span class="s1"> for page </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">page_name</span><span class="p">))</span>
             <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">200</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">has_to_return_data</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
             <span class="n">content</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__policy</span><span class="o">.</span><span class="n">finalize_html</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">mime_type</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>__site_path</h4>
+
+    <article class="docstring">
+<p><em>Return the path of a file of the web site.</em></p>
+
+<p>The default path is the root of the web site: an empty default path
+is the current folder, not the root of the disk.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>name</strong>: (<em>str</em>) Path of the file, relative to the root of the web site</li>
+</ul>
+
+<h5>Returns</h5>
+
+<ul>
+<li>(<em>str</em>) Path of the file in the default path</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">__site_path</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Return the path of a file of the web site.</span>
+
+<span class="sd">        The default path is the root of the web site: an empty default path</span>
+<span class="sd">        is the current folder, not the root of the disk.</span>
+
+<span class="sd">        :param name: (str) Path of the file, relative to the root of the web site</span>
+<span class="sd">        :return: (str) Path of the file in the default path</span>
+
+<span class="sd">        """</span>
+    <span class="n">filepath</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">__default_path</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">filepath</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'//'</span><span class="p">,</span> <span class="s1">'/'</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -433,34 +676,15 @@ View Source
 <span class="sd">        :return: (bytes|iterable) Response content to send back to the client</span>
 
 <span class="sd">        """</span>
-    <span class="k">if</span> <span class="s1">'HTTP_ACCEPT'</span> <span class="ow">in</span> <span class="n">environ</span><span class="p">:</span>
-        <span class="n">environ</span><span class="p">[</span><span class="s1">'Accept'</span><span class="p">]</span> <span class="o">=</span> <span class="n">environ</span><span class="p">[</span><span class="s1">'HTTP_ACCEPT'</span><span class="p">]</span>
-    <span class="n">handler_utils</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="p">(</span><span class="n">environ</span><span class="p">,</span> <span class="n">environ</span><span class="p">[</span><span class="s1">'PATH_INFO'</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">__default_file</span><span class="p">)</span>
-    <span class="n">requested_path</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()</span>
-    <span class="n">filepath</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__default_path</span> <span class="o">+</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()</span>
-    <span class="n">filepath</span> <span class="o">=</span> <span class="n">filepath</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'//'</span><span class="p">,</span> <span class="s1">'/'</span><span class="p">)</span>
-    <span class="n">page_name</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">get_page_name</span><span class="p">()</span>
-    <span class="n">content</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__check_policy_compliance</span><span class="p">(</span><span class="n">requested_path</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="n">environ</span><span class="p">,</span> <span class="n">start_response</span><span class="p">)</span>
-    <span class="k">if</span> <span class="n">content</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">method</span> <span class="o">=</span> <span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'REQUEST_METHOD'</span><span class="p">,</span> <span class="s1">'GET'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'GET'</span><span class="p">,</span> <span class="s1">'HEAD'</span><span class="p">,</span> <span class="s1">'POST'</span><span class="p">):</span>
+        <span class="n">status</span> <span class="o">=</span> <span class="n">HTTPDStatus</span><span class="p">(</span><span class="mi">501</span><span class="p">)</span>
+        <span class="n">content</span> <span class="o">=</span> <span class="n">status</span><span class="o">.</span><span class="n">to_html</span><span class="p">(</span><span class="n">encode</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">msg_error</span><span class="o">=</span><span class="s1">'The method of the request is not supported.'</span><span class="p">)</span>
+        <span class="n">start_response</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">status</span><span class="p">),</span> <span class="p">[(</span><span class="s1">'Content-Type'</span><span class="p">,</span> <span class="s1">'text/html'</span><span class="p">)])</span>
         <span class="k">return</span> <span class="p">[</span><span class="n">content</span><span class="p">]</span>
-    <span class="n">use_cache</span> <span class="o">=</span> <span class="kc">True</span>
-    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-        <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">static_content</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
-    <span class="k">elif</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:])</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-        <span class="n">refused</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__refused_file</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:],</span> <span class="n">start_response</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">refused</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span> <span class="p">[</span><span class="n">refused</span><span class="p">]</span>
-        <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">handler_utils</span><span class="o">.</span><span class="n">static_content</span><span class="p">(</span><span class="n">handler_utils</span><span class="o">.</span><span class="n">get_path</span><span class="p">()[</span><span class="mi">1</span><span class="p">:])</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">content</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">__serve_dynamic_content</span><span class="p">(</span><span class="n">page_name</span><span class="p">,</span> <span class="n">filepath</span><span class="p">,</span> <span class="n">environ</span><span class="p">,</span> <span class="n">handler_utils</span><span class="p">)</span>
-        <span class="n">use_cache</span> <span class="o">=</span> <span class="kc">False</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">content</span><span class="p">,</span> <span class="n">types</span><span class="o">.</span><span class="n">GeneratorType</span><span class="p">):</span>
-        <span class="n">headers</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">build_default_headers</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">browser_cache</span><span class="o">=</span><span class="n">use_cache</span><span class="p">,</span> <span class="n">varnish</span><span class="o">=</span><span class="n">use_cache</span><span class="p">)</span>
-        <span class="n">start_response</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">status</span><span class="p">),</span> <span class="n">headers</span><span class="p">)</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">content</span><span class="p">]</span>
-    <span class="n">headers</span> <span class="o">=</span> <span class="n">HTTPDHandlerUtils</span><span class="o">.</span><span class="n">build_default_headers</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">content</span><span class="p">,</span> <span class="n">browser_cache</span><span class="o">=</span><span class="n">use_cache</span><span class="p">,</span> <span class="n">varnish</span><span class="o">=</span><span class="n">use_cache</span><span class="p">)</span>
-    <span class="n">start_response</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">status</span><span class="p">),</span> <span class="n">headers</span><span class="p">)</span>
-    <span class="k">return</span> <span class="p">[</span><span class="n">content</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">'HEAD'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__answer_head</span><span class="p">(</span><span class="n">environ</span><span class="p">,</span> <span class="n">start_response</span><span class="p">)</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">__answer</span><span class="p">(</span><span class="n">environ</span><span class="p">,</span> <span class="n">start_response</span><span class="p">)</span>
 </code></pre></div>
 
     </details>

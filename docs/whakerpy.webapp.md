@@ -9,18 +9,20 @@
 *Storage class for a web application configuration extracted from a JSON file.*
 
 This class supports the creation of semi-dynamic HTML pages. Each page entry in the JSON
-is rendered using the same ResponseReceipe instance, with only the 'body->main' content
-loaded from a static file.
+has its own response recipe: with create_pages(), all of them share the same HTMLTree,
+with only the 'body->main' content loaded from a static file.
 
 For each semi-dynamic page, this class stores:
 - the page name (used in the URL),
 - the page title,
+- the page description,
 - the local filename of the main body content.
 
 Example entry in the JSON file:
 "index.html": {
 "title": "Home",
 "main": "index.htm",
+"description": "A short description of the page.",
 "header": true,
 "footer": true
 }
@@ -215,7 +217,7 @@ def short_description(self, page: str) -> str:
     """Return the short description of a given page.
 
         :param page: (str) Name of an HTML page
-        :return: (str) Filled or empty description (less than 160 characters)
+        :return: (str) Filled or empty description (at most 160 characters)
 
         """
     if page in self._pages:
@@ -234,7 +236,7 @@ def short_description(self, page: str) -> str:
 
 ##### Returns
 
-- (*str*) Filled or empty description (less than 160 characters)
+- (*str*) Filled or empty description (at most 160 characters)
 
 #### has_header
 
@@ -298,7 +300,7 @@ def create_pages(self, web_response=WebSiteResponse, default_path: str='') -> di
 
         :param web_response: (BaseResponseRecipe) the class to used to create the pages,
                             WebSiteResponse class used by default
-        :param default_path: (str) None by default, the default path for all pages
+        :param default_path: (str) Empty by default, the default path for all pages
         :return: (dict) a dictionary with key = page name and value = the response object
 
         """
@@ -315,7 +317,7 @@ def create_pages(self, web_response=WebSiteResponse, default_path: str='') -> di
 ##### Parameters
 
 - **web_response**: (BaseResponseRecipe) the class to used to create the pages, WebSiteResponse class used by default
-- **default_path**: (*str*) None by default, the default path for all pages
+- **default_path**: (*str*) Empty by default, the default path for all pages
 
 
 ##### Returns
@@ -367,14 +369,14 @@ def __get_json_whakerpy_section(filename: str):
         Configuration files predating this key are not supported.
 
         :param filename: path to JSON configuration file
-        :return: dict with keys "pagespath", "<page>.html", …
+        :return: dict with keys "pagespath", "pages", …
         :raises: FileNotFoundError: if the file cannot be opened
         :raises: OSError: on other I/O errors reading the file
         :raises: json.JSONDecodeError: if the file is not valid JSON
-        :raises: ValueError: if the required "pagespath" key is missing
+        :raises: ValueError: if the "WhakerPy" section, or its required "pages" or "pagespath" key, is missing
 
         """
-    with codecs.open(filename, 'r', 'utf-8') as f:
+    with open(filename, 'r', encoding='utf-8', newline='') as f:
         _full_data = json.load(f)
     if 'WhakerPy' not in _full_data:
         raise ValueError(f"{filename!r} is missing the required 'WhakerPy' section.")
@@ -398,7 +400,7 @@ Configuration files predating this key are not supported.
 
 ##### Returns
 
-- dict with keys "pagespath", "<page>.html", …
+- dict with keys "pagespath", "pages", …
 
 
 ##### Raises
@@ -406,7 +408,7 @@ Configuration files predating this key are not supported.
 - *FileNotFoundError*: if the file cannot be opened
 - *OSError*: on other I/O errors reading the file
 - *json.JSONDecodeError*: if the file is not valid JSON
-- *ValueError*: if the required "pagespath" key is missing
+- *ValueError*: if the "WhakerPy" section, or its required "pages" or "pagespath" key, is missing
 
 
 
@@ -582,10 +584,10 @@ def _bake(self) -> None:
 
         """
     logging.debug(' -> Set {:s} content to the body->main'.format(self._name))
-    with codecs.open(self._name, 'r', 'utf-8') as fp:
+    with open(self._name, 'r', encoding='utf-8', newline='') as fp:
         lines = fp.readlines()
         if self._htree.get_body_main() is not None:
-            self._htree.body_main.set_value(' '.join(lines))
+            self._htree.body_main.set_value(''.join(lines))
 ```
 
 *Create the dynamic page content in HTML.*
@@ -678,6 +680,9 @@ with start_response.
 
 This class checks if the request comes from a blacklisted URL ASAP.
 
+Only the GET, HEAD and POST methods are supported: any other method is
+answered with a 501.
+
 
 ### Constructor
 
@@ -715,6 +720,8 @@ def __init__(self, default_path: str='', default_filename: str='index.html', web
         self.__policy.configure({'blacklist': self.__web_site_data.blacklist, 'blacklistpath': self.__web_site_data.blacklist_path, 'banlist': self.__web_site_data.banlist, 'signedurl': self.__web_site_data.signed_url, 'config_file': web_json_path, 'entry_file': self.__entry_file, 'static_root': self.__default_path, 'staticspath': self.__web_site_data.staticspath})
         if self.__web_site_data.pagesduration is not None:
             self.__pages_duration = self.__web_site_data.pagesduration
+    else:
+        self.__policy.configure({'static_root': self.__default_path, 'staticspath': ['.']})
 ```
 
 *Initialize the WSGIApplication instance.*
@@ -765,9 +772,151 @@ False is returned if the page already exists or the response has a wrong type.
 
 - (*bool*) True if we successfully added the page
 
+#### keep_status_and_headers
+
+```python
+def keep_status_and_headers(status, headers):
+    response_to_get['status'] = status
+    response_to_get['headers'] = headers
+```
+
+
+
 
 
 ### Protected functions
+
+#### __answer_head
+
+```python
+def __answer_head(self, environ, start_response) -> list:
+    """Answer a HEAD request.
+
+        The response has the status and the headers of the response to a GET
+        request of the same path, and the length of its content, without the
+        content itself.
+
+        :param environ: (dict) WSGI environment dictionary with request data
+        :param start_response: (callable) Function to start the HTTP response
+        :return: (list) An empty response content
+
+        """
+    response_to_get = dict()
+
+    def keep_status_and_headers(status, headers):
+        response_to_get['status'] = status
+        response_to_get['headers'] = headers
+    content = self.__answer(environ, keep_status_and_headers)
+    headers = response_to_get['headers']
+    if 'Content-Length' not in dict(headers):
+        length = 0
+        for chunk in content:
+            length += len(chunk)
+        headers.append(('Content-Length', str(length)))
+    start_response(response_to_get['status'], headers)
+    return [b'']
+```
+
+*Answer a HEAD request.*
+
+The response has the status and the headers of the response to a GET
+request of the same path, and the length of its content, without the
+content itself.
+
+##### Parameters
+
+- **environ**: (*dict*) WSGI environment dictionary with request data
+- **start_response**: (callable) Function to start the HTTP response
+
+
+##### Returns
+
+- (*list*) An empty response content
+
+#### __answer
+
+```python
+def __answer(self, environ, start_response) -> list:
+    """Answer a request with the status, the headers and the content of its response.
+
+        :param environ: (dict) WSGI environment dictionary with request data
+        :param start_response: (callable) Function to start the HTTP response
+        :return: (list|iterator) Response content to send back to the client
+
+        """
+    if 'HTTP_ACCEPT' in environ:
+        environ['Accept'] = environ['HTTP_ACCEPT']
+    handler_utils = HTTPDHandlerUtils(environ, quote(environ['PATH_INFO']), self.__default_file)
+    requested_path = handler_utils.get_path()
+    filepath = self.__site_path(handler_utils.get_path()[1:])
+    page_name = handler_utils.get_page_name()
+    content = self.__check_policy_compliance(requested_path, filepath, environ, start_response)
+    if content is not None:
+        return [content]
+    use_cache = True
+    static_path = None
+    if os.path.exists(filepath) is True:
+        static_path = filepath
+        content, status, mime_type = self.__static_content(handler_utils, static_path)
+    elif os.path.isfile(handler_utils.get_path()[1:]) is True:
+        refused = self.__refused_file(handler_utils.get_path()[1:], start_response)
+        if refused is not None:
+            return [refused]
+        static_path = handler_utils.get_path()[1:]
+        content, status, mime_type = self.__static_content(handler_utils, static_path)
+    else:
+        content, status, mime_type = self.__serve_dynamic_content(page_name, filepath, environ, handler_utils)
+        use_cache = False
+    if isinstance(content, types.GeneratorType):
+        headers = HTTPDHandlerUtils.build_default_headers(filepath, browser_cache=use_cache, varnish=use_cache, mime_type=mime_type)
+        headers.append(('Content-Length', str(os.path.getsize(static_path))))
+        start_response(repr(status), headers)
+        return content
+    headers = HTTPDHandlerUtils.build_default_headers(filepath, content, browser_cache=use_cache, varnish=use_cache, mime_type=mime_type)
+    start_response(repr(status), headers)
+    return [content]
+```
+
+*Answer a request with the status, the headers and the content of its response.*
+
+##### Parameters
+
+- **environ**: (*dict*) WSGI environment dictionary with request data
+- **start_response**: (callable) Function to start the HTTP response
+
+
+##### Returns
+
+- (*list*|iterator) Response content to send back to the client
+
+#### __static_content
+
+```python
+def __static_content(self, handler_utils, filepath: str) -> tuple:
+    """Return the content of a static file, its status and the MIME type of an error page.
+
+        :param handler_utils: (HTTPDHandlerUtils) Handler utils
+        :param filepath: (str) Path of the static file
+        :return: (tuple) (content, status, mime_type) -- mime_type is None for the content of the file
+
+        """
+    content, status = handler_utils.static_content(filepath)
+    if status.code != 200:
+        return (content, status, 'text/html')
+    return (content, status, None)
+```
+
+*Return the content of a static file, its status and the MIME type of an error page.*
+
+##### Parameters
+
+- **handler_utils**: (HTTPDHandlerUtils) Handler utils
+- **filepath**: (*str*) Path of the static file
+
+
+##### Returns
+
+- (*tuple*) (content, status, mime_type) -- mime_type is None for the content of the file
 
 #### __create_dynamic_page
 
@@ -784,7 +933,8 @@ def __create_dynamic_page(self, page_name: str) -> None:
         if page is not None:
             self._pages[page_name] = page
     elif page_name in self.__web_site_data:
-        self._pages[page_name] = web_data(page_name)
+        page_path = os.path.join(self.__default_path, self.__web_site_data.filename(page_name))
+        self._pages[page_name] = web_data(page_path)
 ```
 
 *Create page dynamically from the json config file.*
@@ -834,7 +984,8 @@ def __serve_dynamic_content(self, page_name: str, filepath: str, environ, handle
         :param filepath: (str) Path to the file to bake
         :param environ: (dict) WSGI environment dictionary with request data
         :param handler_utils: (HTTPDHandlerUtils) Handler utils
-        :return: (tuple) Return content and status code
+        :return: (tuple) Return content, status code and the MIME type of an error
+                 page -- the MIME type is None for a baked page
 
         """
     if self.__dynamic_pages[1] is not None and page_name not in self._pages:
@@ -844,22 +995,29 @@ def __serve_dynamic_content(self, page_name: str, filepath: str, environ, handle
     elif page_name in self.__created_pages_time:
         self.__created_pages_time[page_name] = time.time()
     self.__forget_unused_pages()
-    if page_name not in self._pages or filepath != f'{self.__default_path}/{page_name}':
+    if page_name not in self._pages or filepath != self.__site_path(page_name):
         status = HTTPDStatus(404)
-        content = status.to_html(encode=True, msg_error=f'Page not found: {filepath}')
+        content = status.to_html(encode=True, msg_error=f'Page not found: {page_name}')
+        mime_type = 'text/html'
     else:
-        events, accept = handler_utils.process_post(environ['wsgi.input'])
-        is_get = environ.get('REQUEST_METHOD', 'GET').upper() == 'GET'
+        mime_type = None
+        try:
+            events, accept = handler_utils.process_post(environ['wsgi.input'])
+        except ValueError:
+            status = HTTPDStatus(400)
+            content = status.to_html(encode=True, msg_error="The body of the POST request can't be read.")
+            return (content, status, 'text/html')
+        is_get = environ.get('REQUEST_METHOD', 'GET').upper() in ('GET', 'HEAD')
         if is_get is True:
             events = HTTPDHandlerUtils.parse_query_string(environ.get('QUERY_STRING', ''))
         has_to_return_data = HTTPDHandlerUtils.has_to_return_data(accept)
-        content, status = HTTPDHandlerUtils.bakery(self._pages, page_name, environ['PATH_INFO'], events, has_to_return_data)
+        content, status = HTTPDHandlerUtils.bakery(self._pages, page_name, environ, events, has_to_return_data)
         if is_get is True and status.code == 205:
             logging.warning('Ignored unknown GET events {} for page {}'.format(events, page_name))
             status = HTTPDStatus(200)
         if has_to_return_data is False:
             content = self.__policy.finalize_html(content)
-    return (content, status)
+    return (content, status, mime_type)
 ```
 
 *Handle requests for dynamic content or return a 404 if not found.*
@@ -874,7 +1032,38 @@ def __serve_dynamic_content(self, page_name: str, filepath: str, environ, handle
 
 ##### Returns
 
-- (*tuple*) Return content and status code
+- (*tuple*) Return content, status code and the MIME type of an error page -- the MIME type is None for a baked page
+
+#### __site_path
+
+```python
+def __site_path(self, name: str) -> str:
+    """Return the path of a file of the web site.
+
+        The default path is the root of the web site: an empty default path
+        is the current folder, not the root of the disk.
+
+        :param name: (str) Path of the file, relative to the root of the web site
+        :return: (str) Path of the file in the default path
+
+        """
+    filepath = os.path.join(self.__default_path, name)
+    return filepath.replace('//', '/')
+```
+
+*Return the path of a file of the web site.*
+
+The default path is the root of the web site: an empty default path
+is the current folder, not the root of the disk.
+
+##### Parameters
+
+- **name**: (*str*) Path of the file, relative to the root of the web site
+
+
+##### Returns
+
+- (*str*) Path of the file in the default path
 
 #### __check_policy_compliance
 
@@ -945,34 +1134,15 @@ def __call__(self, environ, start_response):
         :return: (bytes|iterable) Response content to send back to the client
 
         """
-    if 'HTTP_ACCEPT' in environ:
-        environ['Accept'] = environ['HTTP_ACCEPT']
-    handler_utils = HTTPDHandlerUtils(environ, environ['PATH_INFO'], self.__default_file)
-    requested_path = handler_utils.get_path()
-    filepath = self.__default_path + handler_utils.get_path()
-    filepath = filepath.replace('//', '/')
-    page_name = handler_utils.get_page_name()
-    content = self.__check_policy_compliance(requested_path, filepath, environ, start_response)
-    if content is not None:
+    method = environ.get('REQUEST_METHOD', 'GET')
+    if method not in ('GET', 'HEAD', 'POST'):
+        status = HTTPDStatus(501)
+        content = status.to_html(encode=True, msg_error='The method of the request is not supported.')
+        start_response(repr(status), [('Content-Type', 'text/html')])
         return [content]
-    use_cache = True
-    if os.path.exists(filepath) is True:
-        content, status = handler_utils.static_content(filepath)
-    elif os.path.isfile(handler_utils.get_path()[1:]) is True:
-        refused = self.__refused_file(handler_utils.get_path()[1:], start_response)
-        if refused is not None:
-            return [refused]
-        content, status = handler_utils.static_content(handler_utils.get_path()[1:])
-    else:
-        content, status = self.__serve_dynamic_content(page_name, filepath, environ, handler_utils)
-        use_cache = False
-    if isinstance(content, types.GeneratorType):
-        headers = HTTPDHandlerUtils.build_default_headers(filepath, content, browser_cache=use_cache, varnish=use_cache)
-        start_response(repr(status), headers)
-        return [c for c in content]
-    headers = HTTPDHandlerUtils.build_default_headers(filepath, content, browser_cache=use_cache, varnish=use_cache)
-    start_response(repr(status), headers)
-    return [content]
+    if method == 'HEAD':
+        return self.__answer_head(environ, start_response)
+    return self.__answer(environ, start_response)
 ```
 
 *Handle WSGI requests.*

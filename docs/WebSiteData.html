@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -62,18 +62,20 @@
 <p><em>Storage class for a web application configuration extracted from a JSON file.</em></p>
 
 <p>This class supports the creation of semi-dynamic HTML pages. Each page entry in the JSON
-is rendered using the same ResponseReceipe instance, with only the 'body->main' content
-loaded from a static file.</p>
+has its own response recipe: with create_pages(), all of them share the same HTMLTree,
+with only the 'body->main' content loaded from a static file.</p>
 
 <p>For each semi-dynamic page, this class stores:
 - the page name (used in the URL),
 - the page title,
+- the page description,
 - the local filename of the main body content.</p>
 
 <p>Example entry in the JSON file:
 "index.html": {
 "title": "Home",
 "main": "index.htm",
+"description": "A short description of the page.",
 "header": true,
 "footer": true
 }</p>
@@ -366,7 +368,7 @@ View Source
 <h5>Returns</h5>
 
 <ul>
-<li>(<em>str</em>) Filled or empty description (less than 160 characters)</li>
+<li>(<em>str</em>) Filled or empty description (at most 160 characters)</li>
 </ul>
 
     </article>
@@ -380,7 +382,7 @@ View Source
 <span class="w">    </span><span class="sd">"""Return the short description of a given page.</span>
 
 <span class="sd">        :param page: (str) Name of an HTML page</span>
-<span class="sd">        :return: (str) Filled or empty description (less than 160 characters)</span>
+<span class="sd">        :return: (str) Filled or empty description (at most 160 characters)</span>
 
 <span class="sd">        """</span>
     <span class="k">if</span> <span class="n">page</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pages</span><span class="p">:</span>
@@ -482,7 +484,7 @@ View Source
 
 <ul>
 <li><strong>web_response</strong>: (BaseResponseRecipe) the class to used to create the pages, WebSiteResponse class used by default</li>
-<li><strong>default_path</strong>: (<em>str</em>) None by default, the default path for all pages</li>
+<li><strong>default_path</strong>: (<em>str</em>) Empty by default, the default path for all pages</li>
 </ul>
 
 <h5>Returns</h5>
@@ -503,7 +505,7 @@ View Source
 
 <span class="sd">        :param web_response: (BaseResponseRecipe) the class to used to create the pages,</span>
 <span class="sd">                            WebSiteResponse class used by default</span>
-<span class="sd">        :param default_path: (str) None by default, the default path for all pages</span>
+<span class="sd">        :param default_path: (str) Empty by default, the default path for all pages</span>
 <span class="sd">        :return: (dict) a dictionary with key = page name and value = the response object</span>
 
 <span class="sd">        """</span>
@@ -581,7 +583,7 @@ Configuration files predating this key are not supported.</p>
 <h5>Returns</h5>
 
 <ul>
-<li>dict with keys "pagespath", "<page>.html", …</li>
+<li>dict with keys "pagespath", "pages", …</li>
 </ul>
 
 <h5>Raises</h5>
@@ -590,7 +592,7 @@ Configuration files predating this key are not supported.</p>
 <li><em>FileNotFoundError</em>: if the file cannot be opened</li>
 <li><em>OSError</em>: on other I/O errors reading the file</li>
 <li><em>json.JSONDecodeError</em>: if the file is not valid JSON</li>
-<li><em>ValueError</em>: if the required "pagespath" key is missing</li>
+<li><em>ValueError</em>: if the "WhakerPy" section, or its required "pages" or "pagespath" key, is missing</li>
 </ul>
 
     </article>
@@ -608,14 +610,14 @@ View Source
 <span class="sd">        Configuration files predating this key are not supported.</span>
 
 <span class="sd">        :param filename: path to JSON configuration file</span>
-<span class="sd">        :return: dict with keys "pagespath", "&lt;page&gt;.html", …</span>
+<span class="sd">        :return: dict with keys "pagespath", "pages", …</span>
 <span class="sd">        :raises: FileNotFoundError: if the file cannot be opened</span>
 <span class="sd">        :raises: OSError: on other I/O errors reading the file</span>
 <span class="sd">        :raises: json.JSONDecodeError: if the file is not valid JSON</span>
-<span class="sd">        :raises: ValueError: if the required "pagespath" key is missing</span>
+<span class="sd">        :raises: ValueError: if the "WhakerPy" section, or its required "pages" or "pagespath" key, is missing</span>
 
 <span class="sd">        """</span>
-    <span class="k">with</span> <span class="n">codecs</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">,</span> <span class="s1">'utf-8'</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">,</span> <span class="s1">'r'</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s1">'utf-8'</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s1">''</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
         <span class="n">_full_data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
     <span class="k">if</span> <span class="s1">'WhakerPy'</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_full_data</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">filename</span><span class="si">!r}</span><span class="s2"> is missing the required 'WhakerPy' section."</span><span class="p">)</span>

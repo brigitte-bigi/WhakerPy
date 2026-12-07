@@ -114,7 +114,8 @@ Responsibilities:
 
 This is the **only place** where:
 
-- server lifecycle is managed
+- server lifecycle is managed, except the shutdown of the server by
+  `HTTPDHandler` when a page answers with the status 410
 - configuration is injected into the server
 
 It does **not**:
@@ -133,7 +134,7 @@ Role:
 Responsibilities:
 
 - define how an application exposes pages
-- map page names to response builders
+- load the body->main content of a page from its file
 - provide default behaviors
 
 This module defines the **contract** an application must satisfy
@@ -178,9 +179,10 @@ Guarantees:
 
 Pages created on demand:
 
-A request for a page name the JSON configuration file does not declare is
-answered by the web page maker, and the recipe it returns is kept under that
-name. Robots ask for names nobody will ask for again, so the number of kept
+When the web page maker has a `bake_response` method, a request for a page
+name the JSON configuration file does not declare is answered by the
+`bake_response()` of the web site data, and the recipe it returns is kept
+under that name. With the default web page maker, such a request gets a 404. Robots ask for names nobody will ask for again, so the number of kept
 recipes grows with no limit.
 
 The `"pagesduration"` key of the `"WhakerPy"` section is a number of

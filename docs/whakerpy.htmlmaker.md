@@ -18,7 +18,7 @@
 ```python
 def __init__(self, rtype):
     self._status = 9110
-    self.parameter = error(self._status) + error(self._status, 'globals').format(rtype)
+    self.parameter = error(self._status).format(rtype)
 ```
 
 
@@ -67,7 +67,7 @@ Invalid HTML node tag '{!s:s}'.
 ```python
 def __init__(self, value):
     self._status = 9320
-    self.parameter = error(self._status) + error(self._status, 'globals').format(value)
+    self.parameter = error(self._status).format(value)
 ```
 
 
@@ -116,7 +116,7 @@ Invalid node '{!s:s}' for data '{!s:s}'.
 ```python
 def __init__(self, data_name, value):
     self._status = 9400
-    self.parameter = error(self._status) + error(self._status, 'globals').format(value, data_name)
+    self.parameter = error(self._status).format(value, data_name)
 ```
 
 
@@ -165,7 +165,7 @@ Invalid HTML node attribute '{!s:s}'.
 ```python
 def __init__(self, value):
     self._status = 9330
-    self.parameter = error(self._status) + error(self._status, 'globals').format(value)
+    self.parameter = error(self._status).format(value)
 ```
 
 
@@ -214,7 +214,7 @@ Invalid HTML child node tag '{!s:s}'.
 ```python
 def __init__(self, value):
     self._status = 9325
-    self.parameter = error(self._status) + error(self._status, 'globals').format(value)
+    self.parameter = error(self._status).format(value)
 ```
 
 
@@ -263,7 +263,7 @@ Invalid HTML node identifier '{!s:s}'.
 ```python
 def __init__(self, value):
     self._status = 9310
-    self.parameter = error(self._status) + error(self._status, 'globals').format(value)
+    self.parameter = error(self._status).format(value)
 ```
 
 
@@ -312,7 +312,7 @@ Expected HTML node identifier {:s}. Got '{!s:s}' instead.
 ```python
 def __init__(self, expected, value):
     self._status = 9410
-    self.parameter = error(self._status) + error(self._status, 'globals').format(expected, value)
+    self.parameter = error(self._status).format(expected, value)
 ```
 
 
@@ -361,7 +361,7 @@ Expected HTML Parent node identifier {:s}. Got '{!s:s}' instead.
 ```python
 def __init__(self, expected, value):
     self._status = 9312
-    self.parameter = error(self._status) + error(self._status, 'globals').format(expected, value)
+    self.parameter = error(self._status).format(expected, value)
 ```
 
 
@@ -404,7 +404,7 @@ def __str__(self):
 
     >>> d = Doctype()
     >>> d.serialize()
-    >>> '<!DOCTYPE html>'
+    >>> '<!DOCTYPE html>\n\n'
 
 All HTML documents must start with a &lt;!DOCTYPE&gt; declaration.
 The declaration is **not** an HTML tag. It is an "information" to the
@@ -574,6 +574,8 @@ def __init__(self, parent: str, identifier: str, src: str):
 *Represent a horizontal line with &lt;hr&gt; tag.*
 
 The &lt;hr&gt; tag only supports the Global Attributes in HTML.
+ARIA in HTML also allows the role attribute and the aria-* attributes
+on it. The attribute names are converted in lower case.
 
 
 ### Constructor
@@ -609,9 +611,10 @@ def check_attribute(self, key: str) -> str:
         """
     try:
         key = str(key)
+        key = key.lower()
     except Exception:
-        raise NodeAttributeError(key)
-    if key not in HTML_GLOBAL_ATTR and key.startswith('data-') is False and (key.startswith('aria-') is False):
+        raise NodeAttributeError(type(key))
+    if key not in HTML_GLOBAL_ATTR and key.startswith('data-') is False and (key.startswith('aria-') is False) and (key != 'role'):
         raise NodeAttributeError(key)
     return key
 ```
@@ -636,7 +639,8 @@ def check_attribute(self, key: str) -> str:
 
 *Represent a new line with &lt;br&gt; tag.*
 
-The &lt;br&gt; tag does not support any attribute.
+The &lt;br&gt; tag supports the Global Attributes in HTML. Among the
+ARIA attributes, ARIA in HTML allows only role and aria-hidden on it.
 
 
 ### Constructor
@@ -663,18 +667,33 @@ def __init__(self, parent: str):
 
 ```python
 def check_attribute(self, key: str) -> str:
-    """Override. Raise an exception because no attribute is supported.
+    """Override. Accept the Global Attributes, role and aria-hidden only.
 
+        :return: key (str) The key in lower case
+        :raises: NodeAttributeError: if given key can't be converted to string
         :raises: NodeAttributeError: The attribute can't be assigned to this element.
 
         """
-    raise NodeAttributeError(key)
+    try:
+        key = str(key)
+        key = key.lower()
+    except Exception:
+        raise NodeAttributeError(type(key))
+    if key not in HTML_GLOBAL_ATTR and key.startswith('data-') is False and (key != 'role') and (key != 'aria-hidden'):
+        raise NodeAttributeError(key)
+    return key
 ```
 
-*Override. Raise an exception because no attribute is supported.*
+*Override. Accept the Global Attributes, role and aria-hidden only.*
+
+##### Returns
+
+- key(*str*) The key in lower case
+
 
 ##### Raises
 
+- *NodeAttributeError*: if given key can't be converted to string
 - *NodeAttributeError*: The attribute can't be assigned to this element.
 
 
@@ -820,7 +839,7 @@ is in the list of accepted attributes.
 
 ```python
 def __init__(self, parent, identifier, attributes=dict()):
-    """Create an input node. Default type is 'text'.
+    """Create a button node. Default type is 'button'.
 
     """
     super(HTMLButtonNode, self).__init__(parent, identifier, 'button', attributes=attributes)
@@ -832,7 +851,7 @@ def __init__(self, parent, identifier, attributes=dict()):
         self.add_attribute('type', 'button')
 ```
 
-*Create an input node. Default type is 'text'.*
+*Create a button node. Default type is 'button'.*
 
 
 
@@ -1240,7 +1259,7 @@ def check_attribute(self, key) -> str:
     """Raises NodeAttributeError if key is not a valid attribute.
 
         :param key: (any) An attribute
-        :raises: NodeAttributeError: The attribute can't be assigned to this element.
+        :raises: NodeAttributeError: The attribute is not a known HTML attribute.
         :raises: NodeAttributeError: if given key can't be converted to string
         :return: key (str) valid key
 
@@ -1249,7 +1268,7 @@ def check_attribute(self, key) -> str:
         key = str(key)
         key = key.lower()
     except Exception:
-        raise NodeAttributeError(key)
+        raise NodeAttributeError(type(key))
     if key not in HTML_GLOBAL_ATTR and key.startswith('data-') is False and (key.startswith('aria-') is False) and (key not in HTML_VISIBLE_ATTR) and (key not in HTML_TAG_ATTR.keys()) and (key not in ARIA_TAG_ATTR.keys()):
         raise NodeAttributeError(key)
     return key
@@ -1264,7 +1283,7 @@ def check_attribute(self, key) -> str:
 
 ##### Raises
 
-- *NodeAttributeError*: The attribute can't be assigned to this element.
+- *NodeAttributeError*: The attribute is not a known HTML attribute.
 - *NodeAttributeError*: if given key can't be converted to string
 
 
@@ -1333,6 +1352,7 @@ def add_attribute(self, key: str, value) -> str:
         :return: key (str) valid assigned key
 
         """
+    key = self.check_attribute(key)
     if key not in self._attributes:
         self.set_attribute(key, value)
     elif self._attributes[key] is not None:
@@ -1565,6 +1585,7 @@ def __init__(self, parent: str, identifier: str, tag: str, attributes=dict(), va
 
     :param parent: (str) Parent identifier
     :param identifier: (str) This node identifier
+    :param value: (str) Optional content of the tag, converted into a string
     :raises: NodeTagError: Invalid tag. Not in the HTML_TAGS list.
 
     """
@@ -1572,7 +1593,9 @@ def __init__(self, parent: str, identifier: str, tag: str, attributes=dict(), va
     super(HTMLNode, self).__init__(parent, identifier, tag, attributes)
     if self.tag not in HTML_TAGS.keys():
         raise NodeTagError(tag)
-    self._value = value
+    self._value = None
+    if value is not None:
+        self.set_value(value)
 ```
 
 *Create a tag node to represent any HTML element.*
@@ -1581,6 +1604,7 @@ def __init__(self, parent: str, identifier: str, tag: str, attributes=dict(), va
 
 - **parent**: (*str*) Parent identifier
 - **identifier**: (*str*) This node identifier
+- **value**: (*str*) Optional content of the tag, converted into a string
 
 
 ##### Raises
@@ -1668,20 +1692,59 @@ def insert_child(self, pos, node) -> None:
 def title(self, title) -> None:
     """Set the title to the header.
 
+        The title node is created if the header does not have it yet.
+
         :param title: (str) The page title (expected short!)
 
         """
+    title_node = None
     for child in self._children:
         if child.identifier == 'title':
-            child.set_value(title)
-            break
+            title_node = child
+    if title_node is None:
+        title_node = HTMLNode(self.identifier, 'title', 'title')
+        self._children.append(title_node)
+    title_node.set_value(title)
 ```
 
 *Set the title to the header.*
 
+The title node is created if the header does not have it yet.
+
 ##### Parameters
 
 - **title**: (*str*) The page title (expected short!)
+
+#### description
+
+```python
+def description(self, description) -> None:
+    """Set the description meta tag to the header.
+
+        The description is the content of the meta tag named "description".
+        This meta tag is created if the header does not have it yet.
+
+        :param description: (str) The page description (expected short!)
+
+        """
+    meta_node = None
+    for child in self._children:
+        if child.identifier == 'description':
+            meta_node = child
+    if meta_node is None:
+        meta_node = EmptyNode(self.identifier, 'description', 'meta', attributes={'name': 'description'})
+        self._children.append(meta_node)
+    meta_node.set_attribute('content', description)
+```
+
+*Set the description meta tag to the header.*
+
+The description is the content of the meta tag named "description".
+This meta tag is created if the header does not have it yet.
+
+##### Parameters
+
+- **description**: (*str*) The page description (expected short!)
 
 #### meta
 
@@ -1739,7 +1802,7 @@ def link(self, rel: str, href: str, link_type: str=None) -> None:
 
 ```python
 def script(self, src, script_type) -> None:
-    """Add a meta tag to the header.
+    """Add a script tag to the header.
 
         :param src: (str) Script source file or Script content
         :param script_type: (str) Script type or None if script content
@@ -1759,7 +1822,7 @@ def script(self, src, script_type) -> None:
         self._children.append(child_node)
 ```
 
-*Add a meta tag to the header.*
+*Add a script tag to the header.*
 
 ##### Parameters
 
@@ -1772,7 +1835,7 @@ def script(self, src, script_type) -> None:
 def css(self, css_content) -> None:
     """Append css style content.
 
-        :param script_content: (str) CSS content
+        :param css_content: (str) CSS content
 
         """
     child_node = HTMLNode(self.identifier, None, 'style', value=str(css_content))
@@ -1783,7 +1846,7 @@ def css(self, css_content) -> None:
 
 ##### Parameters
 
-- **script_content**: (*str*) CSS content
+- **css_content**: (*str*) CSS content
 
 
 
@@ -1802,13 +1865,13 @@ def css(self, css_content) -> None:
 
 ```python
 def __init__(self, parent):
-    """Create the main node.
+    """Create the header node.
 
     """
     super(HTMLHeaderNode, self).__init__(parent, 'body_header', 'header')
 ```
 
-*Create the main node.*
+*Create the header node.*
 
 
 
@@ -1965,8 +2028,8 @@ The following properties allow to access to "html" children nodes:
     >>> # Save into a file
     >>> htree.serialize_to_file("/path/to/file.html")
 
-This class does not support yet the global attributes -- i.e. attributes
-that can be used with all HTML elements.
+The global attributes -- i.e. attributes that can be used with all HTML
+elements -- are supported.
 See <https://www.w3schools.com/TAgs/ref_standardattributes.asp>
 
 
@@ -1982,7 +2045,7 @@ def __init__(self, identifier: str):
     structure. The HTML tree has 2 children: a doctype and an HTML element.
     The HTML node has 2 children: the "head" and the "body". The body
     has 5 children: "header", "nav", "main", "footer", "script".
-    The empty nodes are not serialized.
+    The empty nodes are not serialized, except the "head" and the "main".
 
     :param identifier: (str) An identifier for the tree node.
 
@@ -2006,7 +2069,7 @@ The created tree matches the HTML5 recommendations for the document
 structure. The HTML tree has 2 children: a doctype and an HTML element.
 The HTML node has 2 children: the "head" and the "body". The body
 has 5 children: "header", "nav", "main", "footer", "script".
-The empty nodes are not serialized.
+The empty nodes are not serialized, except the "head" and the "main".
 
 ##### Parameters
 
@@ -2045,7 +2108,7 @@ def add_html_attribute(self, key: str, value: str) -> None:
         :param key: (str) Key property of an HTML attribute
         :param value: (str) Value of the attribute
 
-        :Raises: NodeTypeError: if key or value is not a string
+        :Raises: NodeAttributeError: if given key can't be converted to string
         :Raises: NodeAttributeError: if unknown key.
 
         """
@@ -2061,7 +2124,7 @@ def add_html_attribute(self, key: str, value: str) -> None:
 
 ##### Raises
 
-- *NodeTypeError*: if key or value is not a string
+- *NodeAttributeError*: if given key can't be converted to string
 - *NodeAttributeError*: if unknown key.
 
 #### get_body_attribute_value
@@ -2096,7 +2159,7 @@ def add_body_attribute(self, key: str, value: str) -> str:
 
         :param key: (str) Key property of an HTML attribute
         :param value: (str) Value of the attribute
-        :Raises: NodeTypeError: if key or value is not a string
+        :raises: NodeAttributeError: if given key can't be converted to string
         :raises: NodeAttributeError: if unknown key
         :return: normalized key
 
@@ -2114,7 +2177,7 @@ def add_body_attribute(self, key: str, value: str) -> str:
 
 ##### Raises
 
-- *NodeTypeError*: if key or value is not a string
+- *NodeAttributeError*: if given key can't be converted to string
 - *NodeAttributeError*: if unknown key
 
 
@@ -2523,7 +2586,7 @@ def button(self, value: str, on_clik: str, identifier: str=None, class_name: str
         :return: (HTMLNode) The button node created
 
         """
-    attributes = {'onclik': on_clik}
+    attributes = {'onclick': on_clik}
     if identifier is not None:
         attributes['id'] = identifier
     if class_name is not None:
@@ -2549,7 +2612,7 @@ def button(self, value: str, on_clik: str, identifier: str=None, class_name: str
 #### image
 
 ```python
-def image(self, src: str, alt_text: str, identifier: str=None, class_name: str=None) -> HTMLNode:
+def image(self, src: str, alt_text: str, identifier: str=None, class_name: str=None) -> EmptyNode:
     """Add an image to the body->main.
 
         :param src: (str) The path of the image file
@@ -2557,7 +2620,7 @@ def image(self, src: str, alt_text: str, identifier: str=None, class_name: str=N
         :param identifier: (str) Optional, the identifier of the node (and also the id of the tag in the html generated)
         :param class_name: (str) Optional, the classes attribute for css of the button tag
 
-        :return: (HTMLNode) The image node created
+        :return: (EmptyNode) The image node created
 
         """
     attributes = {'src': src, 'alt': alt_text}
@@ -2565,7 +2628,7 @@ def image(self, src: str, alt_text: str, identifier: str=None, class_name: str=N
         attributes['id'] = identifier
     if class_name is not None:
         attributes['class'] = class_name
-    img = HTMLNode(self.body_main.identifier, identifier, 'img', attributes=attributes)
+    img = EmptyNode(self.body_main.identifier, identifier, 'img', attributes=attributes)
     self.body_main.append_child(img)
     return img
 ```
@@ -2581,7 +2644,7 @@ def image(self, src: str, alt_text: str, identifier: str=None, class_name: str=N
 
 ##### Returns
 
-- (HTMLNode) The image node created
+- (EmptyNode) The image node created
 
 #### set_title
 
@@ -2616,7 +2679,7 @@ def add_link(self, rel, href, link_type=None):
 def add_css(self, filename):
     with open(filename) as f:
         content = f.readlines()
-    self.head.css('\n'.join(content))
+    self.head.css(''.join(content))
 ```
 
 

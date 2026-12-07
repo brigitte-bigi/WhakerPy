@@ -84,7 +84,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
             - "blacklist": list of blacklisted user agents
             - "blacklistpath": list of blacklisted URL paths
             - "banlist": file and duration of the temporary ban of addresses
-            - "signedurl": signed URL path
+            - "signedurl": dict of the signed URLs (secret, ttl, protect, querykeys)
             - "default_path": the root of the web site
             - "staticspath": list of the folders of the web site to be served
 

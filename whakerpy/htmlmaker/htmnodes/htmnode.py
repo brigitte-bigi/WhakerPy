@@ -54,9 +54,9 @@ class TagNode(BaseTagNode):
 
     This class can deal with elements like for example:
 
-        - &lt;tag/&gt;
-        - &lt;tag k=v /&gt;
-        - &lt;tag k1=v1 k2=v2 k3/&gt;
+        - &lt;tag&gt;&lt;/tag&gt;
+        - &lt;tag k=v&gt;&lt;/tag&gt;
+        - &lt;tag k1=v1 k2=v2 k3&gt;&lt;/tag&gt;
         - &lt;tag&gt; value [children]* &lt;/tag&gt;
         - &lt;tag k=v&gt; value &lt;/tag&gt;
         - &lt;tag k1=v1 k2=v2 k3&gt; value &lt;/tag&gt;
@@ -95,7 +95,7 @@ class TagNode(BaseTagNode):
     # -----------------------------------------------------------------------
 
     def get_nidx_child(self, child_idx: int):
-        """Return a direct child of the node or None.
+        """Return a direct child of the node.
 
         :param child_idx: (int) Child index
         :return: (HTMLNode)

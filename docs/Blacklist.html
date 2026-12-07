@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -214,7 +214,9 @@ Otherwise, entries are loaded from a text file (one entry per line).</p>
 <ul>
 <li><em>TypeError</em>: filepath is not a string.</li>
 <li><em>IOError</em>: file does not exist.</li>
-<li><em>ValueError</em>: JSON content is invalid, or json_key is not a list.</li>
+<li><em>ValueError</em>: JSON content is invalid.</li>
+<li><em>KeyError</em>: the JSON file has no 'WhakerPy' section.</li>
+<li><em>TypeError</em>: the 'WhakerPy' section is not a dict, or json_key is not a list.</li>
 </ul>
 
 <h5>Returns</h5>
@@ -240,7 +242,9 @@ View Source
 <span class="sd">        :param json_key: (str) Key of the blacklist list in JSON files.</span>
 <span class="sd">        :raises: TypeError: filepath is not a string.</span>
 <span class="sd">        :raises: IOError: file does not exist.</span>
-<span class="sd">        :raises: ValueError: JSON content is invalid, or json_key is not a list.</span>
+<span class="sd">        :raises: ValueError: JSON content is invalid.</span>
+<span class="sd">        :raises: KeyError: the JSON file has no 'WhakerPy' section.</span>
+<span class="sd">        :raises: TypeError: the 'WhakerPy' section is not a dict, or json_key is not a list.</span>
 <span class="sd">        :return: (int) Number of loaded entries.</span>
 
 <span class="sd">        """</span>
@@ -297,7 +301,7 @@ View Source
     <span class="n">_section</span> <span class="o">=</span> <span class="n">_full_data</span><span class="p">[</span><span class="s1">'WhakerPy'</span><span class="p">]</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">_section</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"JSON key 'WhakerPy' must be a dict."</span><span class="p">)</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">_section</span><span class="p">)</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">configure</span><span class="p">(</span><span class="n">_section</span><span class="p">,</span> <span class="n">json_key</span><span class="p">)</span>
 </code></pre></div>
 
     </details>

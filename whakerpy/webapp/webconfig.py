@@ -47,8 +47,8 @@ class WebSiteData:
     """Storage class for a web application configuration extracted from a JSON file.
 
     This class supports the creation of semi-dynamic HTML pages. Each page entry in the JSON
-    is rendered using the same ResponseReceipe instance, with only the 'body->main' content
-    loaded from a static file.
+    has its own response recipe: with create_pages(), all of them share the same HTMLTree,
+    with only the 'body->main' content loaded from a static file.
 
     For each semi-dynamic page, this class stores:
       - the page name (used in the URL),
@@ -201,7 +201,7 @@ class WebSiteData:
         """Return the short description of a given page.
 
         :param page: (str) Name of an HTML page
-        :return: (str) Filled or empty description (less than 160 characters)
+        :return: (str) Filled or empty description (at most 160 characters)
 
         """
         if page in self._pages:
@@ -248,7 +248,7 @@ class WebSiteData:
 
         :param web_response: (BaseResponseRecipe) the class to used to create the pages,
                             WebSiteResponse class used by default
-        :param default_path: (str) None by default, the default path for all pages
+        :param default_path: (str) Empty by default, the default path for all pages
         :return: (dict) a dictionary with key = page name and value = the response object
 
         """
@@ -287,11 +287,11 @@ class WebSiteData:
         Configuration files predating this key are not supported.
 
         :param filename: path to JSON configuration file
-        :return: dict with keys "pagespath", "<page>.html", …
+        :return: dict with keys "pagespath", "pages", …
         :raises: FileNotFoundError: if the file cannot be opened
         :raises: OSError: on other I/O errors reading the file
         :raises: json.JSONDecodeError: if the file is not valid JSON
-        :raises: ValueError: if the required "pagespath" key is missing
+        :raises: ValueError: if the "WhakerPy" section, or its required "pages" or "pagespath" key, is missing
 
         """
         # may raise FileNotFoundError / OSError here

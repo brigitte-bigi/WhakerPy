@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -128,7 +128,8 @@ of the BaseResponseRecipe class.</li>
 - "blacklist": list of blacklisted user agents
 - "blacklistpath": list of blacklisted URL paths
 - "banlist": file and duration of the temporary ban of addresses
-- "signedurl": signed URL path
+- "signedurl": dict of the signed URLs (secret, ttl, protect, querykeys)
+- "default_path": the root of the web site
 - "staticspath": list of the folders of the web site to be served</p>
 
 <h5>Parameters</h5>
@@ -156,13 +157,14 @@ View Source
 <span class="sd">            - "blacklist": list of blacklisted user agents</span>
 <span class="sd">            - "blacklistpath": list of blacklisted URL paths</span>
 <span class="sd">            - "banlist": file and duration of the temporary ban of addresses</span>
-<span class="sd">            - "signedurl": signed URL path</span>
+<span class="sd">            - "signedurl": dict of the signed URLs (secret, ttl, protect, querykeys)</span>
+<span class="sd">            - "default_path": the root of the web site</span>
 <span class="sd">            - "staticspath": list of the folders of the web site to be served</span>
 
 <span class="sd">        :param kwargs: (dict) Configuration dictionary.</span>
 
 <span class="sd">        """</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s1">'blacklist'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'blacklist'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'blacklistpath'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'blacklistpath'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'banlist'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'banlist'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'signedurl'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'signedurl'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'static_root'</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">getcwd</span><span class="p">(),</span> <span class="s1">'staticspath'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'staticspath'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)})</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_policy</span><span class="o">.</span><span class="n">configure</span><span class="p">({</span><span class="s1">'blacklist'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'blacklist'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'blacklistpath'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'blacklistpath'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'banlist'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'banlist'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'signedurl'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'signedurl'</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="s1">'static_root'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'default_path'</span><span class="p">,</span> <span class="s1">''</span><span class="p">),</span> <span class="s1">'staticspath'</span><span class="p">:</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'staticspath'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)})</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">_create_pages</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 </code></pre></div>
 

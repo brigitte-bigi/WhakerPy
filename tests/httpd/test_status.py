@@ -48,6 +48,7 @@ class TestHTTPDExceptions(unittest.TestCase):
             self.assertTrue(isinstance(e, HTTPDValueError))
             self.assertTrue("0377" in str(e))
             self.assertEqual(377, e.status)
+            self.assertEqual(":ERROR 0377: Invalid HTTPD status code value 'value'.", e.parameter)
 
 # ---------------------------------------------------------------------------
 

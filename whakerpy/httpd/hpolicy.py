@@ -96,7 +96,7 @@ class HTTPDPolicy:
         - "blacklist": optional, the user agents to reject
         - "blacklistpath": optional, the URL paths to reject
         - "banlist": optional, the file and the duration of the temporary ban
-        - "signedurl": optional (filepath or json dict, depending on SignedURL.load)
+        - "signedurl": optional, the dict of the signed URLs (secret, ttl, protect, querykeys)
         - "config_file": optional, the configuration file to never serve
         - "entry_file": optional, the file that built the application
         - "static_root": optional, the root of the web site

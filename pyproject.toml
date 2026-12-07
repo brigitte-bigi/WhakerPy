@@ -10,7 +10,7 @@
 
 [project]
     name = "WhakerPy"
-    version = "3.0"
+    version = "3.1"
     authors = [{ name="Brigitte Bigi", email="contact@sppas.org" }]
     description = "Web HTML maker in Python - a light web application framework"
     readme = "README.md"

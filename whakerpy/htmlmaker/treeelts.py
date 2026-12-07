@@ -165,7 +165,7 @@ class HTMLHeadNode(HTMLNode):
     # -----------------------------------------------------------------------
 
     def script(self, src, script_type) -> None:
-        """Add a meta tag to the header.
+        """Add a script tag to the header.
 
         :param src: (str) Script source file or Script content
         :param script_type: (str) Script type or None if script content
@@ -191,7 +191,7 @@ class HTMLHeadNode(HTMLNode):
     def css(self, css_content) -> None:
         """Append css style content.
 
-        :param script_content: (str) CSS content
+        :param css_content: (str) CSS content
 
         """
         child_node = HTMLNode(self.identifier, None, "style", value=str(css_content))
@@ -205,7 +205,7 @@ class HTMLHeaderNode(HTMLNode):
 
     """
     def __init__(self, parent):
-        """Create the main node.
+        """Create the header node.
 
         """
         super(HTMLHeaderNode, self).__init__(parent, "body_header", "header")

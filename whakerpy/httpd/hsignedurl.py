@@ -56,7 +56,9 @@ class SignedURL:
     No cookie. No server-side storage. Python standard library only.
 
     :example:
-    >>> signer = SignedURL(secret='YOUR_PRIVATE_SECRET')
+    >>> signer = SignedURL()
+    >>> signer.configure({"signedurl": {"secret": "YOUR_PRIVATE_SECRET", "ttl": 120, "protect": [],
+    ...                                 "querykeys": {"ts": "ts", "sig": "sig"}}})
     >>> url = signer.sign('/text_12345.html', ttl_seconds=120)
     >>> ok = signer.verify('/text_12345.html', query_string, ttl_seconds=120)
 

@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -188,7 +188,8 @@ It implements <strong>transport, routing, and security policies</strong>.</p>
 <ol>
 <li>extract the query string, then normalize the path</li>
 <li>delegate the request to the server policy (<code>policy_check</code>)</li>
-<li>serve a static file when it exists, else bake the dynamic page</li>
+<li>for a GET, serve a static file when it exists, else bake the dynamic page;
+a POST always bakes the dynamic page</li>
 <li>send the response</li>
 </ol>
 
@@ -198,6 +199,9 @@ carries it in its body: both are parsed into the same <code>events</code> dictio
 submission, query parameters the recipe does not handle (status <code>205</code>) do
 not prevent the page from being served: the baked page is returned with a
 <code>200</code>.</p>
+
+<p>A <code>HEAD</code> is answered with the status and the headers of a <code>GET</code> of the same
+path, without the content.</p>
 
 <p>No security logic exists here.</p>
 
@@ -213,6 +217,7 @@ not prevent the page from being served: the baked page is returned with a
 <p>Current policies implemented:</p>
 
 <ul>
+<li>refusal of a path with a null character, answered with a 400 page</li>
 <li>temporary ban of the client addresses that met a forbidden URL path</li>
 <li>blacklist of user agents</li>
 <li>blacklist of URL paths</li>
@@ -223,13 +228,16 @@ not prevent the page from being served: the baked page is returned with a
 
 <p>A static file is served only if it is placed in the root of the web site, or
 in one of the folders of the <code>"staticspath"</code> key. Without that key, no
-sub-folder is served. A hidden file of the root, whose name starts with a
+sub-folder is served. The root of the web site, which holds the folders of
+the <code>"staticspath"</code> key, is its <code>default_path</code> folder: the <code>default_path</code>
+parameter of <code>WSGIApplication</code>, or the <code>default_path</code> key of
+<code>BaseHTTPDServer.configure()</code>. A hidden file of the root, whose name starts with a
 dot, is never served, except in a declared folder.</p>
 
 <p>Two files are never served, whatever their read permissions: the
 configuration file of a web site, because it holds the secret of the signed
-URLs, and the file that built the WSGI application, the one the server
-loads. The application gives both paths to the policy — it knows the file
+URLs, and the file that built the WSGI application, the one that calls its
+constructor. The application gives both paths to the policy — it knows the file
 that built it without being told its name — and <code>check_file()</code> compares the
 resolved path of a static file with them before that file is served.</p>
 
@@ -395,7 +403,8 @@ one address between many readers</li>
 <li>HTML error generation</li>
 <li>content baking helpers</li>
 <li>MIME utilities</li>
-<li>query string parsing (<code>parse_query_string</code>, shared by GET and POST)</li>
+<li>query string parsing (<code>parse_query_string</code>, for GET and HEAD; the body of
+a POST is parsed by <code>process_post</code>)</li>
 </ul>
 
 <p>No policy logic here.</p>
@@ -438,14 +447,14 @@ one address between many readers</li>
 ↓
 HTTPDHandler / WSGIApplication
 ↓
-HTTPDPolicy.check(path, query, headers)
+HTTPDPolicy.check(path, query, headers, client<em>address)
 ↓
-├─ rejected → standard HTML error response
+├─ rejected → error response (an empty body for a blacklisted or banned request)
 └─ allowed → content resolution
 ├─ static file
 └─ dynamic page (bakery)
 ↓
-HTTPDPolicy.finalize_html (HTML only)
+HTTPDPolicy.finalize</em>html (HTML of a dynamic page only)
 ↓
 response sent</p>
 

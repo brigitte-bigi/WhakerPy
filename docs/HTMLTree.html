@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -121,8 +121,8 @@ The following properties allow to access to "html" children nodes:</p>
  <span class="o">&gt;&gt;&gt;</span> <span class="n">htree</span><span class="o">.</span><span class="n">serialize_to_file</span><span class="p">(</span><span class="s2">"/path/to/file.html"</span><span class="p">)</span>
 </code></pre></div>
 
-<p>This class does not support yet the global attributes -- i.e. attributes
-that can be used with all HTML elements.
+<p>The global attributes -- i.e. attributes that can be used with all HTML
+elements -- are supported.
 See <a href="https://www.w3schools.com/TAgs/ref_standardattributes.asp">https://www.w3schools.com/TAgs/ref_standardattributes.asp</a></p>
 
     </article>
@@ -138,7 +138,7 @@ See <a href="https://www.w3schools.com/TAgs/ref_standardattributes.asp">https://
 structure. The HTML tree has 2 children: a doctype and an HTML element.
 The HTML node has 2 children: the "head" and the "body". The body
 has 5 children: "header", "nav", "main", "footer", "script".
-The empty nodes are not serialized.</p>
+The empty nodes are not serialized, except the "head" and the "main".</p>
 
 <h5>Parameters</h5>
 
@@ -160,7 +160,7 @@ View Source
 <span class="sd">    structure. The HTML tree has 2 children: a doctype and an HTML element.</span>
 <span class="sd">    The HTML node has 2 children: the "head" and the "body". The body</span>
 <span class="sd">    has 5 children: "header", "nav", "main", "footer", "script".</span>
-<span class="sd">    The empty nodes are not serialized.</span>
+<span class="sd">    The empty nodes are not serialized, except the "head" and the "main".</span>
 
 <span class="sd">    :param identifier: (str) An identifier for the tree node.</span>
 
@@ -244,7 +244,7 @@ View Source
 <h5>Raises</h5>
 
 <ul>
-<li><em>NodeTypeError</em>: if key or value is not a string</li>
+<li><em>NodeAttributeError</em>: if given key can't be converted to string</li>
 <li><em>NodeAttributeError</em>: if unknown key.</li>
 </ul>
 
@@ -261,7 +261,7 @@ View Source
 <span class="sd">        :param key: (str) Key property of an HTML attribute</span>
 <span class="sd">        :param value: (str) Value of the attribute</span>
 
-<span class="sd">        :Raises: NodeTypeError: if key or value is not a string</span>
+<span class="sd">        :Raises: NodeAttributeError: if given key can't be converted to string</span>
 <span class="sd">        :Raises: NodeAttributeError: if unknown key.</span>
 
 <span class="sd">        """</span>
@@ -323,7 +323,7 @@ View Source
 <h5>Raises</h5>
 
 <ul>
-<li><em>NodeTypeError</em>: if key or value is not a string</li>
+<li><em>NodeAttributeError</em>: if given key can't be converted to string</li>
 <li><em>NodeAttributeError</em>: if unknown key</li>
 </ul>
 
@@ -345,7 +345,7 @@ View Source
 
 <span class="sd">        :param key: (str) Key property of an HTML attribute</span>
 <span class="sd">        :param value: (str) Value of the attribute</span>
-<span class="sd">        :Raises: NodeTypeError: if key or value is not a string</span>
+<span class="sd">        :raises: NodeAttributeError: if given key can't be converted to string</span>
 <span class="sd">        :raises: NodeAttributeError: if unknown key</span>
 <span class="sd">        :return: normalized key</span>
 
@@ -989,7 +989,7 @@ View Source
 <span class="sd">        :return: (HTMLNode) The button node created</span>
 
 <span class="sd">        """</span>
-    <span class="n">attributes</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'onclik'</span><span class="p">:</span> <span class="n">on_clik</span><span class="p">}</span>
+    <span class="n">attributes</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'onclick'</span><span class="p">:</span> <span class="n">on_clik</span><span class="p">}</span>
     <span class="k">if</span> <span class="n">identifier</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">attributes</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span> <span class="o">=</span> <span class="n">identifier</span>
     <span class="k">if</span> <span class="n">class_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -1019,7 +1019,7 @@ View Source
 <h5>Returns</h5>
 
 <ul>
-<li>(HTMLNode) The image node created</li>
+<li>(EmptyNode) The image node created</li>
 </ul>
 
     </article>
@@ -1029,7 +1029,7 @@ View Source
     <summary>
 View Source
     </summary>
-<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">image</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">src</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">alt_text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">identifier</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">class_name</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">HTMLNode</span><span class="p">:</span>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">image</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">src</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">alt_text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">identifier</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">class_name</span><span class="p">:</span> <span class="nb">str</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">EmptyNode</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Add an image to the body-&gt;main.</span>
 
 <span class="sd">        :param src: (str) The path of the image file</span>
@@ -1037,7 +1037,7 @@ View Source
 <span class="sd">        :param identifier: (str) Optional, the identifier of the node (and also the id of the tag in the html generated)</span>
 <span class="sd">        :param class_name: (str) Optional, the classes attribute for css of the button tag</span>
 
-<span class="sd">        :return: (HTMLNode) The image node created</span>
+<span class="sd">        :return: (EmptyNode) The image node created</span>
 
 <span class="sd">        """</span>
     <span class="n">attributes</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'src'</span><span class="p">:</span> <span class="n">src</span><span class="p">,</span> <span class="s1">'alt'</span><span class="p">:</span> <span class="n">alt_text</span><span class="p">}</span>
@@ -1045,7 +1045,7 @@ View Source
         <span class="n">attributes</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span> <span class="o">=</span> <span class="n">identifier</span>
     <span class="k">if</span> <span class="n">class_name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">attributes</span><span class="p">[</span><span class="s1">'class'</span><span class="p">]</span> <span class="o">=</span> <span class="n">class_name</span>
-    <span class="n">img</span> <span class="o">=</span> <span class="n">HTMLNode</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">body_main</span><span class="o">.</span><span class="n">identifier</span><span class="p">,</span> <span class="n">identifier</span><span class="p">,</span> <span class="s1">'img'</span><span class="p">,</span> <span class="n">attributes</span><span class="o">=</span><span class="n">attributes</span><span class="p">)</span>
+    <span class="n">img</span> <span class="o">=</span> <span class="n">EmptyNode</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">body_main</span><span class="o">.</span><span class="n">identifier</span><span class="p">,</span> <span class="n">identifier</span><span class="p">,</span> <span class="s1">'img'</span><span class="p">,</span> <span class="n">attributes</span><span class="o">=</span><span class="n">attributes</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">body_main</span><span class="o">.</span><span class="n">append_child</span><span class="p">(</span><span class="n">img</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">img</span>
 </code></pre></div>
@@ -1101,7 +1101,7 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">add_css</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">filename</span><span class="p">):</span>
     <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">filename</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
         <span class="n">content</span> <span class="o">=</span> <span class="n">f</span><span class="o">.</span><span class="n">readlines</span><span class="p">()</span>
-    <span class="bp">self</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">css</span><span class="p">(</span><span class="s1">'</span><span class="se">\n</span><span class="s1">'</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">content</span><span class="p">))</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">head</span><span class="o">.</span><span class="n">css</span><span class="p">(</span><span class="s1">''</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">content</span><span class="p">))</span>
 </code></pre></div>
 
     </details>

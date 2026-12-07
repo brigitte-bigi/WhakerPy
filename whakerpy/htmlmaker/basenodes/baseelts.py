@@ -44,7 +44,7 @@ class Doctype(BaseNode):
     :Example:
         >>> d = Doctype()
         >>> d.serialize()
-        >>> '<!DOCTYPE html>'
+        >>> '<!DOCTYPE html>\\n\\n'
 
     All HTML documents must start with a &lt;!DOCTYPE&gt; declaration.
     The declaration is **not** an HTML tag. It is an "information" to the

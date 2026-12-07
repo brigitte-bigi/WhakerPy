@@ -31,12 +31,12 @@
                 <button id="btn-color" class="menuitem accessibility print-off" aria-label="Color" aria-pressed="false" onclick="window.Wexa.accessibility.switchColorScheme()"></button>
             </nav>
         
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
         <p><img class="small-logo" src="./statics/whakerpy.png" alt="Software logo"/></p>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     </header>
     <nav id="nav-book" class="book-toc" aria-label="Table of contents">
-    <h1>WhakerPy 3.0</h1>
+    <h1>WhakerPy 3.1</h1>
     <img class="small-logo center" src="./statics/whakerpy.png" alt=""/>
         <p><a class="external-link" href="https://github.com/brigitte-bigi/WhakerPy/">https://github.com/brigitte-bigi/WhakerPy/</a></p>
     <ul>
@@ -173,6 +173,8 @@ View Source
     <article class="docstring">
 <p><em>Set the title to the header.</em></p>
 
+<p>The title node is created if the header does not have it yet.</p>
+
 <h5>Parameters</h5>
 
 <ul>
@@ -189,13 +191,62 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">title</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Set the title to the header.</span>
 
+<span class="sd">        The title node is created if the header does not have it yet.</span>
+
 <span class="sd">        :param title: (str) The page title (expected short!)</span>
 
 <span class="sd">        """</span>
+    <span class="n">title_node</span> <span class="o">=</span> <span class="kc">None</span>
     <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_children</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">child</span><span class="o">.</span><span class="n">identifier</span> <span class="o">==</span> <span class="s1">'title'</span><span class="p">:</span>
-            <span class="n">child</span><span class="o">.</span><span class="n">set_value</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
-            <span class="k">break</span>
+            <span class="n">title_node</span> <span class="o">=</span> <span class="n">child</span>
+    <span class="k">if</span> <span class="n">title_node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">title_node</span> <span class="o">=</span> <span class="n">HTMLNode</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">identifier</span><span class="p">,</span> <span class="s1">'title'</span><span class="p">,</span> <span class="s1">'title'</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">title_node</span><span class="p">)</span>
+    <span class="n">title_node</span><span class="o">.</span><span class="n">set_value</span><span class="p">(</span><span class="n">title</span><span class="p">)</span>
+</code></pre></div>
+
+    </details>
+
+
+<h4>description</h4>
+
+    <article class="docstring">
+<p><em>Set the description meta tag to the header.</em></p>
+
+<p>The description is the content of the meta tag named "description".
+This meta tag is created if the header does not have it yet.</p>
+
+<h5>Parameters</h5>
+
+<ul>
+<li><strong>description</strong>: (<em>str</em>) The page description (expected short!)</li>
+</ul>
+
+    </article>
+
+
+    <details>
+    <summary>
+View Source
+    </summary>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">description</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">description</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Set the description meta tag to the header.</span>
+
+<span class="sd">        The description is the content of the meta tag named "description".</span>
+<span class="sd">        This meta tag is created if the header does not have it yet.</span>
+
+<span class="sd">        :param description: (str) The page description (expected short!)</span>
+
+<span class="sd">        """</span>
+    <span class="n">meta_node</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">for</span> <span class="n">child</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_children</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">child</span><span class="o">.</span><span class="n">identifier</span> <span class="o">==</span> <span class="s1">'description'</span><span class="p">:</span>
+            <span class="n">meta_node</span> <span class="o">=</span> <span class="n">child</span>
+    <span class="k">if</span> <span class="n">meta_node</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">meta_node</span> <span class="o">=</span> <span class="n">EmptyNode</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">identifier</span><span class="p">,</span> <span class="s1">'description'</span><span class="p">,</span> <span class="s1">'meta'</span><span class="p">,</span> <span class="n">attributes</span><span class="o">=</span><span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="s1">'description'</span><span class="p">})</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_children</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">meta_node</span><span class="p">)</span>
+    <span class="n">meta_node</span><span class="o">.</span><span class="n">set_attribute</span><span class="p">(</span><span class="s1">'content'</span><span class="p">,</span> <span class="n">description</span><span class="p">)</span>
 </code></pre></div>
 
     </details>
@@ -280,7 +331,7 @@ View Source
 <h4>script</h4>
 
     <article class="docstring">
-<p><em>Add a meta tag to the header.</em></p>
+<p><em>Add a script tag to the header.</em></p>
 
 <h5>Parameters</h5>
 
@@ -297,7 +348,7 @@ View Source
 View Source
     </summary>
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">script</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">src</span><span class="p">,</span> <span class="n">script_type</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Add a meta tag to the header.</span>
+<span class="w">    </span><span class="sd">"""Add a script tag to the header.</span>
 
 <span class="sd">        :param src: (str) Script source file or Script content</span>
 <span class="sd">        :param script_type: (str) Script type or None if script content</span>
@@ -328,7 +379,7 @@ View Source
 <h5>Parameters</h5>
 
 <ul>
-<li><strong>script_content</strong>: (<em>str</em>) CSS content</li>
+<li><strong>css_content</strong>: (<em>str</em>) CSS content</li>
 </ul>
 
     </article>
@@ -341,7 +392,7 @@ View Source
 <div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">css</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">css_content</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Append css style content.</span>
 
-<span class="sd">        :param script_content: (str) CSS content</span>
+<span class="sd">        :param css_content: (str) CSS content</span>
 
 <span class="sd">        """</span>
     <span class="n">child_node</span> <span class="o">=</span> <span class="n">HTMLNode</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">identifier</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s1">'style'</span><span class="p">,</span> <span class="n">value</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">css_content</span><span class="p">))</span>
