@@ -129,7 +129,10 @@ Current policies implemented:
 
 A static file is served only if it is placed in the root of the web site, or
 in one of the folders of the `"staticspath"` key. Without that key, no
-sub-folder is served. A hidden file of the root, whose name starts with a
+sub-folder is served. The root of the web site, which holds the folders of
+the `"staticspath"` key, is its `default_path` folder: the `default_path`
+parameter of `WSGIApplication`, or the `default_path` key of
+`BaseHTTPDServer.configure()`. A hidden file of the root, whose name starts with a
 dot, is never served, except in a declared folder.
 
 Two files are never served, whatever their read permissions: the

@@ -31,7 +31,6 @@
 
 """
 
-import os
 import http.server
 
 from .hutils import HTTPDHandlerUtils
@@ -86,6 +85,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
             - "blacklistpath": list of blacklisted URL paths
             - "banlist": file and duration of the temporary ban of addresses
             - "signedurl": signed URL path
+            - "default_path": the root of the web site
             - "staticspath": list of the folders of the web site to be served
 
         :param kwargs: (dict) Configuration dictionary.
@@ -96,7 +96,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
                 "blacklistpath": kwargs.get("blacklistpath", None),
                 "banlist": kwargs.get("banlist", None),
                 "signedurl": kwargs.get("signedurl", None),
-                "static_root": os.getcwd(),
+                "static_root": kwargs.get("default_path", ""),
                 "staticspath": kwargs.get("staticspath", None)
                 })
         self._create_pages(**kwargs)

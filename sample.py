@@ -62,6 +62,7 @@ if __name__ == "__main__":
         SampleServer,
         app="Sample",
         website_data=web_site_data,
+        default_path="sample",
         blacklist=web_site_data.blacklist,
         blacklistpath=web_site_data.blacklist_path,
         banlist=web_site_data.banlist,

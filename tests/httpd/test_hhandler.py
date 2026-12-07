@@ -534,5 +534,26 @@ class TestHTTPDHandlerWithServer(unittest.TestCase):
     # -----------------------------------------------------------------------
 
 
+class TestHTTPDHandlerWithDefaultPath(unittest.TestCase):
+
+    def setUp(self):
+        self.server = SiteServer(("localhost", 0), HTTPDHandler)
+        self.server.configure(default_path="tests", staticspath=["tests"])
+
+    def tearDown(self):
+        self.server.server_close()
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_static_file_out_of_the_declared_folder_of_the_root(self):
+        # The declared folder is "tests/tests", in the root of the web site,
+        # and not the "tests" folder of the current directory.
+        handler = make_handler(self.server, "GET", "/tests/httpd/test_hhandler.py")
+        handler.do_GET()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 403 Forbidden"))
+
+    # -----------------------------------------------------------------------
+
+
 if __name__ == '__main__':
     unittest.main()
