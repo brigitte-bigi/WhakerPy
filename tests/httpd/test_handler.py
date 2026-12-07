@@ -230,6 +230,13 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # ---------------------------------------------------------------------------
 
+    def test_invalid_path_page_answer(self):
+        content, status = HTTPDHandlerUtils.invalid_path_page_answer()
+        self.assertEqual(status.code, 400)
+        self.assertIn(b"The path of the request contains a null character.", content)
+
+    # ---------------------------------------------------------------------------
+
     def test_getsize_from_iterator(self):
         def gen():
             yield b"hello "
@@ -265,6 +272,18 @@ class TestHTTPDHandler(unittest.TestCase):
 
         headers = dict(HTTPDHandlerUtils.build_default_headers("data.bin", content=gen()))
         self.assertEqual(headers["Content-Length"], "6")
+
+    # ---------------------------------------------------------------------------
+
+    def test_build_default_headers_with_mime_type(self):
+        headers = dict(HTTPDHandlerUtils.build_default_headers("absent.txt", mime_type="text/html"))
+        self.assertEqual(headers["Content-Type"], "text/html")
+
+    # ---------------------------------------------------------------------------
+
+    def test_build_default_headers_without_mime_type(self):
+        headers = dict(HTTPDHandlerUtils.build_default_headers("absent.txt", mime_type=None))
+        self.assertEqual(headers["Content-Type"], "text/plain")
 
     # ---------------------------------------------------------------------------
 
@@ -304,13 +323,55 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # ---------------------------------------------------------------------------
 
-    def test_process_post_invalid_json_body_logs_and_keeps_raw(self):
+    def test_process_post_invalid_json_body_raises(self):
         body = b"{not valid json"
         headers = {"Content-Type": "application/json",
                    "Content-Length": str(len(body))}
         handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+        with self.assertRaises(ValueError):
+            handler_utils.process_post(BytesIO(body))
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_invalid_json_body_with_token_raises(self):
+        body = b"{not valid json"
+        headers = {"Content-Type": "application/json",
+                   "Content-Length": str(len(body)),
+                   "X-Auth-Token": "Bearer abc123"}
+        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+        with self.assertRaises(ValueError):
+            handler_utils.process_post(BytesIO(body))
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_json_not_an_object_raises(self):
+        for body in (b"5", b"null", b"[1, 2]", b'"text"'):
+            with self.subTest(body=body):
+                headers = {"Content-Type": "application/json",
+                           "Content-Length": str(len(body))}
+                handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+                with self.assertRaises(ValueError):
+                    handler_utils.process_post(BytesIO(body))
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_json_upload_file_member(self):
+        body = b'{"upload_file": "x"}'
+        headers = {"Content-Type": "application/json",
+                   "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
         events, accept = handler_utils.process_post(BytesIO(body))
-        self.assertEqual(events, "{not valid json")
+        self.assertEqual(events, {"upload_file": "x"})
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_negative_content_length(self):
+        body = b"a=1"
+        headers = {"Content-Type": "application/x-www-form-urlencoded",
+                   "Content-Length": "-1"}
+        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events, dict())
 
     # ---------------------------------------------------------------------------
 
@@ -416,6 +477,42 @@ class TestHTTPDHandler(unittest.TestCase):
         self.assertEqual(events["upload_file"]["filename"], "été.bin")
         self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
         self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_binary_file_without_content_type_raises(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        header_part = (
+            "------WebKitFormBoundaryABC--\r\n"
+            'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n'
+            "\r\n"
+        ).encode("utf-8")
+        binary_payload = bytes([0, 1, 2, 255, 254, 253])
+        footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
+        body = header_part + binary_payload + footer_part
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        with self.assertRaises(ValueError):
+            handler_utils.process_post(BytesIO(body))
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_binary_file_without_closing_boundary_raises(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        header_part = (
+            "------WebKitFormBoundaryABC--\r\n"
+            'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n'
+            "Content-Type: application/octet-stream\r\n"
+            "\r\n"
+        ).encode("utf-8")
+        binary_payload = bytes([0, 1, 2, 255, 254, 253])
+        body = header_part + binary_payload
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        with self.assertRaises(ValueError):
+            handler_utils.process_post(BytesIO(body))
 
     # ---------------------------------------------------------------------------
 

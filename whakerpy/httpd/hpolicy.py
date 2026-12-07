@@ -53,6 +53,7 @@ class HTTPDPolicy:
 
     This class centralizes the decision to accept or reject a request,
     based on:
+    - refusal of a path with a null character
     - temporary ban of the addresses that met a forbidden URL path
     - blacklist of user agents
     - blacklist of URL paths, compared on the canonical form of the path
@@ -167,7 +168,12 @@ class HTTPDPolicy:
         user_agent = self._get_user_agent(headers)
         client = self._get_client_address(headers, client_address)
 
-        # 1) Temporary ban of a client address
+        # 1) Path with a null character
+        if "\x00" in path:
+            content, status = HTTPDHandlerUtils.invalid_path_page_answer()
+            return False, content, status, "text/html"
+
+        # 2) Temporary ban of a client address
         if self.__banlist_enabled is True:
             if self.__banlist.match(client_address) is True:
                 logging.warning("Banned address rejected: '{:s}' "
@@ -175,7 +181,7 @@ class HTTPDPolicy:
                 content, status = HTTPDHandlerUtils.blacklisted_page_answer()
                 return False, content, status, None
 
-        # 2) Blacklist of user agents
+        # 3) Blacklist of user agents
         if self.__blacklist_agent_enabled is True:
             if self.__blacklist_agent.match(user_agent) is True:
                 logging.warning("Blacklisted user agent rejected: '{:s}' "
@@ -184,7 +190,7 @@ class HTTPDPolicy:
                 content, status = HTTPDHandlerUtils.blacklisted_page_answer()
                 return False, content, status, None
 
-        # 3) Blacklist of URL paths
+        # 4) Blacklist of URL paths
         if self.__blacklist_path_enabled is True:
             if self.__blacklist_path.match(HTTPDHandlerUtils.canonical_path(path)) is True:
                 logging.warning("Blacklisted path rejected: '{:s}' "
@@ -195,7 +201,7 @@ class HTTPDPolicy:
                 content, status = HTTPDHandlerUtils.blacklisted_page_answer()
                 return False, content, status, None
 
-        # 4) Signed URLs
+        # 5) Signed URLs
         ttl_seconds = self.__signed_url_cfg.get("ttl", None)
         if ttl_seconds is not None:
             protect = self.__signed_url_cfg.get("protect", [])

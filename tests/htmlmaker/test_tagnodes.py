@@ -30,12 +30,17 @@
 
 """
 
+import contextlib
+import io
+import logging
 import unittest
 
 from whakerpy.htmlmaker import NodeTagError
 from whakerpy.htmlmaker import NodeKeyError
+from whakerpy.htmlmaker import NodeParentIdentifierError
 
 from whakerpy.htmlmaker.basenodes import BaseNode
+from whakerpy.htmlmaker.htmnodes import TagNode
 from whakerpy.htmlmaker.htmnodes import HTMLNode
 from whakerpy.htmlmaker.htmnodes import HTMLRadioBox
 from whakerpy.htmlmaker.htmnodes import HTMLButtonNode
@@ -224,6 +229,99 @@ class TestTagNode(unittest.TestCase):
         with self.assertRaises(NodeTagError):
             pnode.element("notatag")
 
+    # -----------------------------------------------------------------------
+
+    def test_append_child_of_another_parent(self):
+        pnode = HTMLNode(parent=None, identifier="parent", tag="div")
+        anode = HTMLNode(parent="another_parent", identifier="child", tag="p")
+        with self.assertRaises(NodeParentIdentifierError):
+            pnode.append_child(anode)
+        self.assertEqual(0, pnode.children_size())
+
+    # -----------------------------------------------------------------------
+
+    def test_insert_child_of_another_parent(self):
+        pnode = HTMLNode(parent=None, identifier="parent", tag="div")
+        anode = HTMLNode(parent="another_parent", identifier="child", tag="p")
+        with self.assertRaises(NodeParentIdentifierError):
+            pnode.insert_child(0, anode)
+        self.assertEqual(0, pnode.children_size())
+
+    # -----------------------------------------------------------------------
+
+    def test_insert_child_twice(self):
+        pnode = HTMLNode(parent=None, identifier="parent", tag="div")
+        cnode = HTMLNode(parent=pnode.identifier, identifier="child", tag="p")
+        pnode.insert_child(0, cnode)
+        pnode.insert_child(0, cnode)
+        self.assertEqual(1, pnode.children_size())
+
+    # -----------------------------------------------------------------------
+
+    def test_serialize_attribute_without_value(self):
+        node = HTMLNode(parent=None, identifier="id01", tag="div", attributes={"hidden": None})
+        self.assertEqual("    <div hidden></div>\n", node.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_serialize_value_of_pre_and_textarea(self):
+        node = HTMLNode(parent=None, identifier="id01", tag="pre", value="  An indented line.")
+        self.assertEqual("    <pre>\n  An indented line.\n    </pre>\n", node.serialize())
+
+        node = HTMLNode(parent=None, identifier="id02", tag="textarea", value="  An indented line.")
+        self.assertEqual("    <textarea>\n  An indented line.\n    </textarea>\n", node.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_set_value_none(self):
+        node = HTMLNode(parent=None, identifier="id01", tag="p", value="text")
+        node.set_value(None)
+        self.assertIsNone(node.get_value())
+        self.assertEqual("    <p></p>\n", node.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_init_value_not_a_string(self):
+        node = HTMLNode(parent=None, identifier="id01", tag="p", value=5)
+        self.assertEqual("5", node.get_value())
+        self.assertEqual("    <p>\n        5\n    </p>\n", node.serialize())
+
+        node = TagNode(parent=None, identifier="id02", tag="p", value=5)
+        self.assertEqual("5", node.get_value())
+
+    # -----------------------------------------------------------------------
+
+    def test_serialize_value_not_a_string(self):
+        node = HTMLNode(parent=None, identifier="id01", tag="p")
+        # The value is stored without the conversion into a string made by
+        # the constructor and by set_value().
+        node._value = 5
+        with self.assertLogs(level="ERROR"):
+            html = node.serialize()
+        self.assertIn("'Unexpected data type'", html)
+
+    # -----------------------------------------------------------------------
+
+    def test_serialize_value_not_a_string_prints_the_traceback(self):
+        node = HTMLNode(parent=None, identifier="id01", tag="p")
+        # The value is stored without the conversion into a string made by
+        # the constructor and by set_value().
+        node._value = 5
+        logger = logging.getLogger()
+        self.addCleanup(logger.setLevel, logger.level)
+        logger.setLevel(logging.NOTSET)
+
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            node.serialize()
+        self.assertIn("Traceback", stderr.getvalue())
+
+    # -----------------------------------------------------------------------
+
+    def test_str(self):
+        node = HTMLNode(parent=None, identifier="parent", tag="div", attributes={"hidden": None})
+        self.assertEqual("HTMLNode(tag=div, identifier=parent, attributes={'hidden': None})", str(node))
+
 # ---------------------------------------------------------------------------
 
 
@@ -269,3 +367,33 @@ class TestElements(unittest.TestCase):
         self.assertEqual(1, node.children_size())
         node.set_icon("/path/to/icon.png")
         self.assertEqual(2, node.children_size())
+
+    # -----------------------------------------------------------------------
+
+    def test_radiobox_checked_input(self):
+        node = HTMLRadioBox(parent="parent_id", identifier="radiobox")
+        node.append_input("button nice", "Input value", checked=True)
+
+        label = node.get_nidx_child(0)
+        self.assertEqual("button nice checked", label.get_attribute_value("class"))
+        radio = label.get_nidx_child(0)
+        self.assertTrue(radio.has_attribute("checked"))
+        self.assertIsNone(radio.get_attribute_value("checked"))
+        span = label.get_nidx_child(1)
+        self.assertEqual("Input value", span.get_value())
+
+    # -----------------------------------------------------------------------
+
+    def test_button_icon_with_attributes(self):
+        node = HTMLButtonNode(parent="parent_id", identifier="button")
+        icon = node.set_icon("/path/to/icon.png", attributes={"alt": "Icon"})
+        self.assertEqual("Icon", icon.get_attribute_value("alt"))
+
+    # -----------------------------------------------------------------------
+
+    def test_button_text_without_identifier(self):
+        node = HTMLButtonNode(parent="parent_id", identifier="button")
+        span = node.set_text(None, "Click me")
+        self.assertEqual(1, node.children_size())
+        self.assertIsNone(span.get_attribute_value("id"))
+        self.assertIsNone(node.get_attribute_value("aria-labelledby"))

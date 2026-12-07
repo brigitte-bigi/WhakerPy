@@ -77,6 +77,7 @@ class TagNode(BaseTagNode):
 
         :param parent: (str) Parent identifier
         :param identifier: (str) This node identifier
+        :param value: (str) Optional content of the tag, converted into a string
 
         """
         # Identifier(s) of the children' node(s) :
@@ -85,7 +86,9 @@ class TagNode(BaseTagNode):
         super(TagNode, self).__init__(parent, identifier, tag, attributes)
 
         # The node data
-        self._value = value
+        self._value = None
+        if value is not None:
+            self.set_value(value)
 
     # -----------------------------------------------------------------------
     # Tree management: getters and setters
@@ -268,8 +271,15 @@ class TagNode(BaseTagNode):
     # -----------------------------------------------------------------------
 
     def set_value(self, value: str):
-        """Set or re-set the tag content value."""
-        self._value = str(value)
+        """Set or re-set the tag content value.
+
+        :param value: (str) Content of the tag, converted into a string. None means no content.
+
+        """
+        if value is None:
+            self._value = None
+        else:
+            self._value = str(value)
 
     # -----------------------------------------------------------------------
     # HTML management: HTML generator
@@ -346,6 +356,7 @@ class HTMLNode(TagNode):
 
         :param parent: (str) Parent identifier
         :param identifier: (str) This node identifier
+        :param value: (str) Optional content of the tag, converted into a string
         :raises: NodeTagError: Invalid tag. Not in the HTML_TAGS list.
 
         """
@@ -357,4 +368,6 @@ class HTMLNode(TagNode):
             raise NodeTagError(tag)
 
         # The node data
-        self._value = value
+        self._value = None
+        if value is not None:
+            self.set_value(value)

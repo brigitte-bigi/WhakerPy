@@ -171,6 +171,10 @@ Guarantees:
 - a `GET` request carries its parameters the same way a `POST` does, and an
   unhandled `GET` event (status `205`) still serves the page with a `200`,
   exactly like the local `HTTPDHandler`
+- a `HEAD` request gets the status and the headers of a `GET`, with the
+  length of its content but without the content
+- a method other than `GET`, `HEAD` and `POST` gets a `501`, like in the
+  local server
 
 Pages created on demand:
 

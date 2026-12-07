@@ -104,6 +104,9 @@ submission, query parameters the recipe does not handle (status `205`) do
 not prevent the page from being served: the baked page is returned with a
 `200`.
 
+A `HEAD` is answered with the status and the headers of a `GET` of the same
+path, without the content.
+
 No security logic exists here.
 
 
@@ -116,6 +119,7 @@ Role:
 
 Current policies implemented:
 
+- refusal of a path with a null character, answered with a 400 page
 - temporary ban of the client addresses that met a forbidden URL path
 - blacklist of user agents
 - blacklist of URL paths

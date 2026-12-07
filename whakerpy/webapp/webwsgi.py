@@ -85,6 +85,9 @@ class WSGIApplication(object):
 
     This class checks if the request comes from a blacklisted URL ASAP.
 
+    Only the GET, HEAD and POST methods are supported: any other method is
+    answered with a 501.
+
     """
 
     def __init__(self, default_path: str = "", default_filename: str = "index.html",
@@ -150,6 +153,61 @@ class WSGIApplication(object):
         :return: (bytes|iterable) Response content to send back to the client
 
         """
+        method = environ.get("REQUEST_METHOD", "GET")
+
+        # Only the GET, HEAD and POST methods are supported.
+        if method not in ("GET", "HEAD", "POST"):
+            status = HTTPDStatus(501)
+            content = status.to_html(encode=True, msg_error="The method of the request is not supported.")
+            start_response(repr(status), [('Content-Type', 'text/html')])
+            return [content]
+
+        if method == "HEAD":
+            return self.__answer_head(environ, start_response)
+        return self.__answer(environ, start_response)
+
+    # -----------------------------------------------------------------------
+
+    def __answer_head(self, environ, start_response) -> list:
+        """Answer a HEAD request.
+
+        The response has the status and the headers of the response to a GET
+        request of the same path, and the length of its content, without the
+        content itself.
+
+        :param environ: (dict) WSGI environment dictionary with request data
+        :param start_response: (callable) Function to start the HTTP response
+        :return: (list) An empty response content
+
+        """
+        response_to_get = dict()
+
+        def keep_status_and_headers(status, headers):
+            response_to_get["status"] = status
+            response_to_get["headers"] = headers
+
+        content = self.__answer(environ, keep_status_and_headers)
+
+        headers = response_to_get["headers"]
+        if "Content-Length" not in dict(headers):
+            length = 0
+            for chunk in content:
+                length += len(chunk)
+            headers.append(('Content-Length', str(length)))
+
+        start_response(response_to_get["status"], headers)
+        return [b""]
+
+    # -----------------------------------------------------------------------
+
+    def __answer(self, environ, start_response) -> list:
+        """Answer a request with the status, the headers and the content of its response.
+
+        :param environ: (dict) WSGI environment dictionary with request data
+        :param start_response: (callable) Function to start the HTTP response
+        :return: (list|iterator) Response content to send back to the client
+
+        """
         if 'HTTP_ACCEPT' in environ:
             environ['Accept'] = environ['HTTP_ACCEPT']
 
@@ -168,36 +226,56 @@ class WSGIApplication(object):
 
         # If the requested file is a static one
         use_cache = True
+        # The path of the static file which is read, if any.
+        static_path = None
         if os.path.exists(filepath) is True:
-            content, status = handler_utils.static_content(filepath)
+            static_path = filepath
+            content, status, mime_type = self.__static_content(handler_utils, static_path)
 
         # If the requested file doesn't exist in the given default path
         elif os.path.isfile(handler_utils.get_path()[1:]) is True:
             refused = self.__refused_file(handler_utils.get_path()[1:], start_response)
             if refused is not None:
                 return [refused]
-            content, status = handler_utils.static_content(handler_utils.get_path()[1:])
+            static_path = handler_utils.get_path()[1:]
+            content, status, mime_type = self.__static_content(handler_utils, static_path)
 
         # else, it's a dynamic page
         else:
-            content, status = self.__serve_dynamic_content(page_name, filepath, environ, handler_utils)
+            content, status, mime_type = self.__serve_dynamic_content(page_name, filepath, environ, handler_utils)
             use_cache = False
 
         # Check if content is a generator (created with 'yield' for large files)
         if isinstance(content, types.GeneratorType):
             headers = HTTPDHandlerUtils.build_default_headers(
-                filepath, content, browser_cache=use_cache, varnish=use_cache)
+                filepath, browser_cache=use_cache, varnish=use_cache, mime_type=mime_type)
+            # The length of a large file is its size on the disk: the file is not read before being sent.
+            headers.append(('Content-Length', str(os.path.getsize(static_path))))
             start_response(repr(status), headers)
-            # Either consume the iterator and return a large amount of bytes,
-            return [c for c in content]
-            # or return the iterator (is this supported?)
-            # return content
+            # The iterator is returned: the WSGI server sends its chunks one after the other.
+            return content
 
         # Return bytes
         headers = HTTPDHandlerUtils.build_default_headers(
-            filepath, content, browser_cache=use_cache, varnish=use_cache)
+            filepath, content, browser_cache=use_cache, varnish=use_cache, mime_type=mime_type)
         start_response(repr(status), headers)
         return [content]
+
+    # -----------------------------------------------------------------------
+
+    def __static_content(self, handler_utils, filepath: str) -> tuple:
+        """Return the content of a static file, its status and the MIME type of an error page.
+
+        :param handler_utils: (HTTPDHandlerUtils) Handler utils
+        :param filepath: (str) Path of the static file
+        :return: (tuple) (content, status, mime_type) -- mime_type is None for the content of the file
+
+        """
+        content, status = handler_utils.static_content(filepath)
+        # An error page is an HTML page, whatever the type of the requested file.
+        if status.code != 200:
+            return content, status, "text/html"
+        return content, status, None
 
     # -----------------------------------------------------------------------
 
@@ -273,7 +351,8 @@ class WSGIApplication(object):
         :param filepath: (str) Path to the file to bake
         :param environ: (dict) WSGI environment dictionary with request data
         :param handler_utils: (HTTPDHandlerUtils) Handler utils
-        :return: (tuple) Return content and status code
+        :return: (tuple) Return content, status code and the MIME type of an error
+                 page -- the MIME type is None for a baked page
 
         """
         # Create dynamic page if necessary
@@ -295,7 +374,9 @@ class WSGIApplication(object):
         if page_name not in self._pages or filepath != f"{self.__default_path}/{page_name}":
             status = HTTPDStatus(404)
             content = status.to_html(encode=True, msg_error=f"Page not found: {filepath}")
+            mime_type = "text/html"
         else:
+            mime_type = None
             # Process dynamic content. Events are empty if POST request.
             try:
                 events, accept = handler_utils.process_post(environ['wsgi.input'])
@@ -303,12 +384,13 @@ class WSGIApplication(object):
                 # A body that can't be read is answered with an error page.
                 status = HTTPDStatus(400)
                 content = status.to_html(encode=True, msg_error="The body of the POST request can't be read.")
-                return content, status
+                return content, status, "text/html"
 
             # A GET carries its data in the query string, the very same way a
             # POST carries it in its body -- e.g. for a plain HTML form using
             # method="get" (see do_GET() of the httpd request handler).
-            is_get = environ.get("REQUEST_METHOD", "GET").upper() == "GET"
+            # A HEAD is answered like a GET.
+            is_get = environ.get("REQUEST_METHOD", "GET").upper() in ("GET", "HEAD")
             if is_get is True:
                 events = HTTPDHandlerUtils.parse_query_string(environ.get("QUERY_STRING", ""))
 
@@ -332,7 +414,7 @@ class WSGIApplication(object):
 
             if has_to_return_data is False:
                 content = self.__policy.finalize_html(content)
-        return content, status
+        return content, status, mime_type
 
     # ---------------------------------------------------------------------------
 

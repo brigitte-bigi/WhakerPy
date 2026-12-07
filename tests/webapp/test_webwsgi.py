@@ -34,6 +34,7 @@ import json
 import os
 import shutil
 import tempfile
+import types
 import unittest
 from io import BytesIO
 
@@ -132,6 +133,156 @@ class TestWSGIApplicationGet(unittest.TestCase):
 
         self.assertEqual(recipe.received_events, dict())
         self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    def test_head_has_the_status_and_headers_of_get(self):
+        recipe = FakeRecipe(name="somepage.html", forced_status=200)
+        application = WSGIApplication(default_path="")
+        application.add_page("somepage.html", recipe)
+
+        content = application(make_get_environ("/somepage.html"), self.start_response)
+        get_status = self.captured_status
+        get_headers = dict(self.captured_headers)
+
+        environ = make_get_environ("/somepage.html")
+        environ["REQUEST_METHOD"] = "HEAD"
+        head_content = application(environ, self.start_response)
+        head_headers = dict(self.captured_headers)
+
+        self.assertEqual(head_content, [b""])
+        self.assertEqual(self.captured_status, get_status)
+        self.assertEqual(head_headers["Content-Type"], get_headers["Content-Type"])
+        self.assertEqual(head_headers["Content-Length"], str(len(content[0])))
+
+    # -----------------------------------------------------------------------
+
+    def test_head_query_string_parsed_as_events(self):
+        recipe = FakeRecipe(name="somepage.html", forced_status=200)
+        application = WSGIApplication(default_path="")
+        application.add_page("somepage.html", recipe)
+
+        environ = make_get_environ("/somepage.html", "name=Brigitte")
+        environ["REQUEST_METHOD"] = "HEAD"
+        application(environ, self.start_response)
+
+        self.assertEqual(recipe.received_events, {"name": "Brigitte"})
+
+    # -----------------------------------------------------------------------
+
+    def test_head_of_a_missing_page(self):
+        application = WSGIApplication(default_path="")
+
+        environ = make_get_environ("/no_such_page.html")
+        environ["REQUEST_METHOD"] = "HEAD"
+        content = application(environ, self.start_response)
+
+        self.assertEqual(content, [b""])
+        self.assertTrue(self.captured_status.startswith("404"))
+        self.assertIn("Content-Length", dict(self.captured_headers))
+
+    # -----------------------------------------------------------------------
+
+    def test_head_of_a_static_file(self):
+        application = WSGIApplication(default_path="")
+
+        environ = make_get_environ("/tests/webapp/test_webwsgi.py")
+        environ["REQUEST_METHOD"] = "HEAD"
+        content = application(environ, self.start_response)
+
+        size = os.path.getsize("tests/webapp/test_webwsgi.py")
+        self.assertEqual(content, [b""])
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(dict(self.captured_headers)["Content-Length"], str(size))
+
+    # -----------------------------------------------------------------------
+
+    def test_missing_page_with_a_text_extension_is_an_html_page(self):
+        application = WSGIApplication(default_path="")
+
+        application(make_get_environ("/no_such_page.txt"), self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("404"))
+        self.assertEqual(dict(self.captured_headers)["Content-Type"], "text/html")
+
+    # -----------------------------------------------------------------------
+
+    def test_folder_is_an_html_page(self):
+        site = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, site)
+        os.mkdir(os.path.join(site, "folder"))
+        application = WSGIApplication(default_path=site)
+
+        application(make_get_environ("/folder"), self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("403"))
+        self.assertEqual(dict(self.captured_headers)["Content-Type"], "text/html")
+
+    # -----------------------------------------------------------------------
+
+    def large_file_application(self):
+        """Return an application serving a site with a file of more than 100 Mo, and its size."""
+        site = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, site)
+        size = 100 * 1024 * 1024 + 1
+        with open(os.path.join(site, "large.bin"), "wb") as fp:
+            fp.truncate(size)
+        return WSGIApplication(default_path=site), size
+
+    # -----------------------------------------------------------------------
+
+    def test_large_file_is_sent_without_being_read(self):
+        application, size = self.large_file_application()
+
+        content = application(make_get_environ("/large.bin"), self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(dict(self.captured_headers)["Content-Length"], str(size))
+        self.assertIsInstance(content, types.GeneratorType)
+        self.assertEqual(next(content), bytes(8192))
+        content.close()
+
+    # -----------------------------------------------------------------------
+
+    def test_head_of_a_large_file(self):
+        application, size = self.large_file_application()
+
+        environ = make_get_environ("/large.bin")
+        environ["REQUEST_METHOD"] = "HEAD"
+        content = application(environ, self.start_response)
+
+        self.assertEqual(content, [b""])
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(dict(self.captured_headers)["Content-Length"], str(size))
+
+    # -----------------------------------------------------------------------
+
+    def test_unsupported_method_is_not_implemented(self):
+        recipe = FakeRecipe(name="somepage.html", forced_status=200)
+        application = WSGIApplication(default_path="")
+        application.add_page("somepage.html", recipe)
+
+        for method in ("PUT", "DELETE", "PATCH", "OPTIONS", "get"):
+            with self.subTest(method=method):
+                environ = make_get_environ("/somepage.html")
+                environ["REQUEST_METHOD"] = method
+                content = application(environ, self.start_response)
+                self.assertTrue(self.captured_status.startswith("501"))
+                self.assertEqual(dict(self.captured_headers)["Content-Type"], "text/html")
+                self.assertIn(b"The method of the request is not supported.", content[0])
+                self.assertIsNone(recipe.received_events)
+
+    # -----------------------------------------------------------------------
+
+    def test_get_path_with_null_character_is_a_bad_request(self):
+        application = WSGIApplication(default_path="")
+        application.add_page("somepage.html", FakeRecipe(name="somepage.html"))
+
+        for path in ("/\x00", "/somepage\x00.html", "/tests/webapp/test_webwsgi.py\x00"):
+            with self.subTest(path=path):
+                content = application(make_get_environ(path), self.start_response)
+                self.assertTrue(self.captured_status.startswith("400"))
+                self.assertIn(b"The path of the request contains a null character.", content[0])
 
 
 # ---------------------------------------------------------------------------
@@ -435,7 +586,8 @@ class TestWSGIApplicationPost(unittest.TestCase):
     def setUp(self):
         self.captured_status = None
         self.application = WSGIApplication(default_path="")
-        self.application.add_page("somepage.html", FakeRecipe(name="somepage.html"))
+        self.recipe = FakeRecipe(name="somepage.html")
+        self.application.add_page("somepage.html", self.recipe)
 
     def start_response(self, status, headers):
         self.captured_status = status
@@ -473,6 +625,90 @@ class TestWSGIApplicationPost(unittest.TestCase):
         content = self.application(environ, self.start_response)
         self.assertTrue(self.captured_status.startswith("400"))
         self.assertIn(b"The body of the POST request can't be read.", content[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_invalid_json_is_a_bad_request(self):
+        environ = _make_post_environ("/somepage.html", b"{not valid json")
+        content = self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("400"))
+        self.assertIn(b"The body of the POST request can't be read.", content[0])
+        self.assertIsNone(self.recipe.received_events)
+
+    # -----------------------------------------------------------------------
+
+    def test_invalid_json_with_token_is_a_bad_request(self):
+        environ = _make_post_environ("/somepage.html", b"{not valid json")
+        environ["HTTP_X_AUTH_TOKEN"] = "Bearer abc123"
+        self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("400"))
+        self.assertIsNone(self.recipe.received_events)
+
+    # -----------------------------------------------------------------------
+
+    def test_json_not_an_object_is_a_bad_request(self):
+        for body in (b"5", b"null", b"[1, 2]"):
+            with self.subTest(body=body):
+                environ = _make_post_environ("/somepage.html", body)
+                self.application(environ, self.start_response)
+                self.assertTrue(self.captured_status.startswith("400"))
+                self.assertIsNone(self.recipe.received_events)
+
+    # -----------------------------------------------------------------------
+
+    def test_json_upload_file_member_is_given_to_the_page(self):
+        environ = _make_post_environ("/somepage.html", b'{"upload_file": "x"}')
+        self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(self.recipe.received_events, {"upload_file": "x"})
+
+    # -----------------------------------------------------------------------
+
+    def test_binary_multipart_without_content_type_is_a_bad_request(self):
+        body = b"".join([
+            b"------WebKitFormBoundaryABC--\r\n",
+            b'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n',
+            b"\r\n",
+            bytes([0, 1, 2, 255, 254, 253]),
+            b"\r\n------WebKitFormBoundaryABC--\r\n"])
+        environ = _make_post_environ("/somepage.html", body)
+        environ["CONTENT_TYPE"] = "multipart/form-data; boundary=----WebKitFormBoundaryABC"
+        self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("400"))
+        self.assertIsNone(self.recipe.received_events)
+
+    # -----------------------------------------------------------------------
+
+    def test_binary_multipart_without_closing_boundary_is_a_bad_request(self):
+        body = b"".join([
+            b"------WebKitFormBoundaryABC--\r\n",
+            b'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n',
+            b"Content-Type: application/octet-stream\r\n",
+            b"\r\n",
+            bytes([0, 1, 2, 255, 254, 253])])
+        environ = _make_post_environ("/somepage.html", body)
+        environ["CONTENT_TYPE"] = "multipart/form-data; boundary=----WebKitFormBoundaryABC"
+        self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("400"))
+        self.assertIsNone(self.recipe.received_events)
+
+    # -----------------------------------------------------------------------
+
+    def test_negative_content_length_body_is_not_read(self):
+        environ = _make_post_environ("/somepage.html", b'{"a": 1}')
+        environ["CONTENT_LENGTH"] = "-1"
+        self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(self.recipe.received_events, dict())
+
+    # -----------------------------------------------------------------------
+
+    def test_path_with_null_character_is_a_bad_request(self):
+        environ = _make_post_environ("/somepage\x00.html", b'{"a": 1}')
+        content = self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("400"))
+        self.assertIn(b"The path of the request contains a null character.", content[0])
+        self.assertIsNone(self.recipe.received_events)
 
 # ---------------------------------------------------------------------------
 

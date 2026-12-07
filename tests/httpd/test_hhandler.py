@@ -83,7 +83,7 @@ class FakeBakeryServer:
 class TestHTTPDHandler(unittest.TestCase):
 
     def test_do_head(self):
-        handler = make_handler(object(), "HEAD", "/index.html")
+        handler = make_handler(object(), "HEAD", "/tests/httpd/test_hhandler.py")
         handler.do_HEAD()
         self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 200 OK"))
 
@@ -118,6 +118,15 @@ class TestHTTPDHandler(unittest.TestCase):
         handler = make_handler(object(), "GET", "/tests/httpd/no_such_file.py")
         handler.do_GET()
         self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 404 Not Found"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_static_file_missing_is_an_html_page(self):
+        handler = make_handler(object(), "GET", "/tests/httpd/no_such_file.txt")
+        handler.do_GET()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 404 Not Found"))
+        self.assertIn(b"Content-Type: text/html\r\n", response)
 
     # -----------------------------------------------------------------------
 
@@ -239,6 +248,108 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_do_post_invalid_json_is_a_bad_request(self):
+        server = FakeBakeryServer()
+        body = b"{not valid json"
+        headers = {"Content-Type": "application/json",
+                   "Content-Length": str(len(body))}
+        handler = make_handler(server, "POST", "/form.html", headers=headers, body=body)
+        handler.do_POST()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 400 Bad Request"))
+        self.assertIn(b"The body of the POST request can't be read.", response)
+        self.assertIsNone(server.received)
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_invalid_json_with_token_is_a_bad_request(self):
+        server = FakeBakeryServer()
+        body = b"{not valid json"
+        headers = {"Content-Type": "application/json",
+                   "Content-Length": str(len(body)),
+                   "X-Auth-Token": "Bearer abc123"}
+        handler = make_handler(server, "POST", "/form.html", headers=headers, body=body)
+        handler.do_POST()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 400 Bad Request"))
+        self.assertIsNone(server.received)
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_json_not_an_object_is_a_bad_request(self):
+        for body in (b"5", b"null", b"[1, 2]"):
+            with self.subTest(body=body):
+                server = FakeBakeryServer()
+                headers = {"Content-Type": "application/json",
+                           "Content-Length": str(len(body))}
+                handler = make_handler(server, "POST", "/form.html", headers=headers, body=body)
+                handler.do_POST()
+                response = handler.wfile.getvalue()
+                self.assertTrue(response.startswith(b"HTTP/1.0 400 Bad Request"))
+                self.assertIsNone(server.received)
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_json_upload_file_member_is_given_to_the_page(self):
+        server = FakeBakeryServer()
+        body = b'{"upload_file": "x"}'
+        headers = {"Content-Type": "application/json",
+                   "Content-Length": str(len(body))}
+        handler = make_handler(server, "POST", "/form.html", headers=headers, body=body)
+        handler.do_POST()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 200 OK"))
+        self.assertEqual(server.received[1], {"upload_file": "x"})
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_binary_multipart_without_content_type_is_a_bad_request(self):
+        server = FakeBakeryServer()
+        body = b"".join([
+            b"------WebKitFormBoundaryABC--\r\n",
+            b'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n',
+            b"\r\n",
+            bytes([0, 1, 2, 255, 254, 253]),
+            b"\r\n------WebKitFormBoundaryABC--\r\n"])
+        headers = {"Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryABC",
+                   "Content-Length": str(len(body))}
+        handler = make_handler(server, "POST", "/upload.html", headers=headers, body=body)
+        handler.do_POST()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 400 Bad Request"))
+        self.assertIsNone(server.received)
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_binary_multipart_without_closing_boundary_is_a_bad_request(self):
+        server = FakeBakeryServer()
+        body = b"".join([
+            b"------WebKitFormBoundaryABC--\r\n",
+            b'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n',
+            b"Content-Type: application/octet-stream\r\n",
+            b"\r\n",
+            bytes([0, 1, 2, 255, 254, 253])])
+        headers = {"Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryABC",
+                   "Content-Length": str(len(body))}
+        handler = make_handler(server, "POST", "/upload.html", headers=headers, body=body)
+        handler.do_POST()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 400 Bad Request"))
+        self.assertIsNone(server.received)
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_negative_content_length_body_is_not_read(self):
+        server = FakeBakeryServer()
+        body = b"a=1"
+        headers = {"Content-Type": "application/x-www-form-urlencoded",
+                   "Content-Length": "-1"}
+        handler = make_handler(server, "POST", "/form.html", headers=headers, body=body)
+        handler.do_POST()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 200 OK"))
+        self.assertEqual(server.received[1], dict())
+
+    # -----------------------------------------------------------------------
+
     def test_do_get_no_bakery_server_serves_static_content(self):
         handler = make_handler(object(), "GET", "/tests/httpd/test_hhandler.py")
         handler.do_GET()
@@ -348,6 +459,46 @@ class TestHTTPDHandlerWithServer(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_do_head_dynamic_page(self):
+        handler = make_handler(self.server, "HEAD", "/index.html")
+        handler.do_HEAD()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 200 OK"))
+        self.assertIn(b"Content-Type: text/html\r\n", response)
+        self.assertTrue(response.endswith(b"\r\n\r\n"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_head_missing_page(self):
+        handler = make_handler(self.server, "HEAD", "/no_such_page.html")
+        handler.do_HEAD()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 404 Not Found"))
+        self.assertIn(b"Content-Type: text/html\r\n", response)
+        self.assertTrue(response.endswith(b"\r\n\r\n"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_head_static_file(self):
+        handler = make_handler(self.server, "HEAD", "/tests/httpd/test_hhandler.py")
+        handler.do_HEAD()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 200 OK"))
+        self.assertIn(b"Content-Type: text/x-python\r\n", response)
+        self.assertTrue(response.endswith(b"\r\n\r\n"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_head_missing_static_file(self):
+        handler = make_handler(self.server, "HEAD", "/tests/httpd/no_such_file.txt")
+        handler.do_HEAD()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 404 Not Found"))
+        self.assertIn(b"Content-Type: text/html\r\n", response)
+        self.assertTrue(response.endswith(b"\r\n\r\n"))
+
+    # -----------------------------------------------------------------------
+
     def test_do_get_static_file_in_declared_folder(self):
         handler = make_handler(self.server, "GET", "/tests/httpd/test_hhandler.py")
         handler.do_GET()
@@ -359,6 +510,26 @@ class TestHTTPDHandlerWithServer(unittest.TestCase):
         handler = make_handler(self.server, "GET", "/whakerpy/httpd/handler.py")
         handler.do_GET()
         self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 403 Forbidden"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_path_with_null_character_is_a_bad_request(self):
+        for path in ("/%00", "/index%00.html", "/tests/httpd/test_hhandler.py%00"):
+            with self.subTest(path=path):
+                handler = make_handler(self.server, "GET", path)
+                handler.do_GET()
+                response = handler.wfile.getvalue()
+                self.assertTrue(response.startswith(b"HTTP/1.0 400 Bad Request"))
+                self.assertIn(b"The path of the request contains a null character.", response)
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_path_with_null_character_is_a_bad_request(self):
+        handler = make_handler(self.server, "POST", "/index%00.html")
+        handler.do_POST()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 400 Bad Request"))
+        self.assertIn(b"The path of the request contains a null character.", response)
 
     # -----------------------------------------------------------------------
 

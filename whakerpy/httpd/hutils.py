@@ -246,6 +246,22 @@ class HTTPDHandlerUtils:
     # -----------------------------------------------------------------------
 
     @staticmethod
+    def invalid_path_page_answer() -> tuple:
+        """Create the response with 400 status code for a path with a null character.
+
+        No file nor page can have such a path: the request is malformed.
+
+        :return: (tuple) Response content and status to send back to the client
+
+        """
+        status = HTTPDStatus(400)
+        content = status.to_html(encode=True,
+                                 msg_error="The path of the request contains a null character.")
+        return content, status
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
     def get_mime_type(filename: str) -> str:
         """Return the mime type of given file name or path.
 
@@ -392,7 +408,8 @@ class HTTPDHandlerUtils:
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def build_default_headers(filepath: str, content=None, browser_cache=False, varnish=False) -> list:
+    def build_default_headers(filepath: str, content=None, browser_cache=False, varnish=False, mime_type=None)\
+            -> list:
         """Build HTTP response headers for the requested file.
 
         This method generates the HTTP headers necessary for serving a file,
@@ -404,6 +421,8 @@ class HTTPDHandlerUtils:
                         If False, browser caching is explicitly disabled.
         :param varnish: (bool) Indicates whether the server should enable Varnish cache.
                         If False, server caching is explicitly disabled.
+        :param mime_type: (str|None) The MIME type of the content, like the one of an error page.
+                        If None, it is the MIME type of the requested file.
         :return: (list) A list of tuples representing the HTTP response headers.
 
         """
@@ -423,7 +442,9 @@ class HTTPDHandlerUtils:
             cache.append("max-age=0")
 
         # Build the headers list with the MIME type and cache directives.
-        headers = [('Content-Type', HTTPDHandlerUtils.get_mime_type(filepath))]
+        if mime_type is None:
+            mime_type = HTTPDHandlerUtils.get_mime_type(filepath)
+        headers = [('Content-Type', mime_type)]
         if len(cache) > 0:
             headers.append(('Cache-Control', ','.join(cache)))
             headers.append(('Pragma', 'no-cache'))
@@ -547,6 +568,9 @@ class HTTPDHandlerUtils:
         # if the length is None or not a string which contains an integer if somebody set the header with bad values
         except (TypeError, ValueError):
             content_length = 0
+        # A negative length is invalid like a length which is not an integer.
+        if content_length < 0:
+            content_length = 0
 
         # read request body and decode them
         data = content.read(content_length)
@@ -569,6 +593,10 @@ class HTTPDHandlerUtils:
                 data = json.loads(data)
             except json.JSONDecodeError:
                 logging.error(f"Can't decode JSON posted data : {data}")
+                raise
+            # The events are the members of a JSON object: any other JSON value can't be read as events.
+            if isinstance(data, dict) is False:
+                raise ValueError("The JSON posted data is not an object.")
 
         # parse uploaded file
         elif "multipart/form-data; boundary=" in content_type:
@@ -577,6 +605,7 @@ class HTTPDHandlerUtils:
             else:
                 filename, mime_type, content = HTTPDHandlerUtils.__extract_form_data_file(content_type, data)
             data = {'upload_file': {'filename': filename, 'mime_type': mime_type, 'file_content': content}}
+            logging.debug(f" -- upload_file[{data['upload_file']['filename']}]")
 
         # otherwise try to parse text data from forms
         else:
@@ -587,9 +616,6 @@ class HTTPDHandlerUtils:
             ))
 
         # print traceback and return data parsed in python dictionary
-        if "upload_file" in data:
-            logging.debug(f" -- upload_file[{data['upload_file']['filename']}]")
-
         return data
 
     # -----------------------------------------------------------------------
@@ -661,6 +687,10 @@ class HTTPDHandlerUtils:
             if content_type_pass is False and b"Content-Type" in prefix:
                 content_type_pass = True
 
+        # Without the Content-Type header of the part, the beginning of the file content can't be found.
+        if file_content_begin is None:
+            raise ValueError("The beginning of the uploaded file content can't be found.")
+
         # extract postfix data
         reversed_boundary = HTTPDHandlerUtils.__extract_form_data_boundary(content_type)[::-1]
         file_content_end = None
@@ -672,6 +702,10 @@ class HTTPDHandlerUtils:
             else:
                 file_content_end = i
                 break
+
+        # Without the closing boundary, the end of the file content can't be found.
+        if file_content_end is None:
+            raise ValueError("The end of the uploaded file content can't be found.")
 
         # The headers are decoded like the body of the request, so that an utf-8 filename is kept.
         prefix = prefix.decode("utf-8")

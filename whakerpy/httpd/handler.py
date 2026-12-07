@@ -158,6 +158,9 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
                 return content, status, mime
 
         content, status = handler_utils.static_content(filepath)
+        # An error page is an HTML page, whatever the type of the requested file.
+        if status.code != 200:
+            return content, status, "text/html"
         return content, status, HTTPDHandlerUtils.get_mime_type(self.path)
 
     # -----------------------------------------------------------------------
@@ -191,9 +194,14 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
     def do_HEAD(self) -> None:
         """Prepare the response to a HEAD request.
 
+        The response has the status and the headers of the response to a
+        GET request of the same path, without its content.
+
         """
         logging.debug("HEAD -- requested: {}".format(self.path))
-        self._set_headers(200)
+        content, status, mime_type = self.__response_to_get()
+        # Only the status and the headers are sent: not the content.
+        self._response(b"", status.code, mime_type)
 
     # -----------------------------------------------------------------------
 
@@ -210,7 +218,19 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
 
         """
         logging.debug(" ---- DO GET -- requested: {}".format(self.path))
+        content, status, mime_type = self.__response_to_get()
 
+        # content can be either ['bytes'] or an iterator (depending on file size).
+        self._response(content, status.code, mime_type)
+
+    # -----------------------------------------------------------------------
+
+    def __response_to_get(self) -> tuple:
+        """Return the response to a GET request: its content, status and mime type.
+
+        :return: (tuple) (content, status, mime_type)
+
+        """
         # Keep the raw request path because HTTPDHandlerUtils.get_path() removes "?..."
         raw_path = self.path
 
@@ -255,8 +275,7 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
         else:
             mime_type = mime
 
-        # content can be either ['bytes'] or an iterator (depending on file size).
-        self._response(content, status.code, mime_type)
+        return content, status, mime_type
 
     # -----------------------------------------------------------------------
 
