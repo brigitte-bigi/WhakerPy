@@ -155,6 +155,27 @@ class TestBaseNode(unittest.TestCase):
     def test_serialize(self):
         self.assertEqual("", BaseNode().serialize())
 
+    # -----------------------------------------------------------------------
+
+    def test_full_strip_whitespace(self):
+        self.assertEqual("abc", BaseNode.full_strip(" a\tb\n c\r "))
+
+    # -----------------------------------------------------------------------
+
+    def test_full_strip_byte_order_mark(self):
+        self.assertEqual("ab", BaseNode.full_strip("a﻿b"))
+
+    # -----------------------------------------------------------------------
+
+    def test_identifier_with_a_byte_order_mark_is_invalid(self):
+        with self.assertRaises(NodeInvalidIdentifierError):
+            BaseNode.validate_identifier("my﻿id")
+
+    # -----------------------------------------------------------------------
+
+    def test_str(self):
+        self.assertEqual("Node (toto)", str(BaseNode(identifier="toto")))
+
 # ---------------------------------------------------------------------------
 
 
@@ -168,3 +189,44 @@ class TestElements(unittest.TestCase):
         c = HTMLComment("parent_id", "this is a comment")
         self.assertEqual('\n<!-- -------------------------- this is a comment -------------------------- -->\n\n',
                          c.serialize(nbs=0))
+
+    # -----------------------------------------------------------------------
+
+    def test_doctype_has_no_parent(self):
+        d = Doctype()
+        self.assertIsNone(d.get_parent())
+        self.assertTrue(d.is_root())
+
+    # -----------------------------------------------------------------------
+
+    def test_doctypes_have_their_own_identifier(self):
+        self.assertNotEqual(Doctype().identifier, Doctype().identifier)
+
+    # -----------------------------------------------------------------------
+
+    def test_comments_have_their_own_identifier(self):
+        c1 = HTMLComment("parent_id", "first")
+        c2 = HTMLComment("parent_id", "second")
+        self.assertNotEqual(c1.identifier, c2.identifier)
+
+    # -----------------------------------------------------------------------
+
+    def test_comment_default_indentation(self):
+        c = HTMLComment("parent_id", "this is a comment")
+        expected = "\n    <!-- -------------------------- this is a comment -------------------------- -->\n\n"
+        self.assertEqual(expected, c.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_comment_with_one_dash_on_each_side(self):
+        # A comment of 68 characters leaves one dash on each side.
+        content = "a" * 68
+        c = HTMLComment("parent_id", content)
+        self.assertEqual("\n<!-- - " + content + " - -->\n\n", c.serialize(nbs=0))
+
+    # -----------------------------------------------------------------------
+
+    def test_comment_default_content(self):
+        c = HTMLComment("parent_id")
+        expected = HTMLComment("parent_id", " --- ")
+        self.assertEqual(expected.serialize(), c.serialize())

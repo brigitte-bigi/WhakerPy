@@ -94,6 +94,8 @@ class HTMLHr(EmptyNode):
     """Represent a horizontal line with &lt;hr&gt; tag.
 
     The &lt;hr&gt; tag only supports the Global Attributes in HTML.
+    ARIA in HTML also allows the role attribute and the aria-* attributes
+    on it. The attribute names are converted in lower case.
 
     """
 
@@ -115,12 +117,14 @@ class HTMLHr(EmptyNode):
         """
         try:
             key = str(key)
+            key = key.lower()
         except Exception:
             raise NodeAttributeError(type(key))
 
         if (key not in HTML_GLOBAL_ATTR
             and key.startswith("data-") is False
-            and key.startswith("aria-") is False):
+            and key.startswith("aria-") is False
+            and key != "role"):
             raise NodeAttributeError(key)
 
         return key
@@ -131,7 +135,8 @@ class HTMLHr(EmptyNode):
 class HTMLBr(EmptyNode):
     """Represent a new line with &lt;br&gt; tag.
 
-    The &lt;br&gt; tag does not support any attribute.
+    The &lt;br&gt; tag supports the Global Attributes in HTML. Among the
+    ARIA attributes, ARIA in HTML allows only role and aria-hidden on it.
 
     """
 
@@ -144,10 +149,24 @@ class HTMLBr(EmptyNode):
     # -----------------------------------------------------------------------
 
     def check_attribute(self, key: str) -> str:
-        """Override. Raise an exception because no attribute is supported.
+        """Override. Accept the Global Attributes, role and aria-hidden only.
 
+        :return: key (str) The key in lower case
+        :raises: NodeAttributeError: if given key can't be converted to string
         :raises: NodeAttributeError: The attribute can't be assigned to this element.
 
         """
-        raise NodeAttributeError(key)
+        try:
+            key = str(key)
+            key = key.lower()
+        except Exception:
+            raise NodeAttributeError(type(key))
+
+        if (key not in HTML_GLOBAL_ATTR
+            and key.startswith("data-") is False
+            and key != "role"
+            and key != "aria-hidden"):
+            raise NodeAttributeError(key)
+
+        return key
 

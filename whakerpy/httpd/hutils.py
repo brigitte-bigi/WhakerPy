@@ -139,9 +139,12 @@ class HTTPDHandlerUtils:
         try:
             content = self.__open_file_to_binary(filepath)
             return content, HTTPDStatus(200)   # bytes or iterator
+        except OSError as e:
+            # The message of an OSError holds the full path of the file:
+            # only its reason is given, like for the other errors.
+            return self.__log_and_status(500, filepath, e.strerror)
         except Exception as e:
-            status = HTTPDStatus(500)
-            return status.to_html(encode=True, msg_error=str(e)), status
+            return self.__log_and_status(500, filepath, str(e))
 
     # -----------------------------------------------------------------------
 
@@ -312,13 +315,14 @@ class HTTPDHandlerUtils:
         :return: (tuple[str, str]) the requested filename and the requested page name
 
         """
-        # decode html url (for example space character which became %20)
-        path = unquote(path)
-
-        # this block has to be before the '/' condition
+        # this block has to be before the '/' condition, and before decoding:
+        # a '?' which is a part of a file name is sent as '%3F'.
         # example: http://localhost:8080/?wexa_color=light
         if "?" in path:
             path = path[:path.index("?")]
+
+        # decode html url (for example space character which became %20)
+        path = unquote(path)
 
         if len(path) == 0:
             return f"/{default_path}", default_path
@@ -436,9 +440,9 @@ class HTTPDHandlerUtils:
             cache.append("no-store")
             cache.append("must-revalidate")
 
-        if varnish is False:
-            # Add a directive to explicitly set the maximum cache age to zero.
-            cache.append("max-age=0")
+            if varnish is False:
+                # Add a directive to explicitly set the maximum cache age to zero.
+                cache.append("max-age=0")
 
         # Build the headers list with the MIME type and cache directives.
         if mime_type is None:
@@ -448,6 +452,9 @@ class HTTPDHandlerUtils:
             headers.append(('Cache-Control', ','.join(cache)))
             headers.append(('Pragma', 'no-cache'))
             headers.append(('Expires', '0'))
+        elif varnish is False:
+            # The browser can keep the file, but a shared cache like Varnish can't.
+            headers.append(('Cache-Control', 'private'))
 
         # If content is an iterator, calculate the file size and
         # add Content-Length
@@ -514,31 +521,18 @@ class HTTPDHandlerUtils:
     def __open_file_to_binary(self, filepath: str) -> bytes:
         """Open and read the given file and transform the content to bytes value.
 
+        The file is read as it is, whatever its type and its encoding.
+
         :param filepath: (str) The path of the file to read
         :return: (bytes|iterator) the file content in bytes format
 
         """
-        if self.__get_headers_value("Content-Type") is None:
-            file_type = HTTPDHandlerUtils.get_mime_type(filepath)
-        else:
-            file_type = self.__get_headers_value("Content-Type")
-
-        if file_type is not None and (file_type.startswith("text/")
-                                      or file_type == "application/javascript"
-                                      or file_type == "application/json"):
-            with open(filepath, "r", encoding="utf-8", newline="") as fp:
-                content = bytes("", "utf-8")
-                for line in fp.readlines():
-                    content += bytes(line, "utf-8")
-                return content
-
-        # Binary file
         sz = os.path.getsize(filepath)
         if sz < 100*1024*1024:  # 100Mo
             with open(filepath, "rb") as fp:
                 return fp.read()
 
-        # For large binary files, return an iterator to stream the content
+        # For large files, return an iterator to stream the content
         def file_iterator():
             with open(filepath, "rb") as fp:
                 chunk = fp.read(8192)  # Read 8 KB chunks
@@ -645,7 +639,6 @@ class HTTPDHandlerUtils:
         start_content = data.index("\n") + 1  # remove empty line
         end_content = data[start_content:].index(boundary)
         content = data[start_content:end_content]
-        content = content.replace('\r', '')  # remove duplicate carriage return for new line
 
         return filename, mimetype, content
 
@@ -712,6 +705,11 @@ class HTTPDHandlerUtils:
 
         # get variables to return
         content = data[file_content_begin:file_content_end + 1]
+        # The line break before the boundary belongs to the boundary, not to the file content.
+        if content.endswith(b"\r\n") is True:
+            content = content[:-2]
+        elif content.endswith(b"\n") is True:
+            content = content[:-1]
         filename = HTTPDHandlerUtils.__extract_form_data_filename(prefix)[0]
         mimetype = HTTPDHandlerUtils.__extract_form_data_mimetype(prefix)[0]
 

@@ -231,6 +231,14 @@ class TestTagNode(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_element_with_an_identifier(self):
+        pnode = HTMLNode(parent=None, identifier="parent", tag="div")
+        child = pnode.element("p", ident="intro")
+        self.assertEqual("intro", child.identifier)
+        self.assertIs(child, pnode.get_child("intro"))
+
+    # -----------------------------------------------------------------------
+
     def test_append_child_of_another_parent(self):
         pnode = HTMLNode(parent=None, identifier="parent", tag="div")
         anode = HTMLNode(parent="another_parent", identifier="child", tag="p")
@@ -288,6 +296,29 @@ class TestTagNode(unittest.TestCase):
 
         node = TagNode(parent=None, identifier="id02", tag="p", value=5)
         self.assertEqual("5", node.get_value())
+
+    # -----------------------------------------------------------------------
+
+    def test_tag_node_without_value(self):
+        node = TagNode(parent=None, identifier="id01", tag="p")
+        self.assertIsNone(node.get_value())
+        self.assertEqual("    <p></p>\n", node.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_serialize_children(self):
+        pnode = HTMLNode(parent=None, identifier="parent", tag="div")
+        pnode.element("p", value="a")
+        pnode.element("p", value="b")
+        expected = ("    <div>\n"
+                    "        <p>\n"
+                    "                a\n"
+                    "        </p>\n"
+                    "        <p>\n"
+                    "                b\n"
+                    "        </p>\n"
+                    "    </div>\n")
+        self.assertEqual(expected, pnode.serialize())
 
     # -----------------------------------------------------------------------
 
@@ -397,3 +428,50 @@ class TestElements(unittest.TestCase):
         self.assertEqual(1, node.children_size())
         self.assertIsNone(span.get_attribute_value("id"))
         self.assertIsNone(node.get_attribute_value("aria-labelledby"))
+
+    # -----------------------------------------------------------------------
+
+    def test_button_text_with_identifier(self):
+        node = HTMLButtonNode(parent="parent_id", identifier="button")
+        span = node.set_text("button_text", "Click me", attributes={"class": "label"})
+        self.assertEqual("button_text", span.identifier)
+        self.assertEqual("button_text", span.get_attribute_value("id"))
+        self.assertEqual("Click me", span.get_value())
+        self.assertEqual("label", span.get_attribute_value("class"))
+        self.assertEqual("button_text", node.get_attribute_value("aria-labelledby"))
+
+    # -----------------------------------------------------------------------
+
+    def test_button_icon_source(self):
+        node = HTMLButtonNode(parent="parent_id", identifier="button")
+        icon = node.set_icon("/path/to/icon.png")
+        self.assertEqual("/path/to/icon.png", icon.get_attribute_value("src"))
+
+    # -----------------------------------------------------------------------
+
+    def test_button_parent(self):
+        node = HTMLButtonNode(parent="parent_id", identifier="button")
+        self.assertEqual("parent_id", node.get_parent())
+
+    # -----------------------------------------------------------------------
+
+    def test_radiobox_parent_and_identifier(self):
+        node = HTMLRadioBox(parent="parent_id", identifier="radiobox")
+        self.assertEqual("parent_id", node.get_parent())
+        self.assertEqual("radiobox", node.identifier)
+
+    # -----------------------------------------------------------------------
+
+    def test_radiobox_input_not_checked_by_default(self):
+        node = HTMLRadioBox(parent="parent_id", identifier="radiobox")
+        node.append_input("nice", "Input value", "Input text")
+
+        label = node.get_nidx_child(0)
+        self.assertEqual("button nice", label.get_attribute_value("class"))
+        radio = label.get_nidx_child(0)
+        self.assertEqual("radio", radio.get_attribute_value("type"))
+        self.assertEqual("nice", radio.get_attribute_value("name"))
+        self.assertEqual("Input value", radio.get_attribute_value("value"))
+        self.assertFalse(radio.has_attribute("checked"))
+        span = label.get_nidx_child(1)
+        self.assertEqual("Input text", span.get_value())

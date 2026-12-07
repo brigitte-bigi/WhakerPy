@@ -583,3 +583,351 @@ class TestHTTPDHandler(unittest.TestCase):
         pages = {"index.html": page}
         with self.assertRaises(TypeError):
             HTTPDHandlerUtils.bakery(pages, "index.html", {}, {})
+
+    # ---------------------------------------------------------------------------
+
+    def test_bakery_returns_html_by_default(self):
+        page = BaseResponseRecipe(name="index.html")
+        page._data = {"key": "value"}
+        pages = {"index.html": page}
+        content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {})
+        self.assertTrue(content.startswith(b"<!DOCTYPE html>"))
+
+    # ---------------------------------------------------------------------------
+
+    def test_bakery_page_not_found_names_the_page(self):
+        content, status = HTTPDHandlerUtils.bakery(dict(), "missing.html", {}, {})
+        self.assertIn(b"Page not found: missing.html", content)
+
+    # ---------------------------------------------------------------------------
+
+    def test_bakery_gives_the_headers_to_the_page(self):
+        class HeadersRecipe(BaseResponseRecipe):
+            def _process_events(self, events, **kwargs):
+                self.received_headers = kwargs["headers"]
+                return False
+
+        page = HeadersRecipe(name="index.html")
+        pages = {"index.html": page}
+        headers = {"Accept": "text/html"}
+        HTTPDHandlerUtils.bakery(pages, "index.html", headers, {})
+        self.assertEqual(page.received_headers, headers)
+
+    # ---------------------------------------------------------------------------
+
+    def test_constructor_with_a_default_page(self):
+        handler_utils = HTTPDHandlerUtils({}, "/documents/", "home.html")
+        self.assertEqual(handler_utils.get_path(), "/documents/home.html")
+        self.assertEqual(handler_utils.get_page_name(), "home.html")
+
+    # ---------------------------------------------------------------------------
+
+    def test_filter_path_query_with_a_question_mark(self):
+        filepath, page_name = HTTPDHandlerUtils.filter_path("/page.html?next=/a?b")
+        self.assertEqual(filepath, "/page.html")
+        self.assertEqual(page_name, "page.html")
+
+    # ---------------------------------------------------------------------------
+
+    def test_parse_query_string_field_without_value(self):
+        self.assertEqual(HTTPDHandlerUtils.parse_query_string("a"), {"a": ""})
+        self.assertEqual(
+            HTTPDHandlerUtils.parse_query_string("a&b=&c=1"),
+            {"a": "", "b": "", "c": "1"})
+
+    # ---------------------------------------------------------------------------
+
+    def test_signed_url_page_answer_gives_the_reason(self):
+        content, status = HTTPDHandlerUtils.signed_url_page_answer()
+        self.assertIn(b"This page URL is invalid or has expired.", content)
+
+    # ---------------------------------------------------------------------------
+
+    def test_static_content_not_found_names_the_file_only(self):
+        handler_utils = HTTPDHandlerUtils({}, "/example.html")
+        with self.assertLogs(level="ERROR"):
+            content, status = handler_utils.static_content("/no/such/folder/example.html")
+        self.assertEqual(status.code, 404)
+        self.assertIn(b"File not found: example.html", content)
+        self.assertNotIn(b"/no/such/folder", content)
+
+    # ---------------------------------------------------------------------------
+
+    @unittest.skipIf(sys.platform == "win32" or os.geteuid() == 0,
+                     "Unix permissions are not available, or they don't apply to root.")
+    def test_static_content_not_readable_by_its_owner(self):
+        fd, path = tempfile.mkstemp(suffix=".bin")
+        os.close(fd)
+        self.addCleanup(os.remove, path)
+        os.chmod(path, stat.S_IRGRP | stat.S_IROTH)
+
+        handler_utils = HTTPDHandlerUtils({}, path)
+        with self.assertLogs(level="ERROR"):
+            content, status = handler_utils.static_content(path)
+        self.assertEqual(status.code, 500)
+        self.assertIsInstance(content, bytes)
+        self.assertIn(b"Permission denied", content)
+        self.assertIn(os.path.basename(path).encode("utf-8"), content)
+        self.assertNotIn(os.path.dirname(path).encode("utf-8"), content)
+
+    # ---------------------------------------------------------------------------
+
+    def test_static_content_of_100_mib_is_streamed(self):
+        fd, path = tempfile.mkstemp(suffix=".bin")
+        os.close(fd)
+        self.addCleanup(os.remove, path)
+        with open(path, "wb") as fp:
+            fp.truncate(100 * 1024 * 1024)
+        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+
+        handler_utils = HTTPDHandlerUtils({}, path)
+        content, status = handler_utils.static_content(path)
+        self.assertEqual(status.code, 200)
+        self.assertIsInstance(content, types.GeneratorType)
+        size = 0
+        for chunk in content:
+            size += len(chunk)
+        self.assertEqual(size, 100 * 1024 * 1024)
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_form_field_without_value(self):
+        body = b"a&b=&c=1"
+        headers = {"Content-Type": "application/x-www-form-urlencoded",
+                   "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events, {"a": "", "b": "", "c": "1"})
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_reads_content_length_bytes_only(self):
+        body = b"a=1&b=2"
+        headers = {"Content-Type": "application/x-www-form-urlencoded",
+                   "Content-Length": "3"}
+        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events, {"a": "1"})
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_wsgi_header_names(self):
+        body = b"{}"
+        headers = {"CONTENT_TYPE": "application/json",
+                   "CONTENT_LENGTH": str(len(body)),
+                   "HTTP_ACCEPT": "application/json",
+                   "HTTP_X_AUTH_TOKEN": "Bearer abc123"}
+        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(accept, "application/json")
+        self.assertEqual(events, {"token": "abc123"})
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_text_file_that_looks_like_headers(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        body = (
+            "------WebKitFormBoundaryABC\r\n"
+            'Content-Disposition: form-data; name="file"; filename="hello.txt"\r\n'
+            "Content-Type: text/plain\r\n"
+            "\r\n"
+            'filename="other.txt" Content-Type: text/x\r\n'
+            "------WebKitFormBoundaryABC--\r\n"
+        ).encode("utf-8")
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events["upload_file"]["filename"], "hello.txt")
+        self.assertEqual(events["upload_file"]["mime_type"], "text/plain")
+        self.assertEqual(events["upload_file"]["file_content"], 'filename="other.txt" Content-Type: text/x')
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_text_file_with_lf_line_ends(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        body = (
+            "------WebKitFormBoundaryABC\n"
+            'Content-Disposition: form-data; name="file"; filename="hello.txt"\n'
+            "Content-Type: text/plain\n"
+            "\n"
+            "Hello World\n"
+            "------WebKitFormBoundaryABC--\n"
+        ).encode("utf-8")
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events["upload_file"]["filename"], "hello.txt")
+        self.assertEqual(events["upload_file"]["mime_type"], "text/plain")
+        self.assertEqual(events["upload_file"]["file_content"], "Hello World")
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_binary_file_after_a_form_field(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        header_part = (
+            "------WebKitFormBoundaryABC\r\n"
+            'Content-Disposition: form-data; name="title"\r\n'
+            "\r\n"
+            "My title\r\n"
+            "------WebKitFormBoundaryABC\r\n"
+            'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n'
+            "Content-Type: application/octet-stream\r\n"
+            "\r\n"
+        ).encode("utf-8")
+        binary_payload = bytes([0, 1, 2, 255, 254, 253])
+        footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
+        body = header_part + binary_payload + footer_part
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events["upload_file"]["filename"], "img.bin")
+        self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
+        self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_binary_file_with_lf_line_ends(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        header_part = (
+            "------WebKitFormBoundaryABC\n"
+            'Content-Disposition: form-data; name="file"; filename="img.bin"\n'
+            "Content-Type: application/octet-stream\n"
+            "\n"
+        ).encode("utf-8")
+        binary_payload = bytes([0, 1, 2, 255, 254, 253])
+        footer_part = "\n------WebKitFormBoundaryABC--\n".encode("utf-8")
+        body = header_part + binary_payload + footer_part
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events["upload_file"]["filename"], "img.bin")
+        self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
+        self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_binary_file_without_final_line_end(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        header_part = (
+            "------WebKitFormBoundaryABC\r\n"
+            'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n'
+            "Content-Type: application/octet-stream\r\n"
+            "\r\n"
+        ).encode("utf-8")
+        binary_payload = bytes([0, 1, 2, 255, 254, 253])
+        footer_part = "\r\n------WebKitFormBoundaryABC--".encode("utf-8")
+        body = header_part + binary_payload + footer_part
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events["upload_file"]["filename"], "img.bin")
+        self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_binary_part_without_empty_line(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        header_part = (
+            "------WebKitFormBoundaryABC\r\n"
+            'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n'
+            "Content-Type: application/octet-stream\r\n"
+        ).encode("utf-8")
+        binary_payload = bytes([127, 128, 129])
+        footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
+        body = header_part + binary_payload + footer_part
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
+        self.assertTrue(events["upload_file"]["file_content"].startswith(bytes([128, 129])))
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_binary_file_is_received_byte_for_byte(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        header_part = (
+            "------WebKitFormBoundaryABC\r\n"
+            'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n'
+            "Content-Type: application/octet-stream\r\n"
+            "\r\n"
+        ).encode("utf-8")
+        binary_payload = bytes([0, 1, 2, 255, 254, 253]) + b"\r\n"
+        footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
+        body = header_part + binary_payload + footer_part
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events["upload_file"]["file_content"], binary_payload)
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_binary_file_with_lf_is_received_byte_for_byte(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        header_part = (
+            "------WebKitFormBoundaryABC\n"
+            'Content-Disposition: form-data; name="file"; filename="img.bin"\n'
+            "Content-Type: application/octet-stream\n"
+            "\n"
+        ).encode("utf-8")
+        binary_payload = bytes([0, 1, 2, 255, 254, 253])
+        footer_part = "\n------WebKitFormBoundaryABC--\n".encode("utf-8")
+        body = header_part + binary_payload + footer_part
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events["upload_file"]["file_content"], binary_payload)
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_text_file_is_received_byte_for_byte(self):
+        boundary = "----WebKitFormBoundaryABC"
+        content_type = "multipart/form-data; boundary=" + boundary
+        body = (
+            "------WebKitFormBoundaryABC\r\n"
+            'Content-Disposition: form-data; name="file"; filename="hello.txt"\r\n'
+            "Content-Type: text/plain\r\n"
+            "\r\n"
+            "line 1\r\nline 2\r\n"
+            "\r\n------WebKitFormBoundaryABC--\r\n"
+        ).encode("utf-8")
+        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        self.assertEqual(events["upload_file"]["file_content"], "line 1\r\nline 2\r\n")
+
+    # ---------------------------------------------------------------------------
+
+    def test_static_content_text_file_not_in_utf8(self):
+        fd, path = tempfile.mkstemp(suffix=".txt")
+        os.close(fd)
+        self.addCleanup(os.remove, path)
+        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+        expected = "café\n".encode("latin-1")
+        with open(path, "wb") as fp:
+            fp.write(expected)
+
+        handler_utils = HTTPDHandlerUtils({}, path)
+        content, status = handler_utils.static_content(path)
+        self.assertEqual(status.code, 200)
+        self.assertEqual(content, expected)
+
+    # ---------------------------------------------------------------------------
+
+    def test_build_default_headers_browser_cache_without_varnish(self):
+        headers = HTTPDHandlerUtils.build_default_headers("style.css", browser_cache=True, varnish=False)
+        self.assertEqual(headers, [("Content-Type", "text/css"), ("Cache-Control", "private")])
+
+    # ---------------------------------------------------------------------------
+
+    def test_filter_path_question_mark_in_a_file_name(self):
+        filepath, page_name = HTTPDHandlerUtils.filter_path("/what%3F.html?x=1")
+        self.assertEqual(filepath, "/what?.html")
+        self.assertEqual(page_name, "what?.html")

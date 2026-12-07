@@ -173,7 +173,7 @@ class Blacklist:
         if isinstance(_section, dict) is False:
             raise TypeError("JSON key 'WhakerPy' must be a dict.")
 
-        return self.configure(_section)
+        return self.configure(_section, json_key)
 
 # ---------------------------------------------------------------------------
 

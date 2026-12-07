@@ -11,6 +11,13 @@ or a file. There is no templating engine: the HTML content is created
 > Neither the integrity of the tree nor the compliance with the HTML
 > standard are verified.
 
+The `aria-*` attributes are not checked against
+[ARIA in HTML](https://www.w3.org/TR/html-aria/), which lists, element by
+element, the `aria-*` attributes allowed: `BaseTagNode` accepts any `aria-*`
+attribute on any element. For example, an `EmptyNode` with the tag `br`
+accepts `aria-label`, which ARIA in HTML does not allow on `br`; only
+`HTMLBr` refuses it.
+
 This package has **no dependency** on the `httpd` or `webapp` packages.
 
 

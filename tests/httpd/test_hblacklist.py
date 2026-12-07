@@ -209,6 +209,35 @@ class TestBlacklist(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_load_json_file_with_another_key(self):
+        fd, path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({"WhakerPy": {"blacklistpath": ["/admin"]}}, f)
+        try:
+            b = Blacklist()
+            n = b.load(path, "blacklistpath")
+            self.assertEqual(n, 1)
+            self.assertIn("/admin", b)
+        finally:
+            os.remove(path)
+
+    # -----------------------------------------------------------------------
+
+    def test_configure_entry_of_one_character(self):
+        b = Blacklist()
+        n = b.configure({"blacklist": ["x"]})
+        self.assertEqual(n, 1)
+        self.assertIn("x", b)
+
+    # -----------------------------------------------------------------------
+
+    def test_repr_lists_the_entries(self):
+        b = Blacklist()
+        b.configure({"blacklist": ["/admin"]})
+        self.assertIn("/admin", repr(b))
+
+    # -----------------------------------------------------------------------
+
 # ---------------------------------------------------------------------------
 
 

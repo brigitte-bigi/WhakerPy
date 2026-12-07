@@ -30,8 +30,11 @@
 
 """
 
+import logging
 import os
+import shutil
 import tempfile
+import time
 import unittest
 
 from whakerpy.httpd.hbanlist import BanList
@@ -197,6 +200,115 @@ class TestBanList(unittest.TestCase):
             b.match(123)
         with self.assertRaises(TypeError):
             b.add(123)
+
+    # -----------------------------------------------------------------------
+
+    def test_configure_missing_duration_raises(self):
+        b = BanList()
+        with self.assertRaises(ValueError):
+            b.configure({"banlist": {"file": self.filename}})
+
+    # -----------------------------------------------------------------------
+
+    def test_configure_duration_of_one_second(self):
+        b = BanList()
+        cfg = b.configure({"banlist": {"file": self.filename, "duration": 1}})
+        self.assertEqual(cfg, {"file": self.filename, "duration": 1})
+
+    # -----------------------------------------------------------------------
+
+    def test_match_cleans_only_the_expired_addresses(self):
+        with open(self.filename, "w", encoding="utf-8") as fp:
+            fp.write("192.0.2.4 1.0\n")
+            fp.write("192.0.2.5 " + str(time.time()) + "\n")
+        b = self.banlist()
+        self.assertTrue(b.match("192.0.2.5"))
+        with open(self.filename, "r", encoding="utf-8") as fp:
+            lines = fp.readlines()
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("192.0.2.5 "))
+
+    # -----------------------------------------------------------------------
+
+    def test_match_does_not_rewrite_a_clean_file(self):
+        b = self.banlist()
+        b.add("192.0.2.4")
+        before = os.stat(self.filename).st_ino
+        self.assertTrue(b.match("192.0.2.4"))
+        self.assertEqual(os.stat(self.filename).st_ino, before)
+
+    # -----------------------------------------------------------------------
+
+    def test_match_reads_the_lines_after_an_invalid_one(self):
+        with open(self.filename, "w", encoding="utf-8") as fp:
+            fp.write("\n")
+            fp.write("192.0.2.6 not-a-time\n")
+            fp.write("192.0.2.4 " + str(time.time()) + "\n")
+        b = self.banlist()
+        self.assertTrue(b.match("192.0.2.4"))
+
+    # -----------------------------------------------------------------------
+
+    def test_add_keeps_the_addresses_already_banned(self):
+        b = self.banlist()
+        b.add("192.0.2.4")
+        b.add("192.0.2.5")
+        self.assertTrue(b.match("192.0.2.4"))
+        self.assertTrue(b.match("192.0.2.5"))
+
+    # -----------------------------------------------------------------------
+
+    def test_add_leaves_no_temporary_file_when_the_file_cant_be_written(self):
+        folder = tempfile.mkdtemp()
+        try:
+            filename = os.path.join(folder, "banlist")
+            os.mkdir(filename)
+            b = BanList()
+            b.configure({"banlist": {"file": filename, "duration": 60}})
+            with self.assertLogs(level="ERROR"):
+                b.add("192.0.2.4")
+            self.assertEqual(os.listdir(folder), ["banlist"])
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_add_on_a_disabled_list_does_nothing(self):
+        b = BanList()
+        b.configure({})
+        with self.assertLogs(level="INFO") as captured:
+            logging.info("no other message")
+            b.add("192.0.2.4")
+        self.assertEqual(captured.output, ["INFO:root:no other message"])
+
+    # -----------------------------------------------------------------------
+
+    def test_add_of_an_empty_address_writes_nothing(self):
+        b = self.banlist()
+        b.add("")
+        self.assertFalse(os.path.exists(self.filename))
+
+    # -----------------------------------------------------------------------
+
+    def test_an_address_of_one_character_is_banned(self):
+        b = self.banlist()
+        b.add("x")
+        self.assertTrue(b.match("x"))
+
+    # -----------------------------------------------------------------------
+
+    def test_match_at_the_end_of_the_duration(self):
+        with open(self.filename, "w", encoding="utf-8") as fp:
+            fp.write("192.0.2.4 1000000.0\n")
+        b = self.banlist(60)
+        real_time = time.time
+        try:
+            time.time = lambda: 1000060.0
+            self.assertTrue(b.match("192.0.2.4"))
+            time.time = lambda: 1000061.0
+            self.assertFalse(b.match("192.0.2.4"))
+        finally:
+            time.time = real_time
 
     # -----------------------------------------------------------------------
 

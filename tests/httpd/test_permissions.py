@@ -290,3 +290,16 @@ if sys.platform != 'win32':
 
             finally:
                 os.remove(filename)  # Clean up the file even if the test fails
+
+        # -----------------------------------------------------------------------
+
+        def test_read_allowed_default_is_others(self):
+            with tempfile.NamedTemporaryFile(delete=False) as tmp_file:
+                filename = tmp_file.name
+            self.addCleanup(os.remove, filename)
+
+            os.chmod(filename, stat.S_IRUSR)
+            self.assertFalse(FileAccessChecker(filename).read_allowed())
+
+            os.chmod(filename, stat.S_IROTH)
+            self.assertTrue(FileAccessChecker(filename).read_allowed())

@@ -30,6 +30,9 @@
 
 """
 
+import os
+import stat
+import tempfile
 import unittest
 from io import BytesIO
 
@@ -428,6 +431,161 @@ class TestHTTPDHandler(unittest.TestCase):
         handler.do_POST()
         self.assertEqual(server.query_string, "ts=1&sig=abc")
         self.assertEqual(server.received[0], "form.html")
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_query_string_with_a_question_mark(self):
+        server = FakeBakeryServer()
+        handler = make_handler(server, "GET", "/somepage.html?next=/a?b")
+        handler.do_GET()
+        self.assertEqual(server.received[1], {"next": "/a?b"})
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_root_is_the_default_page_of_the_server(self):
+        class ServerWithDefault(FakeBakeryServer):
+            def default(self):
+                return "home.html"
+
+        server = ServerWithDefault()
+        handler = make_handler(server, "GET", "/")
+        handler.do_GET()
+        self.assertEqual(server.received[0], "home.html")
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_headers_given_to_policy_and_bakery(self):
+        class RecordingServer(FakeBakeryServer):
+            def __init__(self):
+                super().__init__()
+                self.policy_headers = None
+                self.bakery_headers = None
+
+            def policy_check(self, path, query_string, headers, client_address):
+                self.policy_headers = headers
+                return True, None, None, None
+
+            def page_bakery(self, page_name, headers, events, has_to_return_data):
+                self.bakery_headers = headers
+                return super().page_bakery(page_name, headers, events, has_to_return_data)
+
+        server = RecordingServer()
+        handler = make_handler(server, "GET", "/somepage.html", headers={"Accept": "text/html"})
+        handler.do_GET()
+        self.assertEqual(server.policy_headers, {"Accept": "text/html"})
+        self.assertEqual(server.bakery_headers, {"Accept": "text/html"})
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_static_html_file_is_served_before_the_bakery(self):
+        fd, path = tempfile.mkstemp(suffix=".html", dir=os.path.join("tests", "httpd"))
+        with os.fdopen(fd, "wb") as fp:
+            fp.write(b"<p>static</p>")
+        self.addCleanup(os.remove, path)
+        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+
+        server = FakeBakeryServer()
+        handler = make_handler(server, "GET", "/tests/httpd/" + os.path.basename(path))
+        handler.do_GET()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 200 OK"))
+        self.assertTrue(response.endswith(b"<p>static</p>"))
+        self.assertIsNone(server.received)
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_rejected_by_policy_has_the_mime_type_of_the_policy(self):
+        class PolicyServer:
+            def policy_check(self, path, query_string, headers, client_address):
+                return False, b"blocked", HTTPDStatus(418), "text/plain"
+
+        handler = make_handler(PolicyServer(), "GET", "/admin.html")
+        handler.do_GET()
+        self.assertIn(b"Content-Type: text/plain\r\n", handler.wfile.getvalue())
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_query_string_with_a_question_mark_given_to_policy(self):
+        class PolicyServer(FakeBakeryServer):
+            def __init__(self):
+                super().__init__()
+                self.query_string = None
+
+            def policy_check(self, path, query_string, headers, client_address):
+                self.query_string = query_string
+                return True, None, None, None
+
+        server = PolicyServer()
+        handler = make_handler(server, "POST", "/form.html?next=/a?b")
+        handler.do_POST()
+        self.assertEqual(server.query_string, "next=/a?b")
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_root_is_the_default_page_of_the_server(self):
+        class ServerWithDefault(FakeBakeryServer):
+            def default(self):
+                return "home.html"
+
+        server = ServerWithDefault()
+        handler = make_handler(server, "POST", "/")
+        handler.do_POST()
+        self.assertEqual(server.received[0], "home.html")
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_headers_given_to_policy(self):
+        class PolicyServer(FakeBakeryServer):
+            def __init__(self):
+                super().__init__()
+                self.policy_headers = None
+
+            def policy_check(self, path, query_string, headers, client_address):
+                self.policy_headers = headers
+                return True, None, None, None
+
+        server = PolicyServer()
+        handler = make_handler(server, "POST", "/form.html", headers={"Accept": "text/html"})
+        handler.do_POST()
+        self.assertEqual(server.policy_headers, {"Accept": "text/html"})
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_rejected_by_policy_has_the_mime_type_of_the_policy(self):
+        class PolicyServer:
+            def policy_check(self, path, query_string, headers, client_address):
+                return False, b"blocked", HTTPDStatus(418), "text/plain"
+
+        handler = make_handler(PolicyServer(), "POST", "/admin.html")
+        handler.do_POST()
+        self.assertIn(b"Content-Type: text/plain\r\n", handler.wfile.getvalue())
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_dynamic_page_is_an_html_page(self):
+        server = FakeBakeryServer()
+        handler = make_handler(server, "POST", "/form.html")
+        handler.do_POST()
+        self.assertIn(b"Content-Type: text/html\r\n", handler.wfile.getvalue())
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_accept_json_asks_the_bakery_for_data(self):
+        server = FakeBakeryServer(content=b'{"a": 1}')
+        body = b"{}"
+        headers = {"Content-Type": "application/json",
+                   "Content-Length": str(len(body)),
+                   "Accept": "application/json"}
+        handler = make_handler(server, "POST", "/form.html", headers=headers, body=body)
+        handler.do_POST()
+        self.assertIs(server.received[2], True)
+
+    # -----------------------------------------------------------------------
+
+    def test_do_post_static_file_without_bakery_server(self):
+        handler = make_handler(object(), "POST", "/tests/httpd/test_hhandler.py")
+        handler.do_POST()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 200 OK"))
 
     # -----------------------------------------------------------------------
 

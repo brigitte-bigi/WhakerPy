@@ -180,7 +180,7 @@ class BanList:
                         recorded = float(items[1])
                     except ValueError:
                         continue
-                    if recorded > oldest:
+                    if recorded >= oldest:
                         entries[items[0]] = recorded
         except OSError as e:
             logging.error("Ban list file can't be read: " + str(e))

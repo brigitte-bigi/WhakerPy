@@ -45,8 +45,7 @@ class NodeTypeError(TypeError):
 
     def __init__(self, rtype):
         self._status = 9110
-        self.parameter = error(self._status) + \
-                         (error(self._status, "globals")).format(rtype)
+        self.parameter = error(self._status).format(rtype)
 
     def __str__(self):
         return repr(self.parameter)
@@ -68,8 +67,7 @@ class NodeInvalidIdentifierError(ValueError):
 
     def __init__(self, value):
         self._status = 9310
-        self.parameter = error(self._status) + \
-                         (error(self._status, "globals")).format(value)
+        self.parameter = error(self._status).format(value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -91,8 +89,7 @@ class NodeIdentifierError(KeyError):
 
     def __init__(self, expected, value):
         self._status = 9410
-        self.parameter = error(self._status) + \
-                         (error(self._status, "globals")).format(expected, value)
+        self.parameter = error(self._status).format(expected, value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -114,8 +111,7 @@ class NodeParentIdentifierError(ValueError):
 
     def __init__(self, expected, value):
         self._status = 9312
-        self.parameter = error(self._status) + \
-                         (error(self._status, "globals")).format(expected, value)
+        self.parameter = error(self._status).format(expected, value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -137,8 +133,7 @@ class NodeTagError(ValueError):
 
     def __init__(self, value):
         self._status = 9320
-        self.parameter = error(self._status) + \
-                         (error(self._status, "globals")).format(value)
+        self.parameter = error(self._status).format(value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -160,8 +155,7 @@ class NodeChildTagError(ValueError):
 
     def __init__(self, value):
         self._status = 9325
-        self.parameter = error(self._status) + \
-                         (error(self._status, "globals")).format(value)
+        self.parameter = error(self._status).format(value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -183,8 +177,7 @@ class NodeAttributeError(ValueError):
 
     def __init__(self, value):
         self._status = 9330
-        self.parameter = error(self._status) + \
-                         (error(self._status, "globals")).format(value)
+        self.parameter = error(self._status).format(value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -206,8 +199,7 @@ class NodeKeyError(KeyError):
 
     def __init__(self, data_name, value):
         self._status = 9400
-        self.parameter = error(self._status) + \
-                         (error(self._status, "globals")).format(value, data_name)
+        self.parameter = error(self._status).format(value, data_name)
 
     def __str__(self):
         return repr(self.parameter)

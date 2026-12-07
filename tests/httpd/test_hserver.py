@@ -56,6 +56,33 @@ class SiteServer(BaseHTTPDServer):
 # ---------------------------------------------------------------------------
 
 
+class _RecordingRecipe(BaseResponseRecipe):
+    """A recipe that keeps the headers and the events it receives."""
+
+    def __init__(self, name="record.html"):
+        self.received_headers = None
+        self.received_events = None
+        super().__init__(name=name)
+
+    def _process_events(self, events, **kwargs) -> bool:
+        self.received_events = events
+        self.received_headers = kwargs["headers"]
+        self._status.code = 200
+        return False
+
+# ---------------------------------------------------------------------------
+
+
+class _RecordingServer(BaseHTTPDServer):
+    """A server with one page, which keeps what it receives."""
+
+    def _create_pages(self, **kwargs):
+        self.recipe = _RecordingRecipe()
+        self._pages["record.html"] = self.recipe
+
+# ---------------------------------------------------------------------------
+
+
 class TestBaseHTTPDServer(unittest.TestCase):
 
     def setUp(self):
@@ -68,6 +95,14 @@ class TestBaseHTTPDServer(unittest.TestCase):
 
     def test_default(self):
         self.assertEqual(self.server.default(), "index.html")
+
+    # -----------------------------------------------------------------------
+
+    def test_init_keeps_the_keyword_arguments(self):
+        server = SiteServer(("localhost", 0), HTTPDHandler, bind_and_activate=False)
+        self.addCleanup(server.server_close)
+        # The socket is not bound: the address is the given one.
+        self.assertEqual(("localhost", 0), server.server_address)
 
     # -----------------------------------------------------------------------
 
@@ -98,6 +133,16 @@ class TestBaseHTTPDServer(unittest.TestCase):
         self.server.configure()
         content, status = self.server.page_bakery("unknown.html", {}, {})
         self.assertEqual(status.code, 404)
+
+    # -----------------------------------------------------------------------
+
+    def test_page_bakery_gives_headers_and_events_to_the_page(self):
+        server = _RecordingServer(("localhost", 0), HTTPDHandler)
+        self.addCleanup(server.server_close)
+        server.configure()
+        server.page_bakery("record.html", {"User-Agent": "Firefox"}, {"name": "value"})
+        self.assertEqual({"User-Agent": "Firefox"}, server.recipe.received_headers)
+        self.assertEqual({"name": "value"}, server.recipe.received_events)
 
     # -----------------------------------------------------------------------
 

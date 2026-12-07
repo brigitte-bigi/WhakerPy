@@ -225,6 +225,39 @@ class TestWebSiteData(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_create_pages_without_default_path(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        os.mkdir(os.path.join(folder, "html"))
+        with open(os.path.join(folder, "html", "index.htm"), "w", encoding="utf-8") as fp:
+            fp.write("<p>Home.</p>")
+        with open(os.path.join(folder, "html", "about.htm"), "w", encoding="utf-8") as fp:
+            fp.write("<p>About.</p>")
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(folder)
+
+        data = WebSiteData(self.new_path)
+        pages = data.create_pages()
+        self.assertEqual(os.path.join("html", "index.htm"), pages["index.html"].page())
+        self.assertIn("<p>Home.</p>", pages["index.html"].bake(dict()))
+
+    # -----------------------------------------------------------------------
+
+    def test_create_pages_share_one_tree(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        os.mkdir(os.path.join(folder, "html"))
+        with open(os.path.join(folder, "html", "index.htm"), "w", encoding="utf-8") as fp:
+            fp.write("<p>Home.</p>")
+        with open(os.path.join(folder, "html", "about.htm"), "w", encoding="utf-8") as fp:
+            fp.write("<p>About.</p>")
+
+        data = WebSiteData(self.new_path)
+        pages = data.create_pages(default_path=folder)
+        self.assertIs(pages["index.html"]._htree, pages["about.html"]._htree)
+
+    # -----------------------------------------------------------------------
+
     def _write_config(self, section):
         """Write a JSON configuration file with the given WhakerPy section.
 

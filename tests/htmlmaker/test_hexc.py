@@ -105,3 +105,51 @@ class TestExceptions(unittest.TestCase):
             self.assertTrue(isinstance(e, KeyError))
             self.assertTrue("9410" in str(e))
             self.assertEqual(9410, e.status)
+
+    # -----------------------------------------------------------------------
+
+    def test_node_type_error_message(self):
+        expected = ":ERROR 9110: abc is not of the expected type 'HTMLNode'."
+        self.assertEqual(repr(expected), str(NodeTypeError("abc")))
+
+    # -----------------------------------------------------------------------
+
+    def test_node_invalid_identifier_error_message(self):
+        expected = ":ERROR 9310: Invalid HTML node identifier 'my id'."
+        self.assertEqual(repr(expected), str(NodeInvalidIdentifierError("my id")))
+
+    # -----------------------------------------------------------------------
+
+    def test_node_identifier_error_message(self):
+        expected = ":ERROR 9410: Expected HTML node identifier head. Got 'body' instead."
+        self.assertEqual(repr(expected), str(NodeIdentifierError("head", "body")))
+
+    # -----------------------------------------------------------------------
+
+    def test_node_parent_identifier_error_message(self):
+        expected = ":ERROR 9312: Expected HTML Parent node identifier head. Got 'body' instead."
+        self.assertEqual(repr(expected), str(NodeParentIdentifierError("head", "body")))
+
+    # -----------------------------------------------------------------------
+
+    def test_node_tag_error_message(self):
+        expected = ":ERROR 9320: Invalid HTML node tag 'abc'."
+        self.assertEqual(repr(expected), str(NodeTagError("abc")))
+
+    # -----------------------------------------------------------------------
+
+    def test_node_child_tag_error_message(self):
+        expected = ":ERROR 9325: Invalid HTML child node tag 'abc'."
+        self.assertEqual(repr(expected), str(NodeChildTagError("abc")))
+
+    # -----------------------------------------------------------------------
+
+    def test_node_attribute_error_message(self):
+        expected = ":ERROR 9330: Invalid HTML node attribute 'abc'."
+        self.assertEqual(repr(expected), str(NodeAttributeError("abc")))
+
+    # -----------------------------------------------------------------------
+
+    def test_node_key_error_message(self):
+        expected = ":ERROR 9400: Invalid node 'key' for data 'data name'."
+        self.assertEqual(repr(expected), str(NodeKeyError("data name", "key")))

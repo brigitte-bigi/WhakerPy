@@ -60,6 +60,22 @@ class _DirtyResponse(BaseResponseRecipe):
 # ---------------------------------------------------------------------------
 
 
+class _CleanResponse(BaseResponseRecipe):
+    """A response which keeps the events processing of the base class."""
+
+    def __init__(self):
+        self.calls = list()
+        super(_CleanResponse, self).__init__(name="clean.html")
+
+    def _invalidate(self):
+        self.calls.append("invalidate")
+
+    def _bake(self):
+        self.calls.append("bake")
+
+# ---------------------------------------------------------------------------
+
+
 class TestBaseResponseRecipe(unittest.TestCase):
 
     def test_init(self):
@@ -96,6 +112,26 @@ class TestBaseResponseRecipe(unittest.TestCase):
         response = BaseResponseRecipe(title="A title", description="A description.")
         self.assertEqual("A title", response._title)
         self.assertEqual("A description.", response._description)
+
+    # -----------------------------------------------------------------------
+
+    def test_init_without_title_and_description(self):
+        response = BaseResponseRecipe()
+        self.assertEqual("", response._title)
+        self.assertEqual("", response._description)
+
+    # -----------------------------------------------------------------------
+
+    def test_init_with_a_tree_of_another_type(self):
+        response = BaseResponseRecipe(name="index.html", tree="not a tree")
+        self.assertIn("<!DOCTYPE html>", response.bake(dict()))
+
+    # -----------------------------------------------------------------------
+
+    def test_init_with_a_name_with_spaces(self):
+        response = BaseResponseRecipe(name="my page.html")
+        self.assertEqual("my page.html", response.name)
+        self.assertIn("<!DOCTYPE html>", response.bake(dict()))
 
     # -----------------------------------------------------------------------
 
@@ -159,6 +195,13 @@ class TestBaseResponseRecipe(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_element_default_tag(self):
+        response = BaseResponseRecipe()
+        node = response.element()
+        self.assertEqual("div", node.tag)
+
+    # -----------------------------------------------------------------------
+
     def test_bake(self):
         response = BaseResponseRecipe()
         response.status.code = 404
@@ -173,3 +216,10 @@ class TestBaseResponseRecipe(unittest.TestCase):
         html = response.bake(dict())
         self.assertEqual(["invalidate", "bake"], response.calls)
         self.assertIn("<!DOCTYPE html>", html)
+
+    # -----------------------------------------------------------------------
+
+    def test_bake_clean(self):
+        response = _CleanResponse()
+        response.bake(dict())
+        self.assertEqual([], response.calls)

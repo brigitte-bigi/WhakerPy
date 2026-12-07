@@ -33,10 +33,12 @@
 import json
 import os
 import shutil
+import sys
 import tempfile
 import types
 import unittest
 from io import BytesIO
+from unittest import mock
 
 from whakerpy.webapp.webwsgi import WSGIApplication
 from whakerpy.webapp.webconfig import WebSiteData
@@ -62,6 +64,21 @@ class FakeRecipe(BaseResponseRecipe):
     def _process_events(self, events, **kwargs) -> bool:
         self.received_events = events
         self._status.code = self._forced_status
+        return False
+
+# ---------------------------------------------------------------------------
+
+
+class _HeadersRecipe(BaseResponseRecipe):
+    """A recipe that keeps the headers of the request it receives."""
+
+    def __init__(self, name="somepage.html"):
+        self.received_headers = None
+        super().__init__(name=name)
+
+    def _process_events(self, events, **kwargs) -> bool:
+        self.received_headers = kwargs["headers"]
+        self._status.code = 200
         return False
 
 # ---------------------------------------------------------------------------
@@ -284,6 +301,189 @@ class TestWSGIApplicationGet(unittest.TestCase):
                 self.assertTrue(self.captured_status.startswith("400"))
                 self.assertIn(b"The path of the request contains a null character.", content[0])
 
+    # -----------------------------------------------------------------------
+
+    def test_root_is_the_default_page(self):
+        recipe = FakeRecipe(name="home.html", forced_status=200)
+        application = WSGIApplication(default_path="", default_filename="home.html")
+        application.add_page("home.html", recipe)
+
+        application(make_get_environ("/"), self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(recipe.received_events, dict())
+
+    # -----------------------------------------------------------------------
+
+    def test_get_without_query_string_key(self):
+        # The QUERY_STRING key may be absent of the environ (PEP 3333).
+        recipe = FakeRecipe(name="somepage.html", forced_status=200)
+        application = WSGIApplication(default_path="")
+        application.add_page("somepage.html", recipe)
+
+        environ = make_get_environ("/somepage.html")
+        del environ["QUERY_STRING"]
+        application(environ, self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(recipe.received_events, dict())
+
+    # -----------------------------------------------------------------------
+
+    def test_request_without_method_is_a_get(self):
+        recipe = FakeRecipe(name="somepage.html", forced_status=200)
+        application = WSGIApplication(default_path="")
+        application.add_page("somepage.html", recipe)
+
+        environ = make_get_environ("/somepage.html", "name=Brigitte")
+        del environ["REQUEST_METHOD"]
+        application(environ, self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(recipe.received_events, {"name": "Brigitte"})
+
+    # -----------------------------------------------------------------------
+
+    def test_page_receives_the_headers_of_the_request(self):
+        recipe = _HeadersRecipe(name="somepage.html")
+        application = WSGIApplication(default_path="")
+        application.add_page("somepage.html", recipe)
+
+        environ = make_get_environ("/somepage.html")
+        environ["HTTP_ACCEPT_LANGUAGE"] = "fr"
+        application(environ, self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(recipe.received_headers.get("HTTP_ACCEPT_LANGUAGE"), "fr")
+
+    # -----------------------------------------------------------------------
+
+    def test_dynamic_page_is_an_html_page(self):
+        application = WSGIApplication(default_path="")
+        application.add_page("somepage.html", FakeRecipe(name="somepage.html"))
+
+        application(make_get_environ("/somepage.html"), self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(dict(self.captured_headers)["Content-Type"], "text/html")
+
+    # -----------------------------------------------------------------------
+
+    def test_dynamic_page_is_never_kept_in_a_cache(self):
+        application = WSGIApplication(default_path="")
+        application.add_page("somepage.html", FakeRecipe(name="somepage.html"))
+
+        application(make_get_environ("/somepage.html"), self.start_response)
+
+        headers = dict(self.captured_headers)
+        self.assertEqual(headers["Cache-Control"], "no-cache,no-store,must-revalidate,max-age=0")
+        self.assertEqual(headers["Pragma"], "no-cache")
+        self.assertEqual(headers["Expires"], "0")
+
+    # -----------------------------------------------------------------------
+
+    def css_file_application(self):
+        """Return an application serving a site with a CSS file."""
+        site = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, site)
+        with open(os.path.join(site, "page.css"), "w", encoding="utf-8") as fp:
+            fp.write("body {}\n")
+        return WSGIApplication(default_path=site)
+
+    # -----------------------------------------------------------------------
+
+    def test_static_file_has_its_mime_type(self):
+        application = self.css_file_application()
+
+        application(make_get_environ("/page.css"), self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(dict(self.captured_headers)["Content-Type"], "text/css")
+
+    # -----------------------------------------------------------------------
+
+    def test_static_file_can_be_kept_in_the_caches(self):
+        application = self.css_file_application()
+
+        application(make_get_environ("/page.css"), self.start_response)
+
+        headers = dict(self.captured_headers)
+        self.assertNotIn("Cache-Control", headers)
+        self.assertNotIn("Pragma", headers)
+        self.assertNotIn("Expires", headers)
+
+    # -----------------------------------------------------------------------
+
+    @unittest.skipIf(sys.platform == "win32", "A path of the disk can't be the path of a request.")
+    def test_file_of_the_disk_is_not_served_with_an_empty_default_path(self):
+        fd, filename = tempfile.mkstemp(suffix=".css")
+        os.write(fd, b"secret\n")
+        os.close(fd)
+        self.addCleanup(os.remove, filename)
+        application = WSGIApplication()
+
+        content = application(make_get_environ(filename), self.start_response)
+
+        # The path is searched in the current folder, where it does not exist.
+        self.assertTrue(self.captured_status.startswith("404"))
+        self.assertNotIn(b"secret", content[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_file_out_of_the_default_path_is_refused(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        site = os.path.join(folder, "site")
+        os.mkdir(site)
+        with open(os.path.join(folder, "secret.txt"), "w", encoding="utf-8") as fp:
+            fp.write("secret\n")
+        application = WSGIApplication(default_path=site)
+
+        content = application(make_get_environ("/../secret.txt"), self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("403"))
+        self.assertEqual([b""], content)
+
+    # -----------------------------------------------------------------------
+
+    def test_file_of_a_sub_folder_is_served_without_a_configuration(self):
+        site = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, site)
+        os.mkdir(os.path.join(site, "statics"))
+        with open(os.path.join(site, "statics", "style.css"), "w", encoding="utf-8") as fp:
+            fp.write("body {}\n")
+        application = WSGIApplication(default_path=site)
+
+        content = application(make_get_environ("/statics/style.css"), self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual([b"body {}\n"], content)
+
+    # -----------------------------------------------------------------------
+
+    def test_default_path_ending_with_a_slash(self):
+        site = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, site)
+        application = WSGIApplication(default_path=site + "/")
+        application.add_page("somepage.html", FakeRecipe(name="somepage.html"))
+
+        application(make_get_environ("/somepage.html"), self.start_response)
+
+        self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    def test_large_file_can_be_kept_in_the_caches(self):
+        application, size = self.large_file_application()
+
+        content = application(make_get_environ("/large.bin"), self.start_response)
+        content.close()
+
+        headers = dict(self.captured_headers)
+        self.assertNotIn("Cache-Control", headers)
+        self.assertNotIn("Pragma", headers)
+        self.assertNotIn("Expires", headers)
+
 
 # ---------------------------------------------------------------------------
 
@@ -356,6 +556,58 @@ class TestWSGIApplicationPagesDuration(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def request_at(self, application, page_name: str, seconds: float) -> None:
+        """Send a GET request for the given page name at the given time.
+
+        The given time is the one returned by time.time() during the request.
+
+        """
+        with mock.patch("time.time", return_value=seconds):
+            self.request(application, page_name)
+
+    # -----------------------------------------------------------------------
+
+    def test_page_created_on_demand_is_forgotten_after_the_duration(self):
+        application = self.application(duration=60)
+        self.request_at(application, "created.html", 1000.)
+        self.request_at(application, "other.html", 1061.)
+        self.assertNotIn("created.html", application)
+
+    # -----------------------------------------------------------------------
+
+    def test_page_created_on_demand_is_kept_during_the_duration(self):
+        application = self.application(duration=60)
+        self.request_at(application, "created.html", 1000.)
+        self.request_at(application, "other.html", 1060.)
+        self.assertIn("created.html", application)
+
+    # -----------------------------------------------------------------------
+
+    def test_page_created_on_demand_is_forgotten_after_one_second(self):
+        application = self.application(duration=1)
+        self.request_at(application, "created.html", 1000.)
+        self.request_at(application, "other.html", 1002.)
+        self.assertNotIn("created.html", application)
+
+    # -----------------------------------------------------------------------
+
+    def test_page_declared_in_json_is_never_forgotten(self):
+        application = self.application(duration=60)
+        self.request_at(application, "declared.html", 1000.)
+        self.request_at(application, "other.html", 1061.)
+        self.assertIn("declared.html", application)
+
+    # -----------------------------------------------------------------------
+
+    def test_page_added_by_add_page_is_not_replaced_by_the_maker(self):
+        application = self.application()
+        recipe = FakeRecipe(name="added.html")
+        application.add_page("added.html", recipe)
+        application(make_get_environ("/added.html", "name=Brigitte"), self.start_response)
+        self.assertEqual(recipe.received_events, {"name": "Brigitte"})
+
+    # -----------------------------------------------------------------------
+
     def test_page_created_on_demand_is_forgotten(self):
         application = self.application(duration=60)
         self.request(application, "created.html")
@@ -410,6 +662,18 @@ class TestWSGIApplicationPagesDuration(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
+class _DefaultPathWebData(WebSiteData):
+    """A web site data whose maker keeps the default path it receives."""
+
+    received_default = None
+
+    def bake_response(self, page_name, default=""):
+        _DefaultPathWebData.received_default = default
+        return FakeRecipe(name=page_name)
+
+# ---------------------------------------------------------------------------
+
+
 class TestWSGIApplicationConfigFile(unittest.TestCase):
 
     def setUp(self):
@@ -457,6 +721,17 @@ class TestWSGIApplicationConfigFile(unittest.TestCase):
     def test_another_page_is_served(self):
         self.application(make_get_environ("/declared.html"), self.start_response)
         self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    def test_maker_receives_the_default_path(self):
+        application = WSGIApplication(default_path=self.folder,
+                                      default_filename="declared.html",
+                                      web_page_maker=_DefaultPathWebData,
+                                      default_web_json="webapp.json")
+        application(make_get_environ("/created.html"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(_DefaultPathWebData.received_default, self.folder)
 
 # ---------------------------------------------------------------------------
 
@@ -542,6 +817,17 @@ class TestWSGIApplicationStaticPaths(unittest.TestCase):
         application = self.application(staticspath=["statics"])
         application(make_get_environ("/statics/.hidden.css"), self.start_response)
         self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    @unittest.skipIf(sys.platform == "win32", "A file name can't contain '?'.")
+    def test_file_with_a_question_mark_in_its_name_is_served(self):
+        with open(os.path.join(self.folder, "what?.css"), "w", encoding="utf-8") as fp:
+            fp.write("body {}\n")
+        application = self.application()
+        content = application(make_get_environ("/what?.css", "x=1"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(b"".join(content), b"body {}\n")
 
 
 # ---------------------------------------------------------------------------
@@ -710,6 +996,16 @@ class TestWSGIApplicationPost(unittest.TestCase):
         self.assertIn(b"The path of the request contains a null character.", content[0])
         self.assertIsNone(self.recipe.received_events)
 
+    # -----------------------------------------------------------------------
+
+    def test_unhandled_events_status_205_is_kept(self):
+        recipe = FakeRecipe(name="otherpage.html", forced_status=205)
+        self.application.add_page("otherpage.html", recipe)
+        environ = _make_post_environ("/otherpage.html", b'{"unknown": 1}')
+        self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("205"))
+        self.assertEqual(recipe.received_events, {"unknown": 1})
+
 # ---------------------------------------------------------------------------
 
 
@@ -720,6 +1016,16 @@ class _DeclaredWebData(WebSiteData):
         if page_name in self:
             return FakeRecipe(name=page_name)
         return None
+
+# ---------------------------------------------------------------------------
+
+
+class _LinkRecipe(BaseResponseRecipe):
+    """A recipe whose page has a link to a protected page."""
+
+    def create(self) -> None:
+        link = self.element("a")
+        link.set_attribute("href", "/p_secret.html")
 
 # ---------------------------------------------------------------------------
 
@@ -779,6 +1085,88 @@ class TestWSGIApplicationRefusals(unittest.TestCase):
     def test_unknown_page_is_not_found(self):
         self.application(make_get_environ("/unknown.html"), self.start_response)
         self.assertTrue(self.captured_status.startswith("404"))
+
+    # -----------------------------------------------------------------------
+
+    def test_unknown_page_names_the_page_only(self):
+        content = self.application(make_get_environ("/unknown.html"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("404"))
+        self.assertIn(b"Page not found: unknown.html", content[0])
+        self.assertNotIn(self.folder.encode("utf-8"), content[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_link_signed_by_the_application_is_accepted(self):
+        self.application.add_page("links.html", _LinkRecipe(name="links.html"))
+        content = self.application(make_get_environ("/links.html"), self.start_response)
+        start = content[0].index(b"?ts=") + 1
+        end = content[0].index(b'"', start)
+        query = content[0][start:end].decode("utf-8")
+
+        self.application(make_get_environ("/p_secret.html", query), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    def ban_application(self):
+        """Return an application with a blacklisted path and a ban list."""
+        section = {"pagespath": "html",
+                   "pages": {"declared.html": {"title": "D", "main": "d.htm"}},
+                   "blacklistpath": ["/wp-login.php"],
+                   "banlist": {"file": os.path.join(self.folder, "banned.txt"), "duration": 60}}
+        with open(os.path.join(self.folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+        return WSGIApplication(default_path=self.folder,
+                               default_filename="declared.html",
+                               web_page_maker=_DeclaredWebData,
+                               default_web_json="webapp.json")
+
+    # -----------------------------------------------------------------------
+
+    def test_address_of_a_blacklisted_path_is_banned(self):
+        application = self.ban_application()
+
+        environ = make_get_environ("/wp-login.php")
+        environ["REMOTE_ADDR"] = "10.0.0.1"
+        application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+
+        environ = make_get_environ("/declared.html")
+        environ["REMOTE_ADDR"] = "10.0.0.1"
+        application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+
+        environ = make_get_environ("/declared.html")
+        environ["REMOTE_ADDR"] = "10.0.0.2"
+        application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    def test_client_without_address_is_never_banned(self):
+        application = self.ban_application()
+
+        application(make_get_environ("/wp-login.php"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+
+        application(make_get_environ("/declared.html"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    def test_refused_file_has_an_empty_answer(self):
+        content = self.application(make_get_environ("/webapp.json"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+        self.assertEqual(list(), self.captured_headers)
+        self.assertEqual([b""], content)
+
+    # -----------------------------------------------------------------------
+
+    def test_links_of_an_html_page_are_signed(self):
+        self.application.add_page("links.html", _LinkRecipe(name="links.html"))
+        content = self.application(make_get_environ("/links.html"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertIn(b'href="/p_secret.html?ts=', content[0])
 
 # ---------------------------------------------------------------------------
 
@@ -845,8 +1233,19 @@ class TestWSGIApplicationCurrentFolder(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
-    def test_file_of_the_current_folder_is_served(self):
+    def test_file_of_the_current_folder_is_refused_without_a_configuration(self):
         application = WSGIApplication(default_path=self.folder)
+        content = application(make_get_environ("/other.css"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+        self.assertEqual([b""], content)
+
+    # -----------------------------------------------------------------------
+
+    def test_empty_default_path_is_the_current_folder(self):
+        section = {"pagespath": "html", "pages": {}}
+        with open(os.path.join(self.current_folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+        application = WSGIApplication(default_path="", default_web_json="webapp.json")
         content = application(make_get_environ("/other.css"), self.start_response)
         self.assertTrue(self.captured_status.startswith("200"))
         self.assertEqual([b"body {}\n"], content)
@@ -859,6 +1258,16 @@ class TestWSGIApplicationCurrentFolder(unittest.TestCase):
             json.dump({"WhakerPy": section}, fp)
         application = WSGIApplication(default_path=self.folder, default_web_json="webapp.json")
         application(make_get_environ("/other.css"), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+
+    # -----------------------------------------------------------------------
+
+    def test_config_file_of_the_current_folder_is_never_served(self):
+        section = {"pagespath": "html", "pages": {}}
+        with open(os.path.join(self.current_folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+        application = WSGIApplication(default_path="", default_web_json="webapp.json")
+        application(make_get_environ("/webapp.json"), self.start_response)
         self.assertTrue(self.captured_status.startswith("403"))
 
 

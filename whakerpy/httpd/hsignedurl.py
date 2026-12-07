@@ -110,9 +110,9 @@ class SignedURL:
         _query_keys = _cfg.get("querykeys", {})
         if isinstance(_query_keys, dict) is False:
             raise ValueError("signedurl.querykeys must be a dict.")
-        ts_key = _query_keys.get("ts", self.__ts_key)
+        ts_key = _query_keys.get("ts", "")
         self.check_non_empty_string(ts_key)
-        sig_key = _query_keys.get("sig", self.__sig_key)
+        sig_key = _query_keys.get("sig", "")
         self.check_non_empty_string(sig_key)
 
         # Apply config to this instance (stateless: only updates local fields).
@@ -350,7 +350,7 @@ class SignedURL:
         if isinstance(_section, dict) is False:
             raise TypeError("JSON key 'WhakerPy' must be a dict.")
 
-        return self.configure(_section)
+        return self.configure(_section, json_key)
 
     # -----------------------------------------------------------------------
 

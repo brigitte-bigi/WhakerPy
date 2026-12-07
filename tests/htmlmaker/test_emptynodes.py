@@ -214,6 +214,13 @@ class TestEmptyNode(unittest.TestCase):
         self.assertTrue(empty_node.has_attribute("class"))
         self.assertEqual(empty_node.get_attribute_value("class"), "selected")
 
+    # -----------------------------------------------------------------------
+
+    def test_remove_attribute_value_in_the_middle(self):
+        node = BaseTagNode(None, None, "div", {"class": "a b c"})
+        node.remove_attribute_value("class", "b")
+        self.assertEqual("a c", node.get_attribute_value("class"))
+
     def test_nb_attributes(self):
         empty_node = BaseTagNode("parent_id", "test_id", "a", {"href": "https://example.com", "target": "_blank"})
         # Check if nb_attributes method returns the correct number of attributes
@@ -278,6 +285,99 @@ class TestElements(unittest.TestCase):
         self.assertEqual("br", br.tag)
         self.assertEqual("    <br />\n", br.serialize())
 
-        # Not any attribute, even a global one
+        # An HTML Global attribute
+        br.set_attribute("class", "newline")
+        self.assertTrue(br.has_attribute("class"))
+
+    # -----------------------------------------------------------------------
+
+    def test_input_text_parent_and_identifier(self):
+        node = HTMLInputText(parent="parent_id", identifier="input0")
+        self.assertEqual("parent_id", node.get_parent())
+        self.assertEqual("input0", node.identifier)
+
+    # -----------------------------------------------------------------------
+
+    def test_input_text_set_name_sets_the_id(self):
+        node = HTMLInputText(parent="parent_id", identifier="input0")
+        node.set_name("newname")
+        self.assertEqual("newname", node.get_attribute_value("id"))
+
+    # -----------------------------------------------------------------------
+
+    def test_image_identifier(self):
+        i = HTMLImage("parent_id", "img_id", src="/path/to/image.png")
+        self.assertEqual("img_id", i.identifier)
+
+    # -----------------------------------------------------------------------
+
+    def test_image_serialize(self):
+        i = HTMLImage("parent_id", "img_id", src="/path/to/image.png")
+        self.assertEqual('    <img src="/path/to/image.png" alt="" />\n', i.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_hr_parent(self):
+        hr = HTMLHr("parent_id")
+        self.assertEqual("parent_id", hr.get_parent())
+
+    # -----------------------------------------------------------------------
+
+    def test_br_parent(self):
+        br = HTMLBr("parent_id")
+        self.assertEqual("parent_id", br.get_parent())
+
+    # -----------------------------------------------------------------------
+
+    def test_hr_attribute_name_in_upper_case(self):
+        hr = HTMLHr("parent_id")
+        hr.set_attribute("CLASS", "nicehr")
+        self.assertEqual("nicehr", hr.get_attribute_value("class"))
+
+    # -----------------------------------------------------------------------
+
+    def test_hr_aria_attributes(self):
+        hr = HTMLHr("parent_id")
+        hr.set_attribute("role", "presentation")
+        hr.set_attribute("aria-hidden", "true")
+        self.assertTrue(hr.has_attribute("role"))
+        self.assertTrue(hr.has_attribute("aria-hidden"))
+
+    # -----------------------------------------------------------------------
+
+    def test_hr_inert_attribute(self):
+        hr = HTMLHr("parent_id")
+        hr.set_attribute("inert", None)
+        self.assertTrue(hr.has_attribute("inert"))
+
+    # -----------------------------------------------------------------------
+
+    def test_br_aria_attributes(self):
+        br = HTMLBr("parent_id")
+        br.set_attribute("role", "presentation")
+        br.set_attribute("aria-hidden", "true")
+        self.assertTrue(br.has_attribute("role"))
+        self.assertTrue(br.has_attribute("aria-hidden"))
+        # ARIA in HTML allows no other aria-* attribute on br
         with self.assertRaises(NodeAttributeError):
-            br.set_attribute("class", "newline")
+            br.set_attribute("aria-label", "new line")
+
+    # -----------------------------------------------------------------------
+
+    def test_br_data_attribute(self):
+        br = HTMLBr("parent_id")
+        br.set_attribute("data-tooltip", "center")
+        self.assertTrue(br.has_attribute("data-tooltip"))
+
+    # -----------------------------------------------------------------------
+
+    def test_div_aria_and_global_attributes(self):
+        div = BaseTagNode(None, None, "div")
+        self.assertEqual("aria-hidden", div.check_attribute("aria-hidden"))
+        self.assertEqual("popover", div.check_attribute("popover"))
+
+    # -----------------------------------------------------------------------
+
+    def test_div_any_aria_attribute(self):
+        div = BaseTagNode(None, None, "div")
+        self.assertEqual("aria-describedby", div.check_attribute("aria-describedby"))

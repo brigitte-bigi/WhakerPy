@@ -285,7 +285,9 @@ class HTTPDPolicy:
         if isinstance(protect, list) is False or len(protect) == 0:
             return content
 
-        html = content.decode("utf-8", errors="replace")
+        # The bytes that are not UTF-8 are kept unchanged: only the links to
+        # be signed are rewritten, never the rest of the page.
+        html = content.decode("utf-8", errors="surrogateescape")
 
         def _should_skip(value: str) -> bool:
             if len(value) == 0:
@@ -295,11 +297,30 @@ class HTTPDPolicy:
                 return True
             if v.startswith("http://") or v.startswith("https://"):
                 return True
+            if v.startswith("ftp://"):
+                return True
+            if v.startswith("//"):
+                return True
             if v.startswith("mailto:"):
                 return True
             if v.startswith("javascript:"):
                 return True
             if v.startswith("data:"):
+                return True
+            # A link that can't be read is left unchanged: a link with bytes
+            # that are not UTF-8, or a link that urlsplit() can't parse.
+            try:
+                value.encode("utf-8")
+                parts = urlsplit(value)
+            except ValueError:
+                return True
+            # A link with a scheme or a host name is never signed, so that
+            # the signature of the web site is not sent to another site.
+            if len(parts.scheme) > 0 or len(parts.netloc) > 0:
+                return True
+            # A link without a path, such as "?lang=fr", is left unchanged:
+            # the path of the page it refers to is not known here.
+            if len(parts.path) == 0:
                 return True
             return False
 
@@ -354,7 +375,7 @@ class HTTPDPolicy:
             return attr + "=" + quote + _sign_value(val) + quote
 
         html = re.sub(r'(href|action)\s*=\s*([\'"])(.*?)\2', _repl, html, flags=re.IGNORECASE)
-        return html.encode("utf-8")
+        return html.encode("utf-8", errors="surrogateescape")
 
     # -----------------------------------------------------------------------
     # Private

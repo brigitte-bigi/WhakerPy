@@ -63,6 +63,7 @@ import time
 import types
 import inspect
 import logging
+from urllib.parse import quote
 
 from ..httpd import HTTPDStatus
 from ..httpd import HTTPDHandlerUtils
@@ -139,6 +140,11 @@ class WSGIApplication(object):
                 })
             if self.__web_site_data.pagesduration is not None:
                 self.__pages_duration = self.__web_site_data.pagesduration
+        else:
+            # Without a configuration file, every file of the default path is
+            # served, in any of its folders, and no file out of it: the folder
+            # "." is the root itself.
+            self.__policy.configure({"static_root": self.__default_path, "staticspath": ["."]})
 
     # -----------------------------------------------------------------------
 
@@ -211,13 +217,14 @@ class WSGIApplication(object):
         if 'HTTP_ACCEPT' in environ:
             environ['Accept'] = environ['HTTP_ACCEPT']
 
-        handler_utils = HTTPDHandlerUtils(environ, environ["PATH_INFO"], self.__default_file)
+        # PATH_INFO is already decoded by the WSGI server, and it has no query
+        # string: it is encoded again, so that filter_path() finds the same path,
+        # even with a '?' in a file name.
+        handler_utils = HTTPDHandlerUtils(environ, quote(environ["PATH_INFO"]), self.__default_file)
 
         # Resolve the requested file path and page name
         requested_path = handler_utils.get_path()
-        filepath = self.__default_path + handler_utils.get_path()
-        # Normalize paths with multiple slashes
-        filepath = filepath.replace("//", "/")
+        filepath = self.__site_path(handler_utils.get_path()[1:])
         page_name = handler_utils.get_page_name()
 
         content = self.__check_policy_compliance(requested_path, filepath, environ, start_response)
@@ -371,9 +378,10 @@ class WSGIApplication(object):
         self.__forget_unused_pages()
 
         # Return 404 if the page does not exist or the path is invalid
-        if page_name not in self._pages or filepath != f"{self.__default_path}/{page_name}":
+        if page_name not in self._pages or filepath != self.__site_path(page_name):
             status = HTTPDStatus(404)
-            content = status.to_html(encode=True, msg_error=f"Page not found: {filepath}")
+            # Only the page is named: the path of the file is on the disk of the server.
+            content = status.to_html(encode=True, msg_error=f"Page not found: {page_name}")
             mime_type = "text/html"
         else:
             mime_type = None
@@ -395,10 +403,11 @@ class WSGIApplication(object):
                 events = HTTPDHandlerUtils.parse_query_string(environ.get("QUERY_STRING", ""))
 
             has_to_return_data = HTTPDHandlerUtils.has_to_return_data(accept)
+            # The headers of a WSGI request are in its environ.
             content, status = HTTPDHandlerUtils.bakery(
                 self._pages,
                 page_name,
-                environ['PATH_INFO'],
+                environ,
                 events,
                 has_to_return_data
             )
@@ -415,6 +424,22 @@ class WSGIApplication(object):
             if has_to_return_data is False:
                 content = self.__policy.finalize_html(content)
         return content, status, mime_type
+
+    # ---------------------------------------------------------------------------
+
+    def __site_path(self, name: str) -> str:
+        """Return the path of a file of the web site.
+
+        The default path is the root of the web site: an empty default path
+        is the current folder, not the root of the disk.
+
+        :param name: (str) Path of the file, relative to the root of the web site
+        :return: (str) Path of the file in the default path
+
+        """
+        filepath = os.path.join(self.__default_path, name)
+        # Normalize paths with multiple slashes
+        return filepath.replace("//", "/")
 
     # ---------------------------------------------------------------------------
 

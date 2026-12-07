@@ -32,6 +32,7 @@
 
 import unittest
 
+from whakerpy.htmlmaker import HTMLTreeError
 from whakerpy.httpd.hstatus import HTTPDValueError
 from whakerpy.httpd.hstatus import HTTPDStatus
 
@@ -85,3 +86,8 @@ class TestHTTPDStatus(unittest.TestCase):
         s = HTTPDStatus()
         self.assertEqual(str(s), "200")
         self.assertEqual(repr(s), "200 OK")
+
+    def test_to_html(self):
+        s = HTTPDStatus(404)
+        self.assertIsInstance(s.to_html(), HTMLTreeError)
+        self.assertIsInstance(s.to_html(encode=True), bytes)

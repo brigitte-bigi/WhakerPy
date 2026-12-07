@@ -64,6 +64,35 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_configure_without_a_key_disables_its_policy(self):
+        self.policy.configure({"blacklist": ["EvilBot"], "blacklistpath": ["/wp-login.php"]})
+        self.policy.configure({})
+        allowed, content, status, mime_type = self.policy.check(
+            "/page.html", "", {"User-Agent": "EvilBot"}, "")
+        self.assertTrue(allowed)
+        allowed, content, status, mime_type = self.policy.check("/wp-login.php", "", {}, "")
+        self.assertTrue(allowed)
+
+    # -----------------------------------------------------------------------
+
+    def test_configure_without_the_banlist_key_disables_the_ban(self):
+        fd, filename = tempfile.mkstemp(suffix=".txt")
+        os.close(fd)
+        try:
+            self.policy.configure({
+                "blacklistpath": ["/wp-login.php"],
+                "banlist": {"file": filename, "duration": 60}})
+            self.policy.check("/wp-login.php", "", {}, "192.0.2.4")
+
+            self.policy.configure({"blacklistpath": ["/wp-login.php"]})
+            allowed, content, status, mime_type = self.policy.check(
+                "/index.html", "", {}, "192.0.2.4")
+            self.assertTrue(allowed)
+        finally:
+            os.remove(filename)
+
+    # -----------------------------------------------------------------------
+
     def test_check_wrong_types_raise(self):
         self.policy.configure({})
         with self.assertRaises(TypeError):
@@ -202,6 +231,24 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_check_logs_no_relayed_address_without_the_header(self):
+        self.policy.configure({"blacklistpath": ["/wp-login.php"]})
+        with self.assertLogs(level="WARNING") as captured:
+            self.policy.check("/wp-login.php", "", {}, "198.51.100.7")
+        self.assertNotIn("X-Forwarded-For", captured.output[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_check_logs_a_relayed_address_of_one_character(self):
+        self.policy.configure({"blacklist": ["EvilBot"]})
+        with self.assertLogs(level="WARNING") as captured:
+            self.policy.check("/index.html", "",
+                              {"User-Agent": "EvilBot", "X-Forwarded-For": "9"},
+                              "198.51.100.7")
+        self.assertIn("(X-Forwarded-For: 9)", captured.output[0])
+
+    # -----------------------------------------------------------------------
+
     def test_check_file_without_a_config_file(self):
         self.policy.configure({})
         allowed, content, status, mime_type = self.policy.check_file("/any/file.html")
@@ -312,6 +359,45 @@ class TestHTTPDPolicy(unittest.TestCase):
             allowed, content, status, mime_type = self.policy.check_file(
                 os.path.join(folder, "other", "style.css"))
             self.assertFalse(allowed)
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_ignores_an_empty_folder_name(self):
+        folder = tempfile.mkdtemp()
+        try:
+            self.policy.configure({"static_root": folder,
+                                   "staticspath": [""]})
+            allowed, content, status, mime_type = self.policy.check_file(
+                os.path.join(folder, "statics", "style.css"))
+            self.assertFalse(allowed)
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_serves_a_folder_of_one_character(self):
+        folder = tempfile.mkdtemp()
+        try:
+            self.policy.configure({"static_root": folder,
+                                   "staticspath": ["s"]})
+            allowed, content, status, mime_type = self.policy.check_file(
+                os.path.join(folder, "s", "style.css"))
+            self.assertTrue(allowed)
+        finally:
+            shutil.rmtree(folder)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_file_ignores_a_folder_name_which_is_not_a_string(self):
+        folder = tempfile.mkdtemp()
+        try:
+            self.policy.configure({"static_root": folder,
+                                   "staticspath": [5, "statics"]})
+            allowed, content, status, mime_type = self.policy.check_file(
+                os.path.join(folder, "statics", "style.css"))
+            self.assertTrue(allowed)
         finally:
             shutil.rmtree(folder)
 
@@ -545,6 +631,26 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_finalize_html_does_not_sign_a_link_to_another_site(self):
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "querykeys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        cases = [
+            '<a href="//example.org/private/doc.html">a</a>',
+            '<a href="ftp://example.org/private/doc.html">a</a>',
+            '<a href="sftp://example.org/private/doc.html">a</a>',
+            '<a href="ws://example.org/private/doc.html">a</a>',
+        ]
+        for html in cases:
+            content = html.encode("utf-8")
+            self.assertEqual(self.policy.finalize_html(content).decode("utf-8"), html)
+
+    # -----------------------------------------------------------------------
+
     def test_finalize_html_does_not_resign_already_signed_link(self):
         self.policy.configure({
             "signedurl": {
@@ -575,6 +681,126 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_finalize_html_signs_a_link_with_a_timestamp_only(self):
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "querykeys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        content = b'<a href="/private/doc.html?ts=1">doc</a>'
+        result = self.policy.finalize_html(content).decode("utf-8")
+        self.assertIn("sig=", result)
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_keeps_the_params_after_an_old_signature(self):
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "querykeys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        content = b'<a href="/private/doc.html?sig=old&lang=fr">doc</a>'
+        result = self.policy.finalize_html(content).decode("utf-8")
+        self.assertIn("lang=fr", result)
+        self.assertNotIn("sig=old", result)
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_keeps_a_param_without_value(self):
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "querykeys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        content = b'<a href="/private/doc.html?x">doc</a>'
+        result = self.policy.finalize_html(content).decode("utf-8")
+        self.assertIn("&x=", result)
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_adds_no_separator_without_params(self):
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "querykeys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        content = b'<a href="/private/doc.html">doc</a>'
+        result = self.policy.finalize_html(content).decode("utf-8")
+        self.assertIn("sig=", result)
+        self.assertNotIn('&"', result)
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_signs_an_attribute_in_capital_letters(self):
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "querykeys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        content = b'<a HREF="/private/doc.html">doc</a>'
+        result = self.policy.finalize_html(content).decode("utf-8")
+        self.assertIn("sig=", result)
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_keeps_the_bytes_that_are_not_utf8(self):
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "querykeys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        content = b'<a href="/private/doc.html">\xff</a>'
+        result = self.policy.finalize_html(content)
+        self.assertIn(b"sig=", result)
+        self.assertTrue(result.endswith(b'">\xff</a>'))
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_leaves_an_unreadable_link_unchanged(self):
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "querykeys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        content = (b'<a href="sftp://[x/private/doc.html">a</a>'
+                   b'<a href="/private/\xff.html">b</a>'
+                   b'<a href="/private/doc.html">c</a>')
+        result = self.policy.finalize_html(content)
+        self.assertTrue(result.startswith(b'<a href="sftp://[x/private/doc.html">a</a>'
+                                          b'<a href="/private/\xff.html">b</a>'))
+        self.assertIn(b"sig=", result)
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_leaves_a_link_without_path_unchanged(self):
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "", "suffix": ""}],
+                "querykeys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        content = b'<a href="?lang=fr">a</a><a href="/doc.html">b</a>'
+        result = self.policy.finalize_html(content)
+        self.assertTrue(result.startswith(b'<a href="?lang=fr">a</a>'))
+        self.assertIn(b"sig=", result)
+
+    # -----------------------------------------------------------------------
+
     def test_get_user_agent_from_http_server_headers(self):
         ua = self.policy._get_user_agent({"User-Agent": "Mozilla/5.0"})
         self.assertEqual(ua, "Mozilla/5.0")
@@ -599,6 +825,12 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_get_user_agent_object_without_get_returns_empty(self):
         self.assertEqual(self.policy._get_user_agent(object()), "")
+
+    # -----------------------------------------------------------------------
+
+    def test_get_user_agent_of_one_character(self):
+        self.assertEqual(self.policy._get_user_agent({"User-Agent": "X"}), "X")
+        self.assertEqual(self.policy._get_user_agent({"HTTP_USER_AGENT": "X"}), "X")
 
     # -----------------------------------------------------------------------
 

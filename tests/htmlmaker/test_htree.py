@@ -46,6 +46,9 @@ from whakerpy.htmlmaker.treeelts import HTMLNavNode
 from whakerpy.htmlmaker.treeelts import HTMLFooterNode
 from whakerpy.htmlmaker.treeelts import HTMLScriptNode
 from whakerpy.htmlmaker.treenode import HTMLTree
+from whakerpy.htmlmaker.treeerror import HTMLTreeError
+
+from whakerpy.httpd.hstatus import HTTPDStatus
 
 # ---------------------------------------------------------------------------
 
@@ -131,6 +134,50 @@ class TestHeadNode(unittest.TestCase):
         html = node.serialize()
         self.assertIn("<style>", html)
         self.assertIn("body { color: red; }", html)
+
+    # -----------------------------------------------------------------------
+
+    def test_children_have_the_head_as_parent(self):
+        node = HTMLHeadNode(parent=None)
+        node.title("A title")
+        node.description("A short description.")
+        node.meta({"charset": "utf-8"})
+        node.link("icon", "/static/favicon.ico")
+        node.script("/static/main.js", "application/javascript")
+        node.script("var a = 1;", None)
+        node.css("body { color: red; }")
+        self.assertEqual(7, node.children_size())
+        for i in range(node.children_size()):
+            self.assertEqual("head", node.get_nidx_child(i).get_parent())
+
+    # -----------------------------------------------------------------------
+
+    def test_link_with_an_empty_href(self):
+        node = HTMLHeadNode(parent=None)
+        node.link("icon", "")
+        self.assertIn('<link rel="icon" href="" />', node.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_link_with_a_one_letter_href(self):
+        node = HTMLHeadNode(parent=None)
+        node.link("icon", "a")
+        self.assertIn('<link rel="icon" href="' + os.sep + 'a" />', node.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_script_with_an_empty_src(self):
+        node = HTMLHeadNode(parent=None)
+        node.script("", "application/javascript")
+        self.assertIn('<script type="application/javascript" src=""></script>', node.serialize())
+
+    # -----------------------------------------------------------------------
+
+    def test_script_with_a_one_letter_src(self):
+        node = HTMLHeadNode(parent=None)
+        node.script("a", "application/javascript")
+        expected = '<script type="application/javascript" src="' + os.sep + 'a"></script>'
+        self.assertIn(expected, node.serialize())
 
 # ---------------------------------------------------------------------------
 
@@ -299,6 +346,12 @@ class TestTree(unittest.TestCase):
         tree.add_link("icon", "/static/favicon.ico")
         self.assertIn('<link rel="icon" href="/static/favicon.ico" />', tree.head.serialize())
 
+    def test_add_link_with_a_type(self):
+        tree = HTMLTree("home")
+        tree.add_link("stylesheet", "/static/main.css", "text/css")
+        expected = '<link rel="stylesheet" href="/static/main.css" type="text/css" />'
+        self.assertIn(expected, tree.head.serialize())
+
     def test_add_css(self):
         tree = HTMLTree("home")
         with tempfile.TemporaryDirectory() as folder:
@@ -335,6 +388,25 @@ class TestTree(unittest.TestCase):
         self.assertEqual("", HTMLTree.serialize_element(node))
         node.set_value("A text.")
         self.assertEqual(node.serialize(), HTMLTree.serialize_element(node))
+
+    def test_serialize_element_with_one_child(self):
+        node = HTMLNode(None, "intro", "div")
+        node.append_child(HTMLNode(node.identifier, None, "p", value="A text."))
+        self.assertEqual(node.serialize(), HTMLTree.serialize_element(node))
+
+    def test_serialize_the_body_sections(self):
+        tree = HTMLTree("home")
+        sections = (tree.body_header, tree.body_nav, tree.body_main, tree.body_footer, tree.body_script)
+        for section in sections:
+            section.append_child(HTMLNode(section.identifier, None, "p", value=section.identifier))
+
+        html = tree.serialize(2)
+
+        positions = list()
+        for section in sections:
+            self.assertIn(section.serialize(2), html)
+            positions.append(html.index(section.serialize(2)))
+        self.assertEqual(sorted(positions), positions)
 
     def test_serialize_attributes(self):
         tree = HTMLTree("home")
@@ -379,3 +451,26 @@ class TestTree(unittest.TestCase):
         self.assertEqual("HTMLTree (home)", str(tree))
         self.assertEqual(tree.serialize(), value)
         self.assertEqual(value, repr(tree))
+
+# ---------------------------------------------------------------------------
+
+
+class TestTreeError(unittest.TestCase):
+
+    def test_identifier(self):
+        tree = HTMLTreeError(HTTPDStatus(404))
+        self.assertEqual("tree_404", tree.identifier)
+
+    # -----------------------------------------------------------------------
+
+    def test_title(self):
+        tree = HTMLTreeError(HTTPDStatus(404))
+        self.assertEqual("404 : Not Found", tree.head.get_child("title").get_value())
+
+    # -----------------------------------------------------------------------
+
+    def test_heading(self):
+        tree = HTMLTreeError(HTTPDStatus(404))
+        h1 = tree.body_main.get_nidx_child(0)
+        self.assertEqual("h1", h1.tag)
+        self.assertEqual("404 : Not Found", h1.get_value())

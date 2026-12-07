@@ -74,6 +74,29 @@ class TestWebSiteResponse(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_init_keeps_the_line_endings(self):
+        content = "<p>First line.</p>\r\n<p>Second line.</p>\r\n"
+        with open(self.filename, "w", encoding="utf-8", newline="") as fp:
+            fp.write(content)
+
+        tree = HTMLTree("home")
+        WebSiteResponse(self.filename, tree)
+        self.assertEqual(content, tree.body_main.get_value())
+
+    # -----------------------------------------------------------------------
+
+    def test_init_default_name(self):
+        with open(os.path.join(self.folder, "index.html"), "w", encoding="utf-8") as fp:
+            fp.write("<p>Default page.</p>")
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.folder)
+
+        response = WebSiteResponse()
+        self.assertEqual("index.html", response.page())
+        self.assertIn("<p>Default page.</p>", response.bake(dict()))
+
+    # -----------------------------------------------------------------------
+
     def test_page(self):
         response = WebSiteResponse(self.filename)
         self.assertEqual(self.filename, response.page())
