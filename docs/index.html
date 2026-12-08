@@ -99,7 +99,7 @@
 <li>the refusal of the static files out of the root of the web site and of its declared folders (<code>staticspath</code>)</li>
 <li>with the WSGI application, the refusal of its JSON configuration file, which holds the secret of the signed URLs, and of the Python file that creates it</li>
 </ul></li>
-<li>Serve static files only when both the group and the others can read them (Unix read permissions), so a misconfigured file is never served by accident</li>
+<li>Serve static files only after checking Unix read permissions (owner/group/others), so a misconfigured file is never served by accident</li>
 <li>Forget the pages created on demand by the WSGI application when they were not requested for a given duration (<code>pagesduration</code>)</li>
 </ul>
 
@@ -137,7 +137,7 @@ To change what gets rendered, write Python; there is no second language to learn
 
 <h3>One page class, three ways to serve it</h3>
 
-<p>A page is a subclass of <code>BaseResponseRecipe</code>. <code>create()</code> builds the parts of the tree that never change; <code>bake(events)</code> runs on every request, decides from the incoming <code>events</code> (query string or POST data) whether anything changed, and only rebuilds the dynamic part when it did — what did not change is never rebuilt for nothing. The whole tree is then serialized into the response.</p>
+<p>A page is a subclass of <code>BaseResponseRecipe</code>. <code>create()</code> builds the parts of the tree that never change; <code>bake(events)</code> runs on every request, decides from the incoming <code>events</code> (query string or POST data) whether anything changed, and only rebuilds the dynamic part when it did — a static page is never re-serialized for nothing.</p>
 
 <p>The same recipe instances can then be exposed three ways, without touching the page code:</p>
 
@@ -155,9 +155,9 @@ The WSGI application also gives it its JSON configuration file and the Python fi
 
 <h3>Minimalism as a security stance</h3>
 
-<p>WhakerPy is deliberately small: code that is not written cannot be exploited. The handlers only emit the status codes their own logic actually needs — 200 (OK), 205 (Reset Content, an unhandled GET is still served), 400 (Bad Request, a POST body that can't be read, or a path with a null character), 403 (Forbidden, a request refused by the security policy, or a file that is not allowed to be read), 404 (Not Found, including an expired signed URL), 410 (Gone, shuts the server down), 500 (Internal Server Error), and with the WSGI application only 501 (Not Implemented, a method other than GET, HEAD and POST) — which covers the large majority of real needs, instead of a generic status-code framework bolted onto every route.</p>
+<p>WhakerPy is deliberately small: code that is not written cannot be exploited. The handlers only emit the status codes their own logic actually needs — 200 (OK), 205 (Reset Content, an unhandled GET is still served), 403 (Forbidden, a request refused by the security policy, or a file that is not allowed to be read), 404 (Not Found, including an expired signed URL), 410 (Gone, shuts the server down), 500 (Internal Server Error) — which covers the large majority of real needs, instead of a generic status-code framework bolted onto every route.</p>
 
-<p><code>HTTPDStatus</code> still validates against its full table of the standard status codes, so any <code>BaseResponseRecipe</code> is free to return whichever code its page actually needs. If the built-in handlers should react to more of them, that is what contributions are for.</p>
+<p><code>HTTPDStatus</code> still validates against the full IANA status registry, so any <code>BaseResponseRecipe</code> is free to return whichever code its page actually needs. If the built-in handlers should react to more of them, that is what contributions are for.</p>
 
 <h2>Get and install WhakerPy</h2>
 
@@ -340,7 +340,7 @@ Signed-off-by: Random J Developer <random@developer.example.org>
 
 <p>See the accompanying <code>LICENSE</code> and <code>AUTHORS.md</code> files for the full list of contributors.</p>
 
-<p>Copyright (C) 2023-2026 <a href="https://sppas.org/bigi/">Brigitte Bigi</a> - <a href="&#x6d;&#97;i&#x6c;&#x74;&#x6f;&#58;&#x63;&#111;&#x6e;&#x74;&#97;&#99;&#116;&#64;&#115;&#x70;p&#x61;&#115;&#x2e;&#x6f;&#x72;&#103;">&#x63;&#111;&#x6e;&#x74;&#97;&#99;&#116;&#64;&#115;&#x70;p&#x61;&#115;&#x2e;&#x6f;&#x72;&#103;</a>, CNRS,
+<p>Copyright (C) 2023-2026 <a href="https://sppas.org/bigi/">Brigitte Bigi</a> - <a href="&#x6d;&#97;&#105;&#108;&#116;&#111;&#x3a;c&#x6f;&#x6e;&#x74;&#x61;&#99;&#116;&#64;&#115;&#x70;&#x70;&#x61;&#115;&#46;&#x6f;&#x72;&#x67;">c&#x6f;&#x6e;&#x74;&#x61;&#99;&#116;&#64;&#115;&#x70;&#x70;&#x61;&#115;&#46;&#x6f;&#x72;&#x67;</a>, CNRS,
 Laboratoire Parole et Langage, Aix-en-Provence, France</p>
 
 <p>This program is free software: you can redistribute it and/or modify
