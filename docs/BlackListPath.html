@@ -67,15 +67,22 @@ it appears in the path, for example:
 - /.git/
 - .php</p>
 
+<p>An entry can also be the start of a name, ended by '<em>' like in the
+rules of robots.txt (RFC 9309), for example:
+- /wp-</em></p>
+
 <p>A match can be:
 - exact match
 - parent-path match
-- extension match</p>
+- extension match
+- name-prefix match, for an entry ended by '*'</p>
 
 <p>Example:
 If '/admin' is in the blacklist, then '/admin', '/admin/' and
-'/admin/page.html' are considered blacklisted. If '.php' is in the
-blacklist, then '/index.php' and '/wp/admin.php' are too.</p>
+'/admin/page.html' are considered blacklisted, but '/administration.html'
+is not. If '.php' is in the blacklist, then '/index.php' and
+'/wp/admin.php' are too. If '/wp-*' is in the blacklist, then
+'/wp-admin' and '/wp-login.php' are too.</p>
 
     </article>
 </section>
@@ -110,7 +117,8 @@ View Source
 <p><em>Override. Return True if an entry starts or ends the given path.</em></p>
 
 <p>The middle of a path is never tested: an entry rejects the path it
-names, and nothing else.</p>
+names, and nothing else. An entry ended by '<em>' rejects every path that
+starts with what precedes the '</em>'.</p>
 
 <h5>Parameters</h5>
 
@@ -135,7 +143,8 @@ View Source
 <span class="w">    </span><span class="sd">"""Override. Return True if an entry starts or ends the given path.</span>
 
 <span class="sd">        The middle of a path is never tested: an entry rejects the path it</span>
-<span class="sd">        names, and nothing else.</span>
+<span class="sd">        names, and nothing else. An entry ended by '*' rejects every path that</span>
+<span class="sd">        starts with what precedes the '*'.</span>
 
 <span class="sd">        :param value: (str) A URL path to test, without its query string.</span>
 <span class="sd">        :return: (bool) True if blacklisted, False otherwise.</span>
@@ -144,10 +153,17 @@ View Source
     <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s1">'Value must be a string.'</span><span class="p">)</span>
     <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_blacklist</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">True</span>
-        <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'*'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">entry</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">True</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">entry</span><span class="p">):</span>
+                    <span class="k">return</span> <span class="kc">True</span>
+                <span class="k">if</span> <span class="n">entry</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'/'</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span> <span class="ow">or</span> <span class="n">value</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="n">entry</span><span class="p">)]</span> <span class="o">==</span> <span class="s1">'/'</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="kc">True</span>
+            <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">entry</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">True</span><span class="p">:</span>
+                <span class="k">return</span> <span class="kc">True</span>
     <span class="k">return</span> <span class="kc">False</span>
 </code></pre></div>
 

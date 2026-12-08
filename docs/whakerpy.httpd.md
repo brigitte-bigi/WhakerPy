@@ -2242,13 +2242,15 @@ def configure(self, **kwargs) -> None:
             - "blacklistpath": list of blacklisted URL paths
             - "banlist": file and duration of the temporary ban of addresses
             - "signedurl": dict of the signed URLs (secret, ttl, protect, querykeys)
+            - "config_file": the configuration file of the web site, never served
+            - "entry_file": the file that launches the server, never served
             - "default_path": the root of the web site
             - "staticspath": list of the folders of the web site to be served
 
         :param kwargs: (dict) Configuration dictionary.
 
         """
-    self._policy.configure({'blacklist': kwargs.get('blacklist', None), 'blacklistpath': kwargs.get('blacklistpath', None), 'banlist': kwargs.get('banlist', None), 'signedurl': kwargs.get('signedurl', None), 'static_root': kwargs.get('default_path', ''), 'staticspath': kwargs.get('staticspath', None)})
+    self._policy.configure({'blacklist': kwargs.get('blacklist', None), 'blacklistpath': kwargs.get('blacklistpath', None), 'banlist': kwargs.get('banlist', None), 'signedurl': kwargs.get('signedurl', None), 'config_file': kwargs.get('config_file', None), 'entry_file': kwargs.get('entry_file', None), 'static_root': kwargs.get('default_path', ''), 'staticspath': kwargs.get('staticspath', None)})
     self._create_pages(**kwargs)
 ```
 
@@ -2264,6 +2266,8 @@ Optional keys in config dict:
 - "blacklistpath": list of blacklisted URL paths
 - "banlist": file and duration of the temporary ban of addresses
 - "signedurl": dict of the signed URLs (secret, ttl, protect, querykeys)
+- "config_file": the configuration file of the web site, never served
+- "entry_file": the file that launches the server, never served
 - "default_path": the root of the web site
 - "staticspath": list of the folders of the web site to be served
 
@@ -2701,15 +2705,22 @@ it appears in the path, for example:
 - /.git/
 - .php
 
+An entry can also be the start of a name, ended by '*' like in the
+rules of robots.txt (RFC 9309), for example:
+- /wp-*
+
 A match can be:
 - exact match
 - parent-path match
 - extension match
+- name-prefix match, for an entry ended by '*'
 
 Example:
 If '/admin' is in the blacklist, then '/admin', '/admin/' and
-'/admin/page.html' are considered blacklisted. If '.php' is in the
-blacklist, then '/index.php' and '/wp/admin.php' are too.
+'/admin/page.html' are considered blacklisted, but '/administration.html'
+is not. If '.php' is in the blacklist, then '/index.php' and
+'/wp/admin.php' are too. If '/wp-*' is in the blacklist, then
+'/wp-admin' and '/wp-login.php' are too.
 
 
 ### Constructor
@@ -2735,7 +2746,8 @@ def match(self, value: str) -> bool:
     """Override. Return True if an entry starts or ends the given path.
 
         The middle of a path is never tested: an entry rejects the path it
-        names, and nothing else.
+        names, and nothing else. An entry ended by '*' rejects every path that
+        starts with what precedes the '*'.
 
         :param value: (str) A URL path to test, without its query string.
         :return: (bool) True if blacklisted, False otherwise.
@@ -2744,17 +2756,25 @@ def match(self, value: str) -> bool:
     if type(value) is not str:
         raise TypeError('Value must be a string.')
     for entry in self._blacklist:
-        if value.startswith(entry) is True:
-            return True
-        if value.endswith(entry) is True:
-            return True
+        if entry.endswith('*') is True:
+            if value.startswith(entry[:-1]) is True:
+                return True
+        else:
+            if value.startswith(entry) is True:
+                if len(value) == len(entry):
+                    return True
+                if entry.endswith('/') is True or value[len(entry)] == '/':
+                    return True
+            if value.endswith(entry) is True:
+                return True
     return False
 ```
 
 *Override. Return True if an entry starts or ends the given path.*
 
 The middle of a path is never tested: an entry rejects the path it
-names, and nothing else.
+names, and nothing else. An entry ended by '*' rejects every path that
+starts with what precedes the '*'.
 
 ##### Parameters
 

@@ -623,6 +623,9 @@ def __init__(self, server_cls, **kwargs):
     httpd_port = random.randrange(80, 99)
     self.__port = httpd_port + httpd_port * 100
     server_address = (self.__location, self.__port)
+    frame = inspect.currentframe()
+    if frame is not None and frame.f_back is not None:
+        kwargs['entry_file'] = frame.f_back.f_code.co_filename
     self.__server = server_cls(server_address, HTTPDHandler)
     self.__server.configure(**kwargs)
 ```
@@ -721,7 +724,7 @@ def __init__(self, default_path: str='', default_filename: str='index.html', web
         if self.__web_site_data.pagesduration is not None:
             self.__pages_duration = self.__web_site_data.pagesduration
     else:
-        self.__policy.configure({'static_root': self.__default_path, 'staticspath': ['.']})
+        self.__policy.configure({'entry_file': self.__entry_file, 'static_root': self.__default_path, 'staticspath': ['.']})
 ```
 
 *Initialize the WSGIApplication instance.*

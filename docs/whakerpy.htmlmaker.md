@@ -1206,7 +1206,6 @@ def __init__(self, parent: str | None, identifier: str, tag: str, attributes: di
     :param tag: (str) The element tag. Converted in lower case.
     :param attributes: (dict) key=(str) value=(str or None)
     :raises: NodeInvalidIdentifierError:
-    :raises: NodeTagError:
     :raises: TypeError:
 
     """
@@ -1234,7 +1233,6 @@ def __init__(self, parent: str | None, identifier: str, tag: str, attributes: di
 ##### Raises
 
 - *NodeInvalidIdentifierError*
-- *NodeTagError*
 - *TypeError*
 
 
@@ -2193,7 +2191,6 @@ def set_body_attribute(self, key: str, value: str) -> None:
 
         :param key: (str) Key property of an HTML attribute
         :param value: (str) Value of the attribute
-        :return: (bool) The attribute is set
 
         """
     self._get_body().set_attribute(key, value)
@@ -2205,11 +2202,6 @@ def set_body_attribute(self, key: str, value: str) -> None:
 
 - **key**: (*str*) Key property of an HTML attribute
 - **value**: (*str*) Value of the attribute
-
-
-##### Returns
-
-- (*bool*) The attribute is set
 
 #### get_body_identifier
 

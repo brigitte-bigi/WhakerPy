@@ -239,7 +239,10 @@ configuration file of a web site, because it holds the secret of the signed
 URLs, and the file that built the WSGI application, the one that calls its
 constructor. The application gives both paths to the policy — it knows the file
 that built it without being told its name — and <code>check_file()</code> compares the
-resolved path of a static file with them before that file is served.</p>
+resolved path of a static file with them before that file is served.
+The local server receives both paths from the <code>config_file</code> and <code>entry_file</code>
+keys of <code>BaseHTTPDServer.configure()</code>; <code>WebSiteApplication</code> gives the entry
+file, the one that calls its constructor.</p>
 
 <p>Responsibilities:</p>
 
@@ -287,7 +290,7 @@ tells what an entry is tested against, and with which rule:</p>
 <tr>
   <td><code>BlackListPath</code></td>
   <td>the URL path</td>
-  <td>the path starts with the entry, or ends with it</td>
+  <td>the path starts with the entry as a whole name, starts with an entry ended by <code>*</code> without its <code>*</code>, or ends with the entry</td>
 </tr>
 </tbody>
 </table>
@@ -300,7 +303,13 @@ to <code>"blacklistpath"</code>.</p>
 
 <p>An entry of <code>"blacklistpath"</code> is written the way it appears in the path:
 <code>/wp-login.php</code>, <code>/.git/</code>, <code>.php</code>. The middle of a path is never tested, so
-an entry rejects what it names and nothing else.</p>
+an entry rejects what it names and nothing else: <code>/admin</code> rejects <code>/admin</code>,
+<code>/admin/</code> and <code>/admin/page.html</code>, but not <code>/administration.html</code>. An entry
+ended by <code>*</code> rejects every path that starts with what precedes the <code>*</code>, like
+in the rules of robots.txt (RFC 9309): <code>/wp-*</code> rejects <code>/wp-admin</code> and
+<code>/wp-login.php</code>. An entry that is the start of a name has to be ended by <code>*</code>:
+written without it, like <code>/wp-</code>, it rejects <code>/wp-</code> and <code>/wp-/...</code> only, not
+<code>/wp-admin</code> any more.</p>
 
 <p>Characteristics:</p>
 
