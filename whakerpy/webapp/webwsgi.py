@@ -143,8 +143,13 @@ class WSGIApplication(object):
         else:
             # Without a configuration file, every file of the default path is
             # served, in any of its folders, and no file out of it: the folder
-            # "." is the root itself.
-            self.__policy.configure({"static_root": self.__default_path, "staticspath": ["."]})
+            # "." is the root itself. The entry file is never served.
+            self.__policy.configure(
+                {
+                "entry_file": self.__entry_file,
+                "static_root": self.__default_path,
+                "staticspath": ["."]
+                })
 
     # -----------------------------------------------------------------------
 

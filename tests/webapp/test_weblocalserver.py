@@ -88,7 +88,7 @@ class TestWebSiteApplication(unittest.TestCase):
         self.assertEqual(0, port % 101)
         self.assertTrue(8080 <= port <= 9898)
         self.assertIs(HTTPDHandler, server.handler_cls)
-        self.assertEqual({"app": "Sample", "blacklist": ["SomeBot"]}, server.config)
+        self.assertEqual({"app": "Sample", "blacklist": ["SomeBot"], "entry_file": __file__}, server.config)
 
     # -----------------------------------------------------------------------
 

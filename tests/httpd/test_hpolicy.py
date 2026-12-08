@@ -122,7 +122,7 @@ class TestHTTPDPolicy(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def test_check_blacklisted_path_whatever_the_spelling(self):
-        self.policy.configure({"blacklistpath": ["/wp-", "/.git/", "/phpmyadmin"]})
+        self.policy.configure({"blacklistpath": ["/wp-*", "/.git/", "/phpmyadmin"]})
         spellings = ["//wp-admin",
                      "/./wp-admin",
                      "/x/../wp-admin",

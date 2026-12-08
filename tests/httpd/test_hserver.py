@@ -242,6 +242,18 @@ class TestBaseHTTPDServer(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_policy_check_file_config_file_is_never_served(self):
+        self.server.configure(config_file="README.md")
+        self.assertFalse(self.server.policy_check_file("README.md")[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_policy_check_file_entry_file_is_never_served(self):
+        self.server.configure(entry_file="README.md")
+        self.assertFalse(self.server.policy_check_file("README.md")[0])
+
+    # -----------------------------------------------------------------------
+
 
 if __name__ == '__main__':
     unittest.main()

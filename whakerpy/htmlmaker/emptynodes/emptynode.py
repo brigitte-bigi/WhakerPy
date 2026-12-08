@@ -70,7 +70,6 @@ class BaseTagNode(BaseNode):
         :param tag: (str) The element tag. Converted in lower case.
         :param attributes: (dict) key=(str) value=(str or None)
         :raises: NodeInvalidIdentifierError:
-        :raises: NodeTagError:
         :raises: TypeError:
 
         """

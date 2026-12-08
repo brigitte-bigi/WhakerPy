@@ -284,6 +284,28 @@ class TestBlackListPath(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_no_match_of_a_longer_name(self):
+        b = BlackListPath()
+        b.configure({"blacklistpath": ["/admin"]}, "blacklistpath")
+        self.assertTrue(b.match("/admin"))
+        self.assertTrue(b.match("/admin/"))
+        self.assertTrue(b.match("/admin/page.html"))
+        self.assertFalse(b.match("/administration.html"))
+
+    # -----------------------------------------------------------------------
+
+    def test_match_name_prefix(self):
+        b = BlackListPath()
+        b.configure({"blacklistpath": ["/wp-*"]}, "blacklistpath")
+        self.assertTrue(b.match("/wp-"))
+        self.assertTrue(b.match("/wp-admin"))
+        self.assertTrue(b.match("/wp-login.php"))
+        self.assertTrue(b.match("/wp-content/themes/style.css"))
+        self.assertFalse(b.match("/wp"))
+        self.assertFalse(b.match("/blog/wp-admin"))
+
+    # -----------------------------------------------------------------------
+
     def test_match_empty_blacklist(self):
         b = BlackListPath()
         self.assertFalse(b.match("/index.php"))

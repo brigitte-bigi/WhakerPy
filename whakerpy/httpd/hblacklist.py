@@ -201,15 +201,22 @@ class BlackListPath(Blacklist):
         - /.git/
         - .php
 
+    An entry can also be the start of a name, ended by '*' like in the
+    rules of robots.txt (RFC 9309), for example:
+        - /wp-*
+
     A match can be:
         - exact match
         - parent-path match
         - extension match
+        - name-prefix match, for an entry ended by '*'
 
     Example:
         If '/admin' is in the blacklist, then '/admin', '/admin/' and
-        '/admin/page.html' are considered blacklisted. If '.php' is in the
-        blacklist, then '/index.php' and '/wp/admin.php' are too.
+        '/admin/page.html' are considered blacklisted, but '/administration.html'
+        is not. If '.php' is in the blacklist, then '/index.php' and
+        '/wp/admin.php' are too. If '/wp-*' is in the blacklist, then
+        '/wp-admin' and '/wp-login.php' are too.
 
     """
 
@@ -217,7 +224,8 @@ class BlackListPath(Blacklist):
         """Override. Return True if an entry starts or ends the given path.
 
         The middle of a path is never tested: an entry rejects the path it
-        names, and nothing else.
+        names, and nothing else. An entry ended by '*' rejects every path that
+        starts with what precedes the '*'.
 
         :param value: (str) A URL path to test, without its query string.
         :return: (bool) True if blacklisted, False otherwise.
@@ -227,9 +235,18 @@ class BlackListPath(Blacklist):
             raise TypeError("Value must be a string.")
 
         for entry in self._blacklist:
-            if value.startswith(entry) is True:
-                return True
-            if value.endswith(entry) is True:
-                return True
+            if entry.endswith("*") is True:
+                # The start of a name: every path starting with it is matched.
+                if value.startswith(entry[:-1]) is True:
+                    return True
+            else:
+                # Only the whole path or a whole folder name is matched by the start.
+                if value.startswith(entry) is True:
+                    if len(value) == len(entry):
+                        return True
+                    if entry.endswith("/") is True or value[len(entry)] == "/":
+                        return True
+                if value.endswith(entry) is True:
+                    return True
 
         return False

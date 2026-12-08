@@ -30,6 +30,7 @@
 
 """
 
+import inspect
 import random
 
 from whakerpy.httpd import HTTPDHandler
@@ -59,6 +60,12 @@ class WebSiteApplication:
         httpd_port = random.randrange(80, 99)
         self.__port = httpd_port + (httpd_port*100)
         server_address = (self.__location, self.__port)
+
+        # The file that builds this application is never served: it is the
+        # program of the web site, not one of its pages.
+        frame = inspect.currentframe()
+        if frame is not None and frame.f_back is not None:
+            kwargs["entry_file"] = frame.f_back.f_code.co_filename
 
         self.__server = server_cls(server_address, HTTPDHandler)
         self.__server.configure(**kwargs)

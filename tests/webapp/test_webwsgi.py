@@ -203,11 +203,11 @@ class TestWSGIApplicationGet(unittest.TestCase):
     def test_head_of_a_static_file(self):
         application = WSGIApplication(default_path="")
 
-        environ = make_get_environ("/tests/webapp/test_webwsgi.py")
+        environ = make_get_environ("/README.md")
         environ["REQUEST_METHOD"] = "HEAD"
         content = application(environ, self.start_response)
 
-        size = os.path.getsize("tests/webapp/test_webwsgi.py")
+        size = os.path.getsize("README.md")
         self.assertEqual(content, [b""])
         self.assertTrue(self.captured_status.startswith("200"))
         self.assertEqual(dict(self.captured_headers)["Content-Length"], str(size))
@@ -1238,6 +1238,14 @@ class TestWSGIApplicationCurrentFolder(unittest.TestCase):
         content = application(make_get_environ("/other.css"), self.start_response)
         self.assertTrue(self.captured_status.startswith("403"))
         self.assertEqual([b""], content)
+
+    # -----------------------------------------------------------------------
+
+    def test_entry_file_is_never_served_without_a_configuration(self):
+        test_folder = os.path.dirname(os.path.realpath(__file__))
+        application = WSGIApplication(default_path=test_folder)
+        application(make_get_environ("/" + os.path.basename(__file__)), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
 
     # -----------------------------------------------------------------------
 

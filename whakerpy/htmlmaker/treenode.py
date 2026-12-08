@@ -206,7 +206,6 @@ class HTMLTree(BaseNode):
 
         :param key: (str) Key property of an HTML attribute
         :param value: (str) Value of the attribute
-        :return: (bool) The attribute is set
 
         """
         self._get_body().set_attribute(key, value)

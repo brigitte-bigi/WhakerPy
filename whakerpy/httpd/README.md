@@ -142,6 +142,9 @@ URLs, and the file that built the WSGI application, the one that calls its
 constructor. The application gives both paths to the policy — it knows the file
 that built it without being told its name — and `check_file()` compares the
 resolved path of a static file with them before that file is served.
+The local server receives both paths from the `config_file` and `entry_file`
+keys of `BaseHTTPDServer.configure()`; `WebSiteApplication` gives the entry
+file, the one that calls its constructor.
 
 Responsibilities:
 
@@ -170,7 +173,7 @@ tells what an entry is tested against, and with which rule:
 | Class | Tested against | Rule |
 |------|---------|------|
 | `BlackListAgent` | the `User-Agent` header | the entry is a substring of the header |
-| `BlackListPath` | the URL path | the path starts with the entry, or ends with it |
+| `BlackListPath` | the URL path | the path starts with the entry as a whole name, starts with an entry ended by `*` without its `*`, or ends with the entry |
 
 The two lists are configured by two distinct keys of the `"WhakerPy"`
 section: `"blacklist"` holds the user agents, `"blacklistpath"` holds the
@@ -180,7 +183,13 @@ to `"blacklistpath"`.
 
 An entry of `"blacklistpath"` is written the way it appears in the path:
 `/wp-login.php`, `/.git/`, `.php`. The middle of a path is never tested, so
-an entry rejects what it names and nothing else.
+an entry rejects what it names and nothing else: `/admin` rejects `/admin`,
+`/admin/` and `/admin/page.html`, but not `/administration.html`. An entry
+ended by `*` rejects every path that starts with what precedes the `*`, like
+in the rules of robots.txt (RFC 9309): `/wp-*` rejects `/wp-admin` and
+`/wp-login.php`. An entry that is the start of a name has to be ended by `*`:
+written without it, like `/wp-`, it rejects `/wp-` and `/wp-/...` only, not
+`/wp-admin` any more.
 
 Characteristics:
 

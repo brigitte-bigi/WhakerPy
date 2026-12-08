@@ -85,6 +85,8 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
             - "blacklistpath": list of blacklisted URL paths
             - "banlist": file and duration of the temporary ban of addresses
             - "signedurl": dict of the signed URLs (secret, ttl, protect, querykeys)
+            - "config_file": the configuration file of the web site, never served
+            - "entry_file": the file that launches the server, never served
             - "default_path": the root of the web site
             - "staticspath": list of the folders of the web site to be served
 
@@ -96,6 +98,8 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
                 "blacklistpath": kwargs.get("blacklistpath", None),
                 "banlist": kwargs.get("banlist", None),
                 "signedurl": kwargs.get("signedurl", None),
+                "config_file": kwargs.get("config_file", None),
+                "entry_file": kwargs.get("entry_file", None),
                 "static_root": kwargs.get("default_path", ""),
                 "staticspath": kwargs.get("staticspath", None)
                 })
