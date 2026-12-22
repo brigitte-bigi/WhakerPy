@@ -305,6 +305,32 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_do_post_multipart_fields_and_file_are_given_to_the_page(self):
+        server = FakeBakeryServer()
+        body = b"".join([
+            b"------WebKitFormBoundaryABC\r\n",
+            b'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n',
+            b"Content-Type: application/octet-stream\r\n",
+            b"\r\n",
+            bytes([0, 1, 2, 255, 254, 253]),
+            b"\r\n------WebKitFormBoundaryABC\r\n",
+            b'Content-Disposition: form-data; name="task"\r\n',
+            b"\r\n",
+            b"send",
+            b"\r\n------WebKitFormBoundaryABC--\r\n"])
+        headers = {"Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryABC",
+                   "Content-Length": str(len(body))}
+        handler = make_handler(server, "POST", "/upload.html", headers=headers, body=body)
+        handler.do_POST()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 200 OK"))
+        self.assertEqual(server.received[1], {
+            "task": "send",
+            "upload_file": {"filename": "img.bin",
+                            "mime_type": "application/octet-stream",
+                            "file_content": bytes([0, 1, 2, 255, 254, 253])}})
+
+    # -----------------------------------------------------------------------
+
     def test_do_post_binary_multipart_without_content_type_is_a_bad_request(self):
         server = FakeBakeryServer()
         body = b"".join([

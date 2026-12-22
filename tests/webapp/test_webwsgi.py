@@ -950,6 +950,30 @@ class TestWSGIApplicationPost(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_multipart_fields_and_file_are_given_to_the_page(self):
+        body = b"".join([
+            b"------WebKitFormBoundaryABC\r\n",
+            b'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n',
+            b"Content-Type: application/octet-stream\r\n",
+            b"\r\n",
+            bytes([0, 1, 2, 255, 254, 253]),
+            b"\r\n------WebKitFormBoundaryABC\r\n",
+            b'Content-Disposition: form-data; name="task"\r\n',
+            b"\r\n",
+            b"send",
+            b"\r\n------WebKitFormBoundaryABC--\r\n"])
+        environ = _make_post_environ("/somepage.html", body)
+        environ["CONTENT_TYPE"] = "multipart/form-data; boundary=----WebKitFormBoundaryABC"
+        self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.assertEqual(self.recipe.received_events, {
+            "task": "send",
+            "upload_file": {"filename": "img.bin",
+                            "mime_type": "application/octet-stream",
+                            "file_content": bytes([0, 1, 2, 255, 254, 253])}})
+
+    # -----------------------------------------------------------------------
+
     def test_binary_multipart_without_content_type_is_a_bad_request(self):
         body = b"".join([
             b"------WebKitFormBoundaryABC--\r\n",

@@ -905,6 +905,117 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # ---------------------------------------------------------------------------
 
+    @staticmethod
+    def form_data(parts: list, line_end: bytes = b"\r\n") -> bytes:
+        """Return the body of a form, each part being given with its headers.
+
+        :param parts: (list of tuple) The headers and the content of each part
+        :param line_end: (bytes) The line break of the body
+        :return: (bytes) The body, with its closing boundary
+
+        """
+        body = b""
+        for headers, content in parts:
+            body += b"------WebKitFormBoundaryABC" + line_end
+            for header in headers:
+                body += header.encode("utf-8") + line_end
+            body += line_end + content + line_end
+        return body + b"------WebKitFormBoundaryABC--" + line_end
+
+    # ---------------------------------------------------------------------------
+
+    @staticmethod
+    def posted_events(body: bytes) -> dict:
+        """Return the events of a form which is posted with the given body."""
+        headers = {"Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryABC",
+                   "Content-Length": str(len(body))}
+        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        events, accept = handler_utils.process_post(BytesIO(body))
+        return events
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_fields_are_events(self):
+        """The fields are given beside the file, wherever the file stands in the form."""
+        task = (['Content-Disposition: form-data; name="task"'], b"send")
+        title = (['Content-Disposition: form-data; name="title"'], "L'été".encode("utf-8"))
+        contents = (
+            (bytes([0, 1, 2, 255, 254, 253]) + b"\r\n", bytes([0, 1, 2, 255, 254, 253]) + b"\r\n"),
+            (b"line 1\r\n\r\nline 2\r\n", "line 1\r\n\r\nline 2\r\n"),
+            (b"", ""))
+        for sent, expected in contents:
+            file = (['Content-Disposition: form-data; name="file"; filename="a.bin"',
+                     "Content-Type: application/octet-stream"], sent)
+            for parts in ([task, title, file], [task, file, title], [file, task, title]):
+                for line_end in (b"\r\n", b"\n"):
+                    with self.subTest(sent=sent, position=parts.index(file), line_end=line_end):
+                        events = self.posted_events(self.form_data(parts, line_end))
+                        self.assertEqual(events, {
+                            "task": "send",
+                            "title": "L'été",
+                            "upload_file": {"filename": "a.bin",
+                                            "mime_type": "application/octet-stream",
+                                            "file_content": expected}})
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_without_file(self):
+        """A form without a file gives its fields, and no uploaded file."""
+        events = self.posted_events(self.form_data([
+            (['Content-Disposition: form-data; name="task"'], b"send"),
+            (['Content-Disposition: form-data; name="empty"'], b"")]))
+        self.assertEqual(events, {"task": "send", "empty": ""})
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_field_value_is_received_as_it_is(self):
+        """The value of a field is never read as the headers of a part."""
+        value = 'line 1\r\n\r\nfilename="other.txt"\r\nContent-Type: text/x\r\n\r\n{"name": "é"}\r\n'
+        for content in (b"Hello World", bytes([0, 1, 2, 255, 254, 253])):
+            with self.subTest(content=content):
+                events = self.posted_events(self.form_data([
+                    (['Content-Disposition: form-data; name="filename"'], value.encode("utf-8")),
+                    (['Content-Disposition: form-data; name="file"; filename="a.bin"',
+                      "Content-Type: application/octet-stream"], content)]))
+                self.assertEqual(events["filename"], value)
+                self.assertEqual(events["upload_file"]["filename"], "a.bin")
+                self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_field_given_several_times(self):
+        """The last value is kept, like the one of an url-encoded form."""
+        events = self.posted_events(self.form_data([
+            (['Content-Disposition: form-data; name="a"'], b"1"),
+            (['Content-Disposition: form-data; name="a"'], b"2")]))
+        self.assertEqual(events, {"a": "2"})
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_field_never_replaces_the_file(self):
+        file = (['Content-Disposition: form-data; name="file"; filename="hello.txt"',
+                 "Content-Type: text/plain"], b"Hello World")
+        field = (['Content-Disposition: form-data; name="upload_file"'], b"x")
+        for parts in ([file, field], [field, file]):
+            with self.subTest(position=parts.index(file)):
+                events = self.posted_events(self.form_data(parts))
+                self.assertEqual(events["upload_file"]["file_content"], "Hello World")
+
+    # ---------------------------------------------------------------------------
+
+    def test_process_post_multipart_unreadable_fields_raise(self):
+        field = (['Content-Disposition: form-data; name="a"'], b"1")
+        not_utf8 = self.form_data([(['Content-Disposition: form-data; name="a"'], "é".encode("cp1252"))])
+        not_closed = self.form_data([field, field])[:-len(b"------WebKitFormBoundaryABC--\r\n")]
+        without_name = self.form_data([(["Content-Disposition: form-data"], b"1")])
+        without_boundary = b"a=1"
+        for body in (not_utf8, not_closed, without_name, without_boundary):
+            with self.subTest(body=body):
+                with self.assertRaises(ValueError):
+                    self.posted_events(body)
+
+    # ---------------------------------------------------------------------------
+
     def test_static_content_text_file_not_in_utf8(self):
         fd, path = tempfile.mkstemp(suffix=".txt")
         os.close(fd)

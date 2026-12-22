@@ -567,10 +567,11 @@ class HTTPDHandlerUtils:
             content_length = 0
 
         # read request body and decode them
-        data = content.read(content_length)
+        body = content.read(content_length)
+        data = body
 
         try:
-            data = data.decode("utf-8")
+            data = body.decode("utf-8")
             # the data can't be decoded in utf-8 format: like an image or a video file.
             # it also happens if filename contains diacritics.
         except UnicodeError:
@@ -592,14 +593,20 @@ class HTTPDHandlerUtils:
             if isinstance(data, dict) is False:
                 raise ValueError("The JSON posted data is not an object.")
 
-        # parse uploaded file
+        # parse the fields of a form and its uploaded file
         elif "multipart/form-data; boundary=" in content_type:
-            if isinstance(data, bytes) is True:
-                filename, mime_type, content = HTTPDHandlerUtils.__extract_binary_form_data_file(content_type, data)
-            else:
-                filename, mime_type, content = HTTPDHandlerUtils.__extract_form_data_file(content_type, data)
-            data = {'upload_file': {'filename': filename, 'mime_type': mime_type, 'file_content': content}}
-            logging.debug(f" -- upload_file[{data['upload_file']['filename']}]")
+            fields, file_body = HTTPDHandlerUtils.__extract_form_data_fields(content_type, body)
+            # The body is empty when the form holds nothing but fields.
+            if len(file_body) > 0:
+                if isinstance(data, bytes) is True:
+                    filename, mime_type, content = HTTPDHandlerUtils.__extract_binary_form_data_file(
+                        content_type, file_body)
+                else:
+                    filename, mime_type, content = HTTPDHandlerUtils.__extract_form_data_file(
+                        content_type, file_body.decode("utf-8"))
+                fields['upload_file'] = {'filename': filename, 'mime_type': mime_type, 'file_content': content}
+                logging.debug(f" -- upload_file[{fields['upload_file']['filename']}]")
+            data = fields
 
         # otherwise try to parse text data from forms
         else:
@@ -611,6 +618,75 @@ class HTTPDHandlerUtils:
 
         # print traceback and return data parsed in python dictionary
         return data
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __extract_form_data_fields(content_type: str, data: bytes) -> tuple[dict, bytes]:
+        """Extract the fields of a "formdata request", and what remains.
+
+        A part of the body is a field when its headers have a name and no
+        filename. When a name is given several times, its last value is kept,
+        like the one of an url-encoded form. The other parts are returned as
+        they were received.
+
+        :param content_type: (str) The content type in the header of the request
+        :param data: (bytes) the body of the request
+        :raises: ValueError: The name or the value of a field can't be read
+        :return: (tuple[dict, bytes]) the value of each field, and the body without them or an empty body
+                 when it had nothing else
+
+        """
+        # The boundary before a part is the closing one without its two last dashes.
+        boundary = HTTPDHandlerUtils.__extract_form_data_boundary(content_type)[:-2].encode("utf-8")
+        parts = data.split(boundary)
+
+        # A part is always between two boundaries.
+        if len(parts) < 3:
+            return dict(), data
+
+        fields = dict()
+        others = [parts[0]]
+        for part in parts[1:-1]:
+            headers, value = HTTPDHandlerUtils.__split_form_data_part(part)
+            if b'name="' in headers and (b"filename=" in headers) is False:
+                headers = headers.decode("utf-8")
+                start_name = headers.index('name="') + len('name="')
+                end_name = headers.index('"', start_name)
+                fields[headers[start_name:end_name]] = value.decode("utf-8")
+            else:
+                others.append(part)
+        others.append(parts[-1])
+
+        # Nothing remains but what is before the first part, and the end of the closing boundary.
+        if len(fields) > 0 and len(others) == 2 and parts[-1].strip() == b"--":
+            return fields, b""
+
+        return fields, boundary.join(others)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __split_form_data_part(part: bytes) -> tuple[bytes, bytes]:
+        """Split a part of a "formdata request" into its headers and its content.
+
+        :param part: (bytes) What is between two boundaries
+        :return: (tuple[bytes, bytes]) the headers and the content
+
+        """
+        # The line of the boundary and all the headers end with the same line break.
+        line_end = b"\n"
+        if part[:part.find(b"\n") + 1].endswith(b"\r\n") is True:
+            line_end = b"\r\n"
+
+        # The headers end with the first empty line.
+        headers, empty_line, content = part.partition(line_end + line_end)
+
+        # The line break before the boundary belongs to the boundary, not to the content.
+        if content.endswith(line_end) is True:
+            content = content[:-len(line_end)]
+
+        return headers, content
 
     # -----------------------------------------------------------------------
 
