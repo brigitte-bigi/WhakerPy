@@ -32,6 +32,7 @@
 
 import os
 import tempfile
+import time
 import unittest
 
 from whakerpy.htmlmaker import HTMLTree
@@ -39,6 +40,7 @@ from whakerpy.htmlmaker import HTMLNode
 from whakerpy.httpd import BaseHTTPDServer
 from whakerpy.httpd import BaseResponseRecipe
 from whakerpy.httpd.handler import HTTPDHandler
+from whakerpy.httpd.hsignedurl import SignedURL
 
 # ---------------------------------------------------------------------------
 
@@ -221,6 +223,30 @@ class TestBaseHTTPDServer(unittest.TestCase):
             "/protected_1.html", "", {"User-Agent": "Firefox"}, "127.0.0.1")
         self.assertFalse(allowed)
         self.assertEqual(status.code, 404)
+
+    # -----------------------------------------------------------------------
+
+    def test_policy_check_signedurl_of_an_open_page(self):
+        config = {
+            "secret": "test-secret",
+            "ttl": 60,
+            "pagettl": 3600,
+            "protect": [{"prefix": "/protected_", "suffix": ".html"}],
+            "querykeys": {"ts": "ts", "sig": "sig"}
+        }
+        self.server.configure(signedurl=config)
+        signer = SignedURL()
+        signer.configure({"signedurl": config})
+        real_time = time.time
+        try:
+            time.time = lambda: real_time() - 1800
+            path, query = signer.sign("/protected_1.html", 60).split("?", 1)
+        finally:
+            time.time = real_time
+
+        headers = {"User-Agent": "Firefox"}
+        self.assertFalse(self.server.policy_check(path, query, headers, "127.0.0.1")[0])
+        self.assertTrue(self.server.policy_check(path, query, headers, "127.0.0.1", "POST")[0])
 
     # -----------------------------------------------------------------------
 

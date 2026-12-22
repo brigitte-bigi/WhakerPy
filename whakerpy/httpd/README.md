@@ -256,6 +256,25 @@ Characteristics:
 - no server-side state
 - standard library only
 
+The `"signedurl"` key of the `"WhakerPy"` section holds the secret, the paths
+to be protected, the names of the two parameters of the query, and two
+lifetimes in seconds:
+
+```json
+"signedurl": {"secret": "...", "ttl": 120, "pagettl": 86400,
+              "protect": [{"prefix": "/text_", "suffix": ".html"}],
+              "querykeys": {"ts": "ts", "sig": "sig"}}
+```
+
+- `"ttl"` is how long a signed URL opens a page: a GET or a HEAD is refused
+  after it, so a URL which was copied does not open the page any more
+- `"pagettl"` is how long that page, once it is open, is answered: a POST is
+  sent by a page which is already open, and it is refused after it
+
+Both run from the signature, and `HTTPDPolicy` chooses between them with the
+method of the request. The `"pagettl"` key is optional: it is `"ttl"` if it is
+missing. It is never less than `"ttl"`.
+
 It does **not**:
 
 - know request context

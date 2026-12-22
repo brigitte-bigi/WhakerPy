@@ -218,9 +218,29 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_method_given_to_policy(self):
+        class PolicyServer(FakeBakeryServer):
+            def __init__(self):
+                super().__init__()
+                self.method = None
+
+            def policy_check(self, path, query_string, headers, client_address, method="GET"):
+                self.method = method
+                return True, None, None, None
+
+        server = PolicyServer()
+        handler = make_handler(server, "POST", "/form.html")
+        handler.do_POST()
+        self.assertEqual("POST", server.method)
+        handler = make_handler(server, "GET", "/form.html")
+        handler.do_GET()
+        self.assertEqual("GET", server.method)
+
+    # -----------------------------------------------------------------------
+
     def test_do_post_rejected_by_policy(self):
         class PolicyServer:
-            def policy_check(self, path, query_string, headers, client_address):
+            def policy_check(self, path, query_string, headers, client_address, method):
                 return False, b"blocked", HTTPDStatus(418), "text/html"
 
         handler = make_handler(PolicyServer(), "POST", "/admin.html")
@@ -448,7 +468,7 @@ class TestHTTPDHandler(unittest.TestCase):
                 super().__init__()
                 self.query_string = None
 
-            def policy_check(self, path, query_string, headers, client_address):
+            def policy_check(self, path, query_string, headers, client_address, method):
                 self.query_string = query_string
                 return True, None, None, None
 
@@ -537,7 +557,7 @@ class TestHTTPDHandler(unittest.TestCase):
                 super().__init__()
                 self.query_string = None
 
-            def policy_check(self, path, query_string, headers, client_address):
+            def policy_check(self, path, query_string, headers, client_address, method):
                 self.query_string = query_string
                 return True, None, None, None
 
@@ -566,7 +586,7 @@ class TestHTTPDHandler(unittest.TestCase):
                 super().__init__()
                 self.policy_headers = None
 
-            def policy_check(self, path, query_string, headers, client_address):
+            def policy_check(self, path, query_string, headers, client_address, method):
                 self.policy_headers = headers
                 return True, None, None, None
 
@@ -579,7 +599,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
     def test_do_post_rejected_by_policy_has_the_mime_type_of_the_policy(self):
         class PolicyServer:
-            def policy_check(self, path, query_string, headers, client_address):
+            def policy_check(self, path, query_string, headers, client_address, method):
                 return False, b"blocked", HTTPDStatus(418), "text/plain"
 
         handler = make_handler(PolicyServer(), "POST", "/admin.html")

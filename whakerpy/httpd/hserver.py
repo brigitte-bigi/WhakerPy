@@ -84,7 +84,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
             - "blacklist": list of blacklisted user agents
             - "blacklistpath": list of blacklisted URL paths
             - "banlist": file and duration of the temporary ban of addresses
-            - "signedurl": dict of the signed URLs (secret, ttl, protect, querykeys)
+            - "signedurl": dict of the signed URLs (secret, ttl, pagettl, protect, querykeys)
             - "config_file": the configuration file of the web site, never served
             - "entry_file": the file that launches the server, never served
             - "default_path": the root of the web site
@@ -107,7 +107,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
 
     # -----------------------------------------------------------------------
 
-    def policy_check(self, path: str, query_string: str, headers, client_address: str) -> tuple:
+    def policy_check(self, path: str, query_string: str, headers, client_address: str, method: str = "GET") -> tuple:
         """Check the request against policies and return decision and response.
 
         Returned values are:
@@ -120,10 +120,11 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
         :param query_string: (str) Raw query string (without '?').
         :param headers: (Any) Request headers or environ. Must support ".get(...)".
         :param client_address: (str) The address of the client of the request.
+        :param method: (str) The HTTP method of the request.
         :return: (tuple) (allowed, content, status, mime_type)
 
         """
-        return self._policy.check(path, query_string, headers, client_address)
+        return self._policy.check(path, query_string, headers, client_address, method)
 
     # -----------------------------------------------------------------------
 

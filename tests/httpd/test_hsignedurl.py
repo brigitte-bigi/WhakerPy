@@ -63,10 +63,41 @@ class TestSignedURL(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_configure_pagettl(self):
+        signer = SignedURL()
+        self.config["signedurl"]["pagettl"] = 3600
+        settings = signer.configure(self.config)
+        self.assertEqual(settings["ttl"], 60)
+        self.assertEqual(settings["pagettl"], 3600)
+
+    # -----------------------------------------------------------------------
+
+    def test_configure_missing_pagettl_is_the_ttl(self):
+        signer = SignedURL()
+        settings = signer.configure(self.config)
+        self.assertEqual(settings["pagettl"], 60)
+
+    # -----------------------------------------------------------------------
+
+    def test_configure_wrong_pagettl_raises(self):
+        signer = SignedURL()
+        self.config["signedurl"]["pagettl"] = 59
+        with self.assertRaises(ValueError):
+            signer.configure(self.config)
+        self.config["signedurl"]["pagettl"] = "3600"
+        with self.assertRaises(TypeError):
+            signer.configure(self.config)
+        self.config["signedurl"]["pagettl"] = None
+        with self.assertRaises(TypeError):
+            signer.configure(self.config)
+
+    # -----------------------------------------------------------------------
+
     def test_configure_disabled_when_key_missing(self):
         signer = SignedURL()
         settings = signer.configure({})
         self.assertIsNone(settings["ttl"])
+        self.assertIsNone(settings["pagettl"])
         self.assertEqual(settings["protect"], [])
         with self.assertRaises(ValueError):
             signer.sign("/text.html", 60)

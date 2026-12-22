@@ -77,14 +77,18 @@ class SignedURL:
     def configure(self, config: dict, json_key: str = "signedurl") -> dict:
         """Configure the signed URLs.
 
+        Two lifetimes are given, for one signature: "ttl" is how long a signed
+        URL opens a page, and "pagettl" is how long that page, once it is open,
+        is answered. The second one is optional: it is "ttl" if it is missing.
+
         :param config: (dict) Configuration dictionary.
         :param json_key: (str) Key of the signed URLs list in dict.
         :raises: TypeError: invalid argument type.
         :raises: ValueError: dict content is invalid, or json_key is not a str.
-        :return: (dict) Loaded settings: {"ttl": int, "protect": list}.
+        :return: (dict) Loaded settings: {"ttl": int, "pagettl": int, "protect": list}.
 
         """
-        # "signedurl" section must be a dict: it contains secret/ttl/protect/querykeys.
+        # "signedurl" section must be a dict: it contains secret/ttl/pagettl/protect/querykeys.
         _cfg = config.get(json_key, None)
 
         # If missing: SignedURL disabled => reset and return empty config.
@@ -92,7 +96,7 @@ class SignedURL:
             self.__secret = None
             self.__ts_key = ""
             self.__sig_key = ""
-            return {"ttl": None, "protect": []}
+            return {"ttl": None, "pagettl": None, "protect": []}
 
         if isinstance(_cfg, dict) is False:
             raise TypeError(f"JSON key '{json_key}' must be a dict.")
@@ -104,6 +108,11 @@ class SignedURL:
         self.check_non_empty_string(_secret)
         _ttl_seconds = _cfg.get("ttl")
         self.check_ttl_seconds(_ttl_seconds)
+        # Optional value: a page which is open lives as long as its URL.
+        _page_ttl_seconds = _cfg.get("pagettl", _ttl_seconds)
+        self.check_ttl_seconds(_page_ttl_seconds)
+        if _page_ttl_seconds < _ttl_seconds:
+            raise ValueError("signedurl.pagettl must not be less than signedurl.ttl.")
         _protect = _cfg.get("protect")
         if isinstance(_protect, (list, tuple)) is False:
             raise ValueError("signedurl.protect must be a list.")
@@ -123,7 +132,7 @@ class SignedURL:
         self.__sig_key = sig_key
 
         # Return non-secret settings for the caller (guard/application).
-        return {"ttl": _ttl_seconds, "protect": _protect}
+        return {"ttl": _ttl_seconds, "pagettl": _page_ttl_seconds, "protect": _protect}
 
     # -----------------------------------------------------------------------
 
@@ -137,7 +146,7 @@ class SignedURL:
         :raises: TypeError: invalid argument type.
         :raises: IOError: file does not exist.
         :raises: ValueError: JSON content is invalid, or json_key is not a str.
-        :return: (dict) Loaded settings: {"ttl": int, "protect": list}.
+        :return: (dict) Loaded settings: {"ttl": int, "pagettl": int, "protect": list}.
 
         """
         self.check_non_empty_string(filepath)
@@ -146,7 +155,7 @@ class SignedURL:
             raise IOError(f"SignedURL configuration file {filepath} does not exist.")
 
         # Delegate JSON parsing/validation to a single private method.
-        # It updates __secret/__ts_key/__sig_key and returns ttl/protect.
+        # It updates __secret/__ts_key/__sig_key and returns ttl/pagettl/protect.
         return self.__load_json(filepath, json_key)
 
     # -----------------------------------------------------------------------
@@ -322,6 +331,7 @@ class SignedURL:
                     "signedurl": {
                         "secret": "...",
                         "ttl": 3600,
+                        "pagettl": 86400,
                         "protect": [...],
                         "querykeys": {"ts": "ts", "sig": "sig"}
                     }
@@ -333,7 +343,7 @@ class SignedURL:
         :raises: ValueError:
         :raises: KeyError:
         :raises: TypeError:
-        :return: (dict)   {"ttl": <int>, "protect": <list>}
+        :return: (dict)   {"ttl": <int>, "pagettl": <int>, "protect": <list>}
 
         """
         with open(filepath, "r", encoding="utf-8") as fp:

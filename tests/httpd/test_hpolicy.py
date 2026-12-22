@@ -33,6 +33,7 @@
 import os
 import shutil
 import tempfile
+import time
 import unittest
 
 from whakerpy.httpd.hpolicy import HTTPDPolicy
@@ -524,6 +525,75 @@ class TestHTTPDPolicy(unittest.TestCase):
         allowed, content, status, mime_type = self.policy.check(path, query, {}, "")
         self.assertTrue(allowed)
         self.assertIsNone(content)
+
+    # -----------------------------------------------------------------------
+
+    def signed_policy(self, cfg, age):
+        """Configure the policy, and return a path and its query signed some seconds ago."""
+        self.policy.configure({"signedurl": cfg})
+        signer = SignedURL()
+        signer.configure({"signedurl": cfg})
+        real_time = time.time
+        try:
+            time.time = lambda: real_time() - age
+            signed = signer.sign("/private/doc.html", 60)
+        finally:
+            time.time = real_time
+        return signed.split("?", 1)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_signed_url_lifetime_of_an_open_page(self):
+        cfg = {"secret": "s3cr3t", "ttl": 60, "pagettl": 3600,
+               "protect": [{"prefix": "/private/", "suffix": ""}],
+               "querykeys": {"ts": "ts", "sig": "sig"}}
+
+        # The URL opens the page, and the page sends its requests.
+        path, query = self.signed_policy(cfg, 30)
+        self.assertTrue(self.policy.check(path, query, {}, "")[0])
+        self.assertTrue(self.policy.check(path, query, {}, "", "GET")[0])
+        self.assertTrue(self.policy.check(path, query, {}, "", "POST")[0])
+
+        # The URL does not open the page any more, and the page is still answered.
+        path, query = self.signed_policy(cfg, 1800)
+        self.assertFalse(self.policy.check(path, query, {}, "")[0])
+        self.assertFalse(self.policy.check(path, query, {}, "", "GET")[0])
+        self.assertFalse(self.policy.check(path, query, {}, "", "HEAD")[0])
+        self.assertTrue(self.policy.check(path, query, {}, "", "POST")[0])
+
+        # The page is not answered any more.
+        path, query = self.signed_policy(cfg, 3700)
+        allowed, content, status, mime_type = self.policy.check(path, query, {}, "", "POST")
+        self.assertFalse(allowed)
+        self.assertEqual(status.code, 404)
+
+    # -----------------------------------------------------------------------
+
+    def test_check_signed_url_of_a_post_is_verified(self):
+        cfg = {"secret": "s3cr3t", "ttl": 60, "pagettl": 3600,
+               "protect": [{"prefix": "/private/", "suffix": ""}],
+               "querykeys": {"ts": "ts", "sig": "sig"}}
+        path, query = self.signed_policy(cfg, 30)
+        self.assertFalse(self.policy.check(path, "", {}, "", "POST")[0])
+        self.assertFalse(self.policy.check(path, query + "0", {}, "", "POST")[0])
+        self.assertFalse(self.policy.check("/private/other.html", query, {}, "", "POST")[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_check_signed_url_without_lifetime_of_an_open_page(self):
+        cfg = {"secret": "s3cr3t", "ttl": 60,
+               "protect": [{"prefix": "/private/", "suffix": ""}],
+               "querykeys": {"ts": "ts", "sig": "sig"}}
+        path, query = self.signed_policy(cfg, 30)
+        self.assertTrue(self.policy.check(path, query, {}, "", "POST")[0])
+        path, query = self.signed_policy(cfg, 90)
+        self.assertFalse(self.policy.check(path, query, {}, "", "POST")[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_check_wrong_type_of_the_method_raises(self):
+        with self.assertRaises(TypeError):
+            self.policy.check("/page.html", "", {}, "", None)
 
     # -----------------------------------------------------------------------
 

@@ -85,7 +85,7 @@ class HTTPDPolicy:
         self.__never_served = list()
         self.__static_root = ""
         self.__static_paths = list()
-        self.__signed_url_cfg = {"ttl": None, "protect": []}
+        self.__signed_url_cfg = {"ttl": None, "pagettl": None, "protect": []}
 
     # -----------------------------------------------------------------------
 
@@ -96,7 +96,7 @@ class HTTPDPolicy:
         - "blacklist": optional, the user agents to reject
         - "blacklistpath": optional, the URL paths to reject
         - "banlist": optional, the file and the duration of the temporary ban
-        - "signedurl": optional, the dict of the signed URLs (secret, ttl, protect, querykeys)
+        - "signedurl": optional, the dict of the signed URLs (secret, ttl, pagettl, protect, querykeys)
         - "config_file": optional, the configuration file to never serve
         - "entry_file": optional, the file that built the application
         - "static_root": optional, the root of the web site
@@ -125,7 +125,7 @@ class HTTPDPolicy:
             self.__banlist.configure(config, "banlist")
             self.__banlist_enabled = True
 
-        self.__signed_url_cfg = {"ttl": None, "protect": []}
+        self.__signed_url_cfg = {"ttl": None, "pagettl": None, "protect": []}
         if "signedurl" in config and config["signedurl"] is not None:
             self.__signed_url_cfg = self.__signed_url.configure(config, "signedurl")
 
@@ -142,8 +142,11 @@ class HTTPDPolicy:
 
     # -----------------------------------------------------------------------
 
-    def check(self, path: str, query_string: str, headers, client_address: str) -> tuple:
+    def check(self, path: str, query_string: str, headers, client_address: str, method: str = "GET") -> tuple:
         """Check the request against policies and return decision and response.
+
+        A signed URL opens a page during its "ttl". A POST is sent by a page
+        which is already open: its signature is accepted during "pagettl".
 
         Returned values are:
             - allowed: (bool) True if request is accepted
@@ -155,6 +158,8 @@ class HTTPDPolicy:
         :param query_string: (str) Raw query string (without '?').
         :param headers: (Any) Request headers or environ. Must support ".get(...)".
         :param client_address: (str) The address of the client of the request.
+        :param method: (str) The HTTP method of the request.
+        :raises: TypeError: invalid argument type.
         :return: (tuple) (allowed, content, status, mime_type)
 
         """
@@ -164,6 +169,8 @@ class HTTPDPolicy:
             raise TypeError("HTTPDPolicy.check: query_string must be a string.")
         if type(client_address) is not str:
             raise TypeError("HTTPDPolicy.check: client_address must be a string.")
+        if type(method) is not str:
+            raise TypeError("HTTPDPolicy.check: method must be a string.")
 
         user_agent = self._get_user_agent(headers)
         client = self._get_client_address(headers, client_address)
@@ -204,6 +211,8 @@ class HTTPDPolicy:
         # 5) Signed URLs
         ttl_seconds = self.__signed_url_cfg.get("ttl", None)
         if ttl_seconds is not None:
+            if method == "POST":
+                ttl_seconds = self.__signed_url_cfg["pagettl"]
             protect = self.__signed_url_cfg.get("protect", [])
             if self.__signed_url.match_protect(path, protect) is True:
                 if self.__signed_url.verify(path, query_string, ttl_seconds) is False:

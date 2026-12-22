@@ -35,6 +35,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 import types
 import unittest
 from io import BytesIO
@@ -1183,6 +1184,36 @@ class TestWSGIApplicationRefusals(unittest.TestCase):
         self.assertTrue(self.captured_status.startswith("403"))
         self.assertEqual(list(), self.captured_headers)
         self.assertEqual([b""], content)
+
+    # -----------------------------------------------------------------------
+
+    def test_open_page_is_answered_after_the_ttl(self):
+        with open(os.path.join(self.folder, "webapp.json"), "r", encoding="utf-8") as fp:
+            data = json.load(fp)
+        data["WhakerPy"]["signedurl"]["pagettl"] = 3600
+        with open(os.path.join(self.folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump(data, fp)
+        application = WSGIApplication(default_path=self.folder,
+                                      default_filename="declared.html",
+                                      web_page_maker=_DeclaredWebData,
+                                      default_web_json="webapp.json")
+        application.add_page("links.html", _LinkRecipe(name="links.html"))
+        content = application(make_get_environ("/links.html"), self.start_response)
+        start = content[0].index(b"?ts=") + 1
+        end = content[0].index(b'"', start)
+        query = content[0][start:end].decode("utf-8")
+        opened = time.time()
+
+        # Method of the request, seconds since the page was given, and status.
+        requests = [("GET", 30, "200"), ("POST", 30, "200"),
+                    ("GET", 1800, "404"), ("HEAD", 1800, "404"), ("POST", 1800, "200"),
+                    ("POST", 3700, "404")]
+        for method, seconds, status in requests:
+            environ = make_get_environ("/p_secret.html", query)
+            environ["REQUEST_METHOD"] = method
+            with mock.patch("whakerpy.httpd.hsignedurl.time.time", return_value=opened + seconds):
+                application(environ, self.start_response)
+            self.assertTrue(self.captured_status.startswith(status), (method, seconds))
 
     # -----------------------------------------------------------------------
 

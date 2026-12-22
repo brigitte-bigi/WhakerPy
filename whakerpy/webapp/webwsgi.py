@@ -451,7 +451,8 @@ class WSGIApplication(object):
     def __check_policy_compliance(self, requested_path: str, filepath: str, environ: dict, start_response):
         query = environ.get("QUERY_STRING", "")
         address = environ.get("REMOTE_ADDR", "")
-        allowed, content, status, mime = self.__policy.check(requested_path, query, environ, address)
+        method = environ.get("REQUEST_METHOD", "GET")
+        allowed, content, status, mime = self.__policy.check(requested_path, query, environ, address, method)
         if allowed is False:
             headers = list()
             if mime is not None:
