@@ -601,6 +601,14 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # ---------------------------------------------------------------------------
 
+    def test_bakery_page_not_found_escapes_the_page(self):
+        content, status = HTTPDHandlerUtils.bakery(dict(), "<img src=x onerror=alert(1)>.html", {}, {})
+        self.assertEqual(status.code, 404)
+        self.assertIn(b"Page not found: &lt;img src=x onerror=alert(1)&gt;.html", content)
+        self.assertNotIn(b"<img", content)
+
+    # ---------------------------------------------------------------------------
+
     def test_bakery_gives_the_headers_to_the_page(self):
         class HeadersRecipe(BaseResponseRecipe):
             def _process_events(self, events, **kwargs):
@@ -650,6 +658,16 @@ class TestHTTPDHandler(unittest.TestCase):
         self.assertEqual(status.code, 404)
         self.assertIn(b"File not found: example.html", content)
         self.assertNotIn(b"/no/such/folder", content)
+
+    # ---------------------------------------------------------------------------
+
+    def test_static_content_not_found_escapes_the_file(self):
+        handler_utils = HTTPDHandlerUtils({}, "/example.html")
+        with self.assertLogs(level="ERROR"):
+            content, status = handler_utils.static_content("<img src=x onerror=alert(1)>.txt")
+        self.assertEqual(status.code, 404)
+        self.assertIn(b"File not found: &lt;img src=x onerror=alert(1)&gt;.txt", content)
+        self.assertNotIn(b"<img", content)
 
     # ---------------------------------------------------------------------------
 

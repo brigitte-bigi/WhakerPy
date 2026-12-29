@@ -105,6 +105,10 @@ submission, query parameters the recipe does not handle (status `205`) do
 not prevent the page from being served: the baked page is returned with a
 `200`.
 
+The events hold what the client sent, unchanged. A recipe that writes one of
+them into its page has to escape it with `html.escape()`: see "Escaping the
+values" in the README of the `htmlmaker` package.
+
 A `HEAD` is answered with the status and the headers of a `GET` of the same
 path, without the content.
 

@@ -58,6 +58,7 @@ key/values:
 
 """
 
+import html
 import os
 import time
 import types
@@ -386,7 +387,10 @@ class WSGIApplication(object):
         if page_name not in self._pages or filepath != self.__site_path(page_name):
             status = HTTPDStatus(404)
             # Only the page is named: the path of the file is on the disk of the server.
-            content = status.to_html(encode=True, msg_error=f"Page not found: {page_name}")
+            # Its name is given by the client: it is escaped, so that it is
+            # displayed as a text and never interpreted as HTML.
+            msg = html.escape(f"Page not found: {page_name}")
+            content = status.to_html(encode=True, msg_error=msg)
             mime_type = "text/html"
         else:
             mime_type = None

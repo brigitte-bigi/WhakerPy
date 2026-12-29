@@ -273,6 +273,10 @@ class TagNode(BaseTagNode):
     def set_value(self, value: str):
         """Set or re-set the tag content value.
 
+        The value is serialized as it is given, because it can contain HTML
+        code. A text coming from a user has to be escaped with html.escape()
+        by the caller.
+
         :param value: (str) Content of the tag, converted into a string. None means no content.
 
         """

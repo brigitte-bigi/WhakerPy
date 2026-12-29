@@ -1121,6 +1121,15 @@ class TestWSGIApplicationRefusals(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_unknown_page_escapes_the_page(self):
+        environ = make_get_environ("/<img src=x onerror=alert(1)>.html")
+        content = self.application(environ, self.start_response)
+        self.assertTrue(self.captured_status.startswith("404"))
+        self.assertIn(b"Page not found: &lt;img src=x onerror=alert(1)&gt;.html", content[0])
+        self.assertNotIn(b"<img", content[0])
+
+    # -----------------------------------------------------------------------
+
     def test_link_signed_by_the_application_is_accepted(self):
         self.application.add_page("links.html", _LinkRecipe(name="links.html"))
         content = self.application(make_get_environ("/links.html"), self.start_response)

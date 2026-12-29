@@ -33,6 +33,7 @@
 """
 
 from __future__ import annotations
+import html
 import os
 import json
 import logging
@@ -163,7 +164,9 @@ class HTTPDHandlerUtils:
         """
         status = HTTPDStatus(code)
         logging.error(f"{msg}: {filepath}")
-        msg = f"{msg}: {os.path.basename(filepath)}"
+        # The name of the file is given by the client: it is escaped, so that
+        # it is displayed as a text and never interpreted as HTML.
+        msg = html.escape(f"{msg}: {os.path.basename(filepath)}")
         return status.to_html(encode=True, msg_error=msg), status
 
     # -----------------------------------------------------------------------
@@ -385,7 +388,10 @@ class HTTPDHandlerUtils:
 
         if response is None:
             status = HTTPDStatus(404)
-            return status.to_html(encode=True, msg_error=f"Page not found: {page_name}"), status
+            # The name of the page is given by the client: it is escaped, so
+            # that it is displayed as a text and never interpreted as HTML.
+            msg = html.escape(f"Page not found: {page_name}")
+            return status.to_html(encode=True, msg_error=msg), status
 
         content = bytes(response.bake(events, headers=headers), "utf-8")
 

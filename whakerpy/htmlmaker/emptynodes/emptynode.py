@@ -134,6 +134,9 @@ class BaseTagNode(BaseNode):
     def set_attribute(self, key: str, value) -> str:
         """Set a property to the node. Delete the existing one, if any.
 
+        The value is serialized as it is given. A text coming from a user has
+        to be escaped with html.escape() by the caller.
+
         :param key: Key property
         :param value: (str or list)
         :raises: NodeAttributeError: The attribute can't be assigned to this element.

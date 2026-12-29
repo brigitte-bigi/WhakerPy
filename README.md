@@ -74,6 +74,10 @@ To change what gets rendered, write Python; there is no second language to learn
 
 That is the whole of "the WhakerPy templating language".
 
+Unlike a template engine, WhakerPy never escapes a value: it is serialized as it is given, because it can contain HTML code. 
+Any text your code did not write itself, like the events of a request, has to be escaped with `html.escape()` before it is given to a node. 
+See "Escaping the values" in `whakerpy/htmlmaker/README.md`.
+
 ### One page class, three ways to serve it
 
 A page is a subclass of `BaseResponseRecipe`. `create()` builds the parts of the tree that never change; `bake(events)` runs on every request, decides from the incoming `events` (query string or POST data) whether anything changed, and only rebuilds the dynamic part when it did — what did not change is never rebuilt for nothing. The whole tree is then serialized into the response.

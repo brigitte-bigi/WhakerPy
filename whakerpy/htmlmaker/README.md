@@ -69,7 +69,7 @@ BaseNode
 >>> # Create a tree. By default, it contains a head node and a body.
 >>> # The body is made of several children:
 >>> #   body_header, body_nav, body_main, body_footer, body_script
->>> tree = HTMLTree("Home Page")
+>>> tree = HTMLTree("home")
 >>> # Add a title node to the main of the body with the generic method 'element'
 >>> tree.element("h1")
 >>> # Add a paragraph node to the main of the body. The generic method
@@ -80,3 +80,30 @@ BaseNode
 >>> # Serialize the HTML tree into a file
 >>> tree.serialize_to_file("/path/to/my/file.html")
 ```
+
+
+## Escaping the values
+
+The value of a node and the values of its attributes are serialized **as they
+are given**. They can contain HTML code, so this package never escapes them:
+escaping a text is up to the code that creates the node.
+
+Any text that this code did not write itself has to be escaped with
+`html.escape()`, of the Python standard library, before it is given to a node:
+an event of a request, the content of a file, a field of a database, etc.
+Without it, a visitor can inject a script into the page (XSS).
+
+```python
+>>> import html
+>>> text = '<img src="x" onerror="alert(1)">'
+>>> p_node = tree.body_main.element("p", value=html.escape(text))
+>>> p_node.set_attribute("title", html.escape(text))
+```
+
+`html.escape()` expects a string, and has to be applied only once. It is not
+enough in two cases:
+
+- the URL of a `href` or `src` attribute: its scheme has to be checked too,
+  because `javascript:...` is left unchanged;
+- the content of a `script` or `style` element: the entities are not decoded
+  there by the browser.

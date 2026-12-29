@@ -231,6 +231,9 @@ class BaseResponseRecipe:
         the `dirty` method must be turned into True: it will invalidate the
         deprecated content (_invalidate) and re-generate a new one (_bake).
 
+        The events hold what the client sent, unchanged. A value has to be
+        escaped with html.escape() before it is written into the tree.
+
         :param events (dict): key=event_name, value=event_value
         :return: (bool)
 

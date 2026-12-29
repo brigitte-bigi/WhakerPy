@@ -124,6 +124,16 @@ class TestHTTPDHandler(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_do_get_static_file_missing_escapes_the_file(self):
+        handler = make_handler(object(), "GET", "/%3Cimg%20src=x%20onerror=alert(1)%3E.txt")
+        handler.do_GET()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 404 Not Found"))
+        self.assertIn(b"&lt;img src=x onerror=alert(1)&gt;.txt", response)
+        self.assertNotIn(b"<img", response)
+
+    # -----------------------------------------------------------------------
+
     def test_do_get_static_file_missing_is_an_html_page(self):
         handler = make_handler(object(), "GET", "/tests/httpd/no_such_file.txt")
         handler.do_GET()
@@ -670,6 +680,16 @@ class TestHTTPDHandlerWithServer(unittest.TestCase):
         self.assertTrue(response.startswith(b"HTTP/1.0 200 OK"))
         self.assertIn(b"Content-Type: text/html\r\n", response)
         self.assertTrue(response.endswith(b"\r\n\r\n"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_missing_page_escapes_the_page(self):
+        handler = make_handler(self.server, "GET", "/%3Cimg%20src=x%20onerror=alert(1)%3E.html")
+        handler.do_GET()
+        response = handler.wfile.getvalue()
+        self.assertTrue(response.startswith(b"HTTP/1.0 404 Not Found"))
+        self.assertIn(b"Page not found: &lt;img src=x onerror=alert(1)&gt;.html", response)
+        self.assertNotIn(b"<img", response)
 
     # -----------------------------------------------------------------------
 
