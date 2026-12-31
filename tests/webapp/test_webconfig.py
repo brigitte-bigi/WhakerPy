@@ -133,6 +133,36 @@ class TestWebSiteData(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_bake_response(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        os.mkdir(os.path.join(folder, "html"))
+        with open(os.path.join(folder, "html", "index.htm"), "w", encoding="utf-8") as fp:
+            fp.write("<p>Home.</p>")
+        data = WebSiteData(self.new_path)
+        page = data.bake_response("index.html", default=folder)
+        self.assertIsInstance(page, WebSiteResponse)
+        self.assertIn("<p>Home.</p>", page.bake(dict()))
+        self.assertIsNone(data.bake_response("missing.html", default=folder))
+
+    # -----------------------------------------------------------------------
+
+    def test_whakerpy_section_not_a_dict_raises(self):
+        with self.assertRaises(TypeError):
+            WebSiteData(self._write_config(["not", "a", "dict"]))
+
+    # -----------------------------------------------------------------------
+
+    def test_invalid_json_raises(self):
+        fd, path = tempfile.mkstemp(suffix='.json')
+        self.addCleanup(os.remove, path)
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            f.write("{not valid json")
+        with self.assertRaises(json.JSONDecodeError):
+            WebSiteData(path)
+
+    # -----------------------------------------------------------------------
+
     def test_missing_whakerpy_section_raises(self):
         # JSON without the top-level "WhakerPy" key
         fd, path = tempfile.mkstemp(suffix='.json')

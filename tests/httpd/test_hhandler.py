@@ -41,6 +41,7 @@ from whakerpy.httpd import BaseResponseRecipe
 from whakerpy.httpd import HTTPDAnswer
 from whakerpy.httpd.handler import HTTPDHandler
 from whakerpy.httpd.hstatus import HTTPDStatus
+from whakerpy.httpd.treeerror import HTMLTreeError
 
 # ---------------------------------------------------------------------------
 
@@ -823,7 +824,7 @@ class TestHTTPDHandlerAnswers(unittest.TestCase):
     @staticmethod
     def error(status: int, message: str, headers: dict) -> tuple:
         """Return the expected answer of an error page."""
-        return status, headers, HTTPDStatus(status).to_html(encode=True, msg_error=message)
+        return status, headers, HTMLTreeError(HTTPDStatus(status), message).serialize().encode("utf-8")
 
     # -----------------------------------------------------------------------
 

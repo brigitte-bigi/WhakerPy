@@ -47,9 +47,7 @@ from whakerpy.htmlmaker.treeelts import HTMLNavNode
 from whakerpy.htmlmaker.treeelts import HTMLFooterNode
 from whakerpy.htmlmaker.treeelts import HTMLScriptNode
 from whakerpy.htmlmaker.treenode import HTMLTree
-from whakerpy.htmlmaker.treeerror import HTMLTreeError
 
-from whakerpy.httpd.hstatus import HTTPDStatus
 
 # ---------------------------------------------------------------------------
 
@@ -519,26 +517,3 @@ class TestTree(unittest.TestCase):
         self.assertEqual("HTMLTree (home)", str(tree))
         self.assertEqual(tree.serialize(), value)
         self.assertEqual(value, repr(tree))
-
-# ---------------------------------------------------------------------------
-
-
-class TestTreeError(unittest.TestCase):
-
-    def test_identifier(self):
-        tree = HTMLTreeError(HTTPDStatus(404))
-        self.assertEqual("tree_404", tree.identifier)
-
-    # -----------------------------------------------------------------------
-
-    def test_title(self):
-        tree = HTMLTreeError(HTTPDStatus(404))
-        self.assertEqual("404 : Not Found", tree.head.get_child("title").get_value())
-
-    # -----------------------------------------------------------------------
-
-    def test_heading(self):
-        tree = HTMLTreeError(HTTPDStatus(404))
-        h1 = tree.body_main.get_nidx_child(0)
-        self.assertEqual("h1", h1.tag)
-        self.assertEqual("404 : Not Found", h1.get_value())

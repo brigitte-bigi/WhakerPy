@@ -90,7 +90,6 @@ class HTTPDPolicy:
         self.__never_served = list()
         self.__static_root = ""
         self.__static_paths = list()
-        self.__signed_url_cfg = {"ttl": None, "pagettl": None, "protect": []}
 
     # -----------------------------------------------------------------------
 
@@ -130,9 +129,8 @@ class HTTPDPolicy:
             self.__banlist.configure(config, "banlist")
             self.__banlist_enabled = True
 
-        self.__signed_url_cfg = {"ttl": None, "pagettl": None, "protect": []}
-        if "signedurl" in config and config["signedurl"] is not None:
-            self.__signed_url_cfg = self.__signed_url.configure(config, "signedurl")
+        # The signed URLs are disabled if the key is missing.
+        self.__signed_url.configure(config, "signedurl")
 
         self.__never_served = list()
         for key in ("config_file", "entry_file"):
@@ -206,14 +204,13 @@ class HTTPDPolicy:
                 return HTTPDAnswer(403)
 
         # 5) Signed URLs
-        ttl_seconds = self.__signed_url_cfg.get("ttl", None)
-        if ttl_seconds is not None:
+        if self.__signed_url.match_protect(path) is True:
             if method == "POST":
-                ttl_seconds = self.__signed_url_cfg["pagettl"]
-            protect = self.__signed_url_cfg.get("protect", [])
-            if self.__signed_url.match_protect(path, protect) is True:
-                if self.__signed_url.verify(path, query_string, ttl_seconds) is False:
-                    return ErrorAnswer(404, "This page URL is invalid or has expired.")
+                is_valid = self.__signed_url.verify_open_page(path, query_string)
+            else:
+                is_valid = self.__signed_url.verify(path, query_string)
+            if is_valid is False:
+                return ErrorAnswer(404, "This page URL is invalid or has expired.")
 
         return None
 
@@ -282,12 +279,7 @@ class HTTPDPolicy:
         if isinstance(content, (bytes, bytearray)) is False:
             raise TypeError("HTTPDPolicy.finalize_html: content must be bytes.")
 
-        ttl_seconds = self.__signed_url_cfg.get("ttl", None)
-        if ttl_seconds is None:
-            return content
-
-        protect = self.__signed_url_cfg.get("protect", [])
-        if isinstance(protect, list) is False or len(protect) == 0:
+        if self.__signed_url.is_enabled() is False:
             return content
 
         # The bytes that are not UTF-8 are kept unchanged: only the links to
@@ -352,7 +344,7 @@ class HTTPDPolicy:
             # page to the one of a folder, before it is checked: this path is
             # signed, and the link keeps its own path.
             path = RequestPath.from_url(link_path, default_page).get_path()
-            if self.__signed_url.match_protect(path, protect) is False:
+            if self.__signed_url.match_protect(path) is False:
                 return value
 
             if _is_already_signed(parts.query) is True:
@@ -365,7 +357,7 @@ class HTTPDPolicy:
                         continue
                     extra_params.append((k, v))
 
-            signed = self.__signed_url.sign(path, ttl_seconds)
+            signed = self.__signed_url.sign(path)
 
             final_query = signed.split("?", 1)[1]
             if len(extra_params) > 0:

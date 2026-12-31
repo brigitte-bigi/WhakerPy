@@ -513,7 +513,7 @@ class TestHTTPDPolicy(unittest.TestCase):
         self.policy.configure(cfg)
         signer = SignedURL()
         signer.configure(cfg)
-        signed = signer.sign("/private/doc.html", 60)
+        signed = signer.sign("/private/doc.html")
         path, query = signed.split("?", 1)
         refusal = self.policy.check(path, query, {}, "")
         self.assertIsNone(refusal)
@@ -528,7 +528,7 @@ class TestHTTPDPolicy(unittest.TestCase):
         real_time = time.time
         try:
             time.time = lambda: real_time() - age
-            signed = signer.sign("/private/doc.html", 60)
+            signed = signer.sign("/private/doc.html")
         finally:
             time.time = real_time
         return signed.split("?", 1)
@@ -640,6 +640,19 @@ class TestHTTPDPolicy(unittest.TestCase):
         result = self.policy.finalize_html(content).decode("utf-8")
         self.assertIn("ts=", result)
         self.assertIn("sig=", result)
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_signs_whatever_the_type_of_the_rules(self):
+        # The rules of "protect" can be a list or a tuple.
+        rules = [{"prefix": "/private/", "suffix": ".html"}]
+        for protect in (rules, tuple(rules)):
+            self.policy.configure({"signedurl": {"secret": "s", "ttl": 60, "protect": protect,
+                                                 "querykeys": {"ts": "ts", "sig": "sig"}}})
+            self.assertEqual(404, self.policy.check("/private/doc.html", "", {}, "").get_status().code)
+            result = self.policy.finalize_html(b'<a href="/private/doc.html">').decode("utf-8")
+            query = result.split("?", 1)[1].split('"')[0]
+            self.assertIsNone(self.policy.check("/private/doc.html", query, {}, ""))
 
     # -----------------------------------------------------------------------
 

@@ -75,7 +75,6 @@ from ..httpd import RequestPath
 
 from .webconfig import WebSiteData
 from .webentry import get_entry_file
-from .webresponse import WebSiteResponse
 
 # ---------------------------------------------------------------------------
 # A wsgi application, for the web.
@@ -97,15 +96,20 @@ class WSGIApplication(HTTPDResponder):
     """
 
     def __init__(self, default_path: str = "", default_filename: str = "index.html",
-                 web_page_maker=WebSiteResponse, default_web_json: str = None):
+                 web_page_maker=WebSiteData, default_web_json: str = None):
         """Initialize the WSGIApplication instance.
 
         :param default_path: (str) Default root path for static or dynamic pages
         :param default_filename: (str) Default filename to serve if none is provided
-        :param web_page_maker: (callable) A callable used to generate dynamic pages
+        :param web_page_maker: (class) WebSiteData or a subclass: its bake_response() creates the dynamic pages
         :param default_web_json: (str) Path to the JSON file for dynamic page definitions
+        :raises: TypeError: The web page maker is not a class of web site data
 
         """
+        if isinstance(web_page_maker, type) is False or issubclass(web_page_maker, WebSiteData) is False:
+            raise TypeError("The web page maker has to be WebSiteData or a subclass. "
+                            "Got {!r} instead.".format(web_page_maker))
+
         # The file that builds this application is never served: it is the
         # program of the web site, not one of its pages.
         self.__entry_file = get_entry_file(self)
@@ -114,14 +118,10 @@ class WSGIApplication(HTTPDResponder):
         self.__default_file = default_filename
         self.__policy = HTTPDPolicy()
 
-        web_json_path = None
+        self.__web_json_path = None
         if default_web_json is not None:
-            web_json_path = os.path.join(self.__default_path, default_web_json)
-        self.__dynamic_pages = (web_page_maker, web_json_path)
-        if hasattr(self.__dynamic_pages[0], 'bake_response'):
-            self.__web_site_data = self.__dynamic_pages[0](self.__dynamic_pages[1])
-        else:
-            self.__web_site_data = WebSiteData(self.__dynamic_pages[1])
+            self.__web_json_path = os.path.join(self.__default_path, default_web_json)
+        self.__web_site_data = web_page_maker(self.__web_json_path)
         self._pages = PageSet()
         # The time of the last request is kept for each page created on demand.
         self.__created_pages_time = dict()
@@ -135,7 +135,7 @@ class WSGIApplication(HTTPDResponder):
                 "blacklistpath": self.__web_site_data.blacklist_path,
                 "banlist": self.__web_site_data.banlist,
                 "signedurl": self.__web_site_data.signed_url,
-                "config_file": web_json_path,
+                "config_file": self.__web_json_path,
                 "entry_file": self.__entry_file,
                 "static_root": self.__default_path,
                 "staticspath": self.__web_site_data.staticspath
@@ -230,17 +230,9 @@ class WSGIApplication(HTTPDResponder):
         :param page_name: (str) Name of the page to bake
 
         """
-        web_data = self.__dynamic_pages[0]
-
-        if hasattr(web_data, 'bake_response'):
-            page = self.__web_site_data.bake_response(page_name, default=self.__default_path)
-            if page is not None:
-                self._pages[page_name] = page
-        else:
-            if page_name in self.__web_site_data:
-                # The body->main content of the page is loaded from its file in the pages path.
-                page_path = os.path.join(self.__default_path, self.__web_site_data.filename(page_name))
-                self._pages[page_name] = web_data(page_path)
+        page = self.__web_site_data.bake_response(page_name, default=self.__default_path)
+        if page is not None:
+            self._pages[page_name] = page
 
     # -----------------------------------------------------------------------
 
@@ -273,7 +265,7 @@ class WSGIApplication(HTTPDResponder):
 
         """
         # Create dynamic page if necessary
-        if self.__dynamic_pages[1] is not None and page_name not in self._pages:
+        if self.__web_json_path is not None and page_name not in self._pages:
             self.__create_dynamic_page(page_name)
             # The time of a page created on demand is recorded, unless that
             # page is declared in the JSON configuration file.

@@ -180,11 +180,26 @@ Guarantees:
 
 Pages created on demand:
 
-When the web page maker has a `bake_response` method, a request for a page
-name the JSON configuration file does not declare is answered by the
-`bake_response()` of the web site data, and the recipe it returns is kept
-under that name. With the default web page maker, such a request gets a 404. Robots ask for names nobody will ask for again, so the number of kept
-recipes grows with no limit.
+The web page maker is `WebSiteData` or a class which inherits from it. Its
+`bake_response()` returns the recipe of the requested page, and this recipe is
+kept under the name of the page. By default, it is a `WebSiteResponse` for a
+page declared in the JSON configuration file, and any other name gets a 404.
+
+A subclass overrides `bake_response()` to use another recipe:
+
+```python
+class MySiteData(WebSiteData):
+
+    def bake_response(self, page_name, default=""):
+        if page_name in self:
+            return MyResponse(os.path.join(default, self.filename(page_name)))
+        return None
+
+application = WSGIApplication(web_page_maker=MySiteData, default_web_json="webapp.json")
+```
+
+It can also create the pages which are not declared. Robots ask for names
+nobody will ask for again, so the number of kept recipes grows with no limit.
 
 The `"pagesduration"` key of the `"WhakerPy"` section is a number of
 seconds: a page created on demand is removed when that many seconds elapsed

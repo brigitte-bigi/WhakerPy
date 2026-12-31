@@ -19,8 +19,11 @@
 // -------------------
 
 // The HTTP status of a response.
-[HTTPDStatus|+code:int|get();set();check();to_html()]
+[HTTPDStatus|+code:int|get();set();check()]
 [HTTPDValueError]
+
+// The HTML page of an HTTP error.
+[HTMLTreeError]
 
 // The threading HTTP server: holds the pages and the security policy.
 [BaseHTTPDServer|#pages:PageSet;#default:str;#default_path:str;#policy:HTTPDPolicy|configure();policy_check();policy_check_file();default();get_default_path();page_bakery()]
@@ -64,7 +67,10 @@
 [BlackListAgent]
 [BlackListPath|match()]
 [BanList|-filename:str;-duration:int|configure();match();add()]
-[SignedURL|-secret:bytes|configure();load();get_query_keys();match_protect();sign();verify()]
+[SignedURL|-secret:bytes;-ttl:int;-page_ttl:int;-protect:list|configure();load();is_enabled();get_query_keys();match_protect();sign();verify();verify_open_page()]
+
+// The JSON configuration file of a web site.
+[ConfigFile|-path:str|get_section()]
 
 // Static file access control, on Unix filesystems.
 [UnixPermissions|+owner;+group;+others|is_valid_role()]
@@ -105,6 +111,7 @@
 [ValueError {bg:purple}]^[RequestBodyError]
 
 [HTTPDAnswer]^[ErrorAnswer]
+[ErrorAnswer]->[HTMLTreeError]
 [HTTPDAnswer]^[FileAnswer]
 [HTTPDAnswer]^[PageAnswer]
 [HTTPDAnswer]^[HeadAnswer]
@@ -125,6 +132,8 @@
 
 [Blacklist]^[BlackListAgent]
 [Blacklist]^[BlackListPath]
+[Blacklist]->[ConfigFile]
+[SignedURL]->[ConfigFile]
 
 [HTTPDPolicy]-1>[BlackListAgent]
 [HTTPDPolicy]-1>[BlackListPath]
@@ -134,6 +143,8 @@
 [HTTPDPolicy]->[ErrorAnswer]
 
 [HTTPDStatus]->[HTTPDValueError]
+[HTMLTreeError]->[HTTPDStatus]
+[HTMLTree {bg:purple}]^[HTMLTreeError]
 
 [HTTPDResponder]^[WSGIApplication {bg:purple}]
 [WSGIApplication {bg:purple}]-1>[PageSet]

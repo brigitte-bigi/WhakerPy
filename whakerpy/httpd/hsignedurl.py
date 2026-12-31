@@ -36,9 +36,9 @@ import hashlib
 import hmac
 import time
 import os
-import json
 from urllib.parse import parse_qs
 
+from .config_file import ConfigFile
 from .request import RequestPath
 
 # ---------------------------------------------------------------------------
@@ -55,12 +55,15 @@ class SignedURL:
 
     No cookie. No server-side storage. Python standard library only.
 
+    The paths to protect and the two lifetimes are the ones of the
+    configuration: they are known here, and nowhere else.
+
     :example:
     >>> signer = SignedURL()
     >>> signer.configure({"signedurl": {"secret": "YOUR_PRIVATE_SECRET", "ttl": 120, "protect": [],
     ...                                 "querykeys": {"ts": "ts", "sig": "sig"}}})
-    >>> url = signer.sign('/text_12345.html', ttl_seconds=120)
-    >>> ok = signer.verify('/text_12345.html', query_string, ttl_seconds=120)
+    >>> url = signer.sign('/text_12345.html')
+    >>> ok = signer.verify('/text_12345.html', query_string)
 
     """
 
@@ -71,6 +74,9 @@ class SignedURL:
         self.__secret = None
         self.__ts_key = ""
         self.__sig_key = ""
+        self.__ttl = None
+        self.__page_ttl = None
+        self.__protect = list()
 
     # -----------------------------------------------------------------------
 
@@ -96,6 +102,9 @@ class SignedURL:
             self.__secret = None
             self.__ts_key = ""
             self.__sig_key = ""
+            self.__ttl = None
+            self.__page_ttl = None
+            self.__protect = list()
             return {"ttl": None, "pagettl": None, "protect": []}
 
         if isinstance(_cfg, dict) is False:
@@ -130,6 +139,9 @@ class SignedURL:
         self.__secret = _secret.encode("utf-8")
         self.__ts_key = ts_key
         self.__sig_key = sig_key
+        self.__ttl = _ttl_seconds
+        self.__page_ttl = _page_ttl_seconds
+        self.__protect = list(_protect)
 
         # Return non-secret settings for the caller (guard/application).
         return {"ttl": _ttl_seconds, "pagettl": _page_ttl_seconds, "protect": _protect}
@@ -139,13 +151,25 @@ class SignedURL:
     def load(self, filepath: str, json_key: str = "signedurl") -> dict:
         """Load signed URL configuration entries from a file.
 
-        Entries are loaded from the given json_key.
+        Entries are loaded from the given json_key. Expected JSON structure:
+            {
+                "WhakerPy": {
+                    "signedurl": {
+                        "secret": "...",
+                        "ttl": 3600,
+                        "pagettl": 86400,
+                        "protect": [...],
+                        "querykeys": {"ts": "ts", "sig": "sig"}
+                    }
+                }
+            }
 
         :param filepath: (str) Path of the file.
         :param json_key: (str) Key of the signed URLs dict in JSON files.
         :raises: TypeError: invalid argument type.
         :raises: IOError: file does not exist.
         :raises: ValueError: JSON content is invalid, or json_key is not a str.
+        :raises: KeyError: the JSON file has no 'WhakerPy' section.
         :return: (dict) Loaded settings: {"ttl": int, "pagettl": int, "protect": list}.
 
         """
@@ -154,9 +178,13 @@ class SignedURL:
         if os.path.exists(filepath) is False:
             raise IOError(f"SignedURL configuration file {filepath} does not exist.")
 
-        # Delegate JSON parsing/validation to a single private method.
-        # It updates __secret/__ts_key/__sig_key and returns ttl/pagettl/protect.
-        return self.__load_json(filepath, json_key)
+        return self.configure(ConfigFile(filepath).get_section(), json_key)
+
+    # -----------------------------------------------------------------------
+
+    def is_enabled(self) -> bool:
+        """Return True if there are paths to be protected by a signed URL."""
+        return len(self.__protect) > 0
 
     # -----------------------------------------------------------------------
 
@@ -171,25 +199,23 @@ class SignedURL:
 
     # -----------------------------------------------------------------------
 
-    def match_protect(self, path: str, protect: list) -> bool:
+    def match_protect(self, path: str) -> bool:
         """Return True if the given path must be protected by a signed URL.
 
-        Protection rules are defined as a list of dict:
+        Protection rules are defined in the configuration as a list of dict:
             {"prefix": "...", "suffix": "..."}
 
         :param path: (str) URL path (with or without leading slash).
-        :param protect: (list) Protection rules.
-        :return: (bool)
+        :raises: TypeError: invalid argument type.
+        :return: (bool) False if this instance is not configured
 
         """
         if type(path) is not str:
             raise TypeError("SignedURL path must be a string.")
-        if isinstance(protect, (list, tuple)) is False:
-            raise TypeError("SignedURL protect must be a list.")
 
         normalized_path = self.__normalize_path(path)
 
-        for rule in protect:
+        for rule in self.__protect:
             if isinstance(rule, dict) is False:
                 continue
 
@@ -206,11 +232,10 @@ class SignedURL:
 
     # -----------------------------------------------------------------------
 
-    def sign(self, path: str, ttl_seconds: int) -> str:
-        """Return a signed URL for the given path.
+    def sign(self, path: str) -> str:
+        """Return a signed URL for the given path. The timestamp is "now".
 
         :param path: (str) URL path (example: 'text_123.html').
-        :param ttl_seconds: (int) Lifetime in seconds. The timestamp is "now".
         :raises: TypeError: invalid argument type.
         :raises: ValueError: invalid argument value.
         :return: (str) Signed URL (path + query).
@@ -220,25 +245,57 @@ class SignedURL:
             raise ValueError("SignedURL is not configured (secret is missing).")
 
         self.check_non_empty_string(path)
-        self.check_ttl_seconds(ttl_seconds)
 
         normalized_path = self.__normalize_path(path)
         now_ts = int(time.time())
         signature = self.__hmac_signature(normalized_path, now_ts)
 
-        # TTL is not embedded; verification checks "now - ts <= ttl_seconds".
-        # The caller must provide ttl_seconds again at verify() time.
+        # The lifetime is not embedded: it is checked by the verification.
         return "{:s}?{:s}={:d}&{:s}={:s}".format(
             normalized_path, self.__ts_key, now_ts, self.__sig_key, signature
         )
 
     # -----------------------------------------------------------------------
 
-    def verify(self, path: str, query_string: str, ttl_seconds: int) -> bool:
-        """Verify that (path, query_string) contains a valid signature.
+    def verify(self, path: str, query_string: str) -> bool:
+        """Verify the signature of a request which opens a page.
+
+        The signature is accepted during the "ttl" of the configuration.
 
         :param path: (str) URL path without query (example: '/text_123.html').
         :param query_string: (str) Raw query string (example: 'ts=...&sig=...').
+        :raises: TypeError: invalid argument type.
+        :raises: ValueError: this instance is not configured.
+        :return: (bool) True if valid, False otherwise.
+
+        """
+        return self.__verify(path, query_string, self.__ttl)
+
+    # -----------------------------------------------------------------------
+
+    def verify_open_page(self, path: str, query_string: str) -> bool:
+        """Verify the signature of a request sent by a page which is already open.
+
+        The signature is accepted during the "pagettl" of the configuration.
+
+        :param path: (str) URL path without query (example: '/text_123.html').
+        :param query_string: (str) Raw query string (example: 'ts=...&sig=...').
+        :raises: TypeError: invalid argument type.
+        :raises: ValueError: this instance is not configured.
+        :return: (bool) True if valid, False otherwise.
+
+        """
+        return self.__verify(path, query_string, self.__page_ttl)
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    def __verify(self, path: str, query_string: str, ttl_seconds: int) -> bool:
+        """Verify that (path, query_string) contains a valid signature.
+
+        :param path: (str) URL path without query.
+        :param query_string: (str) Raw query string.
         :param ttl_seconds: (int) Accepted lifetime in seconds.
         :return: (bool) True if valid, False otherwise.
 
@@ -250,7 +307,6 @@ class SignedURL:
             raise TypeError("SignedURL path must be a string.")
         if type(query_string) is not str:
             raise TypeError("SignedURL query_string must be a string.")
-        self.check_ttl_seconds(ttl_seconds)
 
         normalized_path = self.__normalize_path(path)
 
@@ -267,8 +323,6 @@ class SignedURL:
         expected_sig = self.__hmac_signature(normalized_path, ts_value)
         return hmac.compare_digest(expected_sig, sig_value)
 
-    # -----------------------------------------------------------------------
-    # Private
     # -----------------------------------------------------------------------
 
     def __normalize_path(self, path: str) -> str:
@@ -329,51 +383,6 @@ class SignedURL:
             return None, None
 
         return ts_value, sig_raw
-
-    # -----------------------------------------------------------------------
-
-    def __load_json(self, filepath: str, json_key: str) -> dict:
-        """Load signed URL configuration from a JSON file.
-
-        It reads config values and updates this instance fields.
-        Expected JSON structure:
-            {
-                "WhakerPy": {
-                    "signedurl": {
-                        "secret": "...",
-                        "ttl": 3600,
-                        "pagettl": 86400,
-                        "protect": [...],
-                        "querykeys": {"ts": "ts", "sig": "sig"}
-                    }
-                }
-            }
-
-        :param filepath:
-        :param json_key:
-        :raises: ValueError:
-        :raises: KeyError:
-        :raises: TypeError:
-        :return: (dict)   {"ttl": <int>, "pagettl": <int>, "protect": <list>}
-
-        """
-        with open(filepath, "r", encoding="utf-8") as fp:
-            try:
-                _full_data = json.load(fp)
-            except json.JSONDecodeError as e:
-                raise ValueError(f"Invalid JSON file: {filepath}") from e
-
-        # "WhakerPy" top-level section is mandatory for all WhakerPy web configs.
-        if "WhakerPy" not in _full_data:
-            # Introduced in WhakerPy 1.2
-            raise KeyError(
-                f"{filepath!r} is missing the required 'WhakerPy' section."
-            )
-        _section = _full_data["WhakerPy"]
-        if isinstance(_section, dict) is False:
-            raise TypeError("JSON key 'WhakerPy' must be a dict.")
-
-        return self.configure(_section, json_key)
 
     # -----------------------------------------------------------------------
 

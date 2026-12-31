@@ -109,7 +109,7 @@ class TestSignedURL(unittest.TestCase):
         self.assertIsNone(settings["pagettl"])
         self.assertEqual(settings["protect"], [])
         with self.assertRaises(ValueError):
-            signer.sign("/text.html", 60)
+            signer.sign("/text.html")
 
     # -----------------------------------------------------------------------
 
@@ -150,7 +150,7 @@ class TestSignedURL(unittest.TestCase):
             }
         }
         signer.configure(cfg)
-        signed = signer.sign("/text.html", 60)
+        signed = signer.sign("/text.html")
         self.assertIn("t=", signed)
         self.assertIn("s2=", signed)
 
@@ -158,68 +158,67 @@ class TestSignedURL(unittest.TestCase):
 
     def test_match_protect(self):
         signer = SignedURL()
+        self.config["signedurl"]["protect"] = [{"prefix": "/private/", "suffix": ".html"}]
         signer.configure(self.config)
-        protect = [{"prefix": "/private/", "suffix": ".html"}]
-        self.assertTrue(signer.match_protect("/private/page.html", protect))
-        self.assertFalse(signer.match_protect("/private/page.js", protect))
-        self.assertFalse(signer.match_protect("/public/page.html", protect))
+        self.assertTrue(signer.match_protect("/private/page.html"))
+        self.assertFalse(signer.match_protect("/private/page.js"))
+        self.assertFalse(signer.match_protect("/public/page.html"))
 
     # -----------------------------------------------------------------------
 
     def test_match_protect_whatever_the_spelling(self):
         signer = SignedURL()
+        self.config["signedurl"]["protect"] = [{"prefix": "/private/", "suffix": ".html"}]
         signer.configure(self.config)
-        protect = [{"prefix": "/private/", "suffix": ".html"}]
         spellings = ["/./private/page.html",
                      "/x/../private/page.html",
                      "//private/page.html",
                      "private/page.html",
                      "/private/./page.html"]
         for path in spellings:
-            self.assertTrue(signer.match_protect(path, protect), path)
+            self.assertTrue(signer.match_protect(path), path)
 
     # -----------------------------------------------------------------------
 
     def test_verify_whatever_the_spelling(self):
         signer = SignedURL()
         signer.configure(self.config)
-        signed = signer.sign("/private/page.html", 60)
+        signed = signer.sign("/private/page.html")
         path, query = signed.split("?", 1)
-        self.assertTrue(signer.verify("/./private/page.html", query, 60))
-        self.assertTrue(signer.verify("/x/../private/page.html", query, 60))
+        self.assertTrue(signer.verify("/./private/page.html", query))
+        self.assertTrue(signer.verify("/x/../private/page.html", query))
 
     # -----------------------------------------------------------------------
 
     def test_match_protect_ignores_invalid_rules(self):
         signer = SignedURL()
-        protect = ["not-a-dict", {"prefix": 1, "suffix": 2}]
-        self.assertFalse(signer.match_protect("/private/page.html", protect))
+        self.config["signedurl"]["protect"] = ["not-a-dict", {"prefix": 1, "suffix": 2}]
+        signer.configure(self.config)
+        self.assertFalse(signer.match_protect("/private/page.html"))
 
     # -----------------------------------------------------------------------
 
     def test_match_protect_wrong_types_raise(self):
         signer = SignedURL()
         with self.assertRaises(TypeError):
-            signer.match_protect(123, [])
-        with self.assertRaises(TypeError):
-            signer.match_protect("/private/", "not-a-list")
+            signer.match_protect(123)
 
     # -----------------------------------------------------------------------
 
     def test_sign_and_verify_round_trip(self):
         signer = SignedURL()
         signer.configure(self.config)
-        signed = signer.sign("/private/page.html", 60)
+        signed = signer.sign("/private/page.html")
         path, query = signed.split("?", 1)
         self.assertEqual(path, "/private/page.html")
-        self.assertTrue(signer.verify(path, query, 60))
+        self.assertTrue(signer.verify(path, query))
 
     # -----------------------------------------------------------------------
 
     def test_sign_not_configured_raises(self):
         signer = SignedURL()
         with self.assertRaises(ValueError):
-            signer.sign("/page.html", 60)
+            signer.sign("/page.html")
 
     # -----------------------------------------------------------------------
 
@@ -227,24 +226,25 @@ class TestSignedURL(unittest.TestCase):
         signer = SignedURL()
         signer.configure(self.config)
         with self.assertRaises(ValueError):
-            signer.sign("", 60)
+            signer.sign("")
 
     # -----------------------------------------------------------------------
 
-    def test_sign_invalid_ttl_raises(self):
+    def test_configure_invalid_ttl_raises(self):
         signer = SignedURL()
-        signer.configure(self.config)
+        self.config["signedurl"]["ttl"] = 0
         with self.assertRaises((TypeError, ValueError)):
-            signer.sign("/page.html", 0)
+            signer.configure(self.config)
+        self.config["signedurl"]["ttl"] = "60"
         with self.assertRaises(TypeError):
-            signer.sign("/page.html", "60")
+            signer.configure(self.config)
 
     # -----------------------------------------------------------------------
 
     def test_verify_not_configured_raises(self):
         signer = SignedURL()
         with self.assertRaises(ValueError):
-            signer.verify("/page.html", "ts=1&sig=abc", 60)
+            signer.verify("/page.html", "ts=1&sig=abc")
 
     # -----------------------------------------------------------------------
 
@@ -252,44 +252,44 @@ class TestSignedURL(unittest.TestCase):
         signer = SignedURL()
         signer.configure(self.config)
         with self.assertRaises(TypeError):
-            signer.verify(123, "", 60)
+            signer.verify(123, "")
         with self.assertRaises(TypeError):
-            signer.verify("/page.html", 123, 60)
+            signer.verify("/page.html", 123)
 
     # -----------------------------------------------------------------------
 
     def test_verify_missing_query_params(self):
         signer = SignedURL()
         signer.configure(self.config)
-        self.assertFalse(signer.verify("/page.html", "", 60))
-        self.assertFalse(signer.verify("/page.html", "ts=123", 60))
-        self.assertFalse(signer.verify("/page.html", "sig=abc", 60))
+        self.assertFalse(signer.verify("/page.html", ""))
+        self.assertFalse(signer.verify("/page.html", "ts=123"))
+        self.assertFalse(signer.verify("/page.html", "sig=abc"))
 
     # -----------------------------------------------------------------------
 
     def test_verify_malformed_timestamp(self):
         signer = SignedURL()
         signer.configure(self.config)
-        self.assertFalse(signer.verify("/page.html", "ts=notanumber&sig=abc", 60))
+        self.assertFalse(signer.verify("/page.html", "ts=notanumber&sig=abc"))
 
     # -----------------------------------------------------------------------
 
     def test_verify_tampered_signature(self):
         signer = SignedURL()
         signer.configure(self.config)
-        signed = signer.sign("/private/page.html", 60)
+        signed = signer.sign("/private/page.html")
         path, query = signed.split("?", 1)
         tampered_query = query[:-1] + ("0" if query[-1] != "0" else "1")
-        self.assertFalse(signer.verify(path, tampered_query, 60))
+        self.assertFalse(signer.verify(path, tampered_query))
 
     # -----------------------------------------------------------------------
 
     def test_verify_tampered_path(self):
         signer = SignedURL()
         signer.configure(self.config)
-        signed = signer.sign("/private/page.html", 60)
+        signed = signer.sign("/private/page.html")
         _, query = signed.split("?", 1)
-        self.assertFalse(signer.verify("/private/other.html", query, 60))
+        self.assertFalse(signer.verify("/private/other.html", query))
 
     # -----------------------------------------------------------------------
 
@@ -299,11 +299,11 @@ class TestSignedURL(unittest.TestCase):
         real_time = time.time
         try:
             time.time = lambda: real_time() - 120
-            signed = signer.sign("/private/page.html", 60)
+            signed = signer.sign("/private/page.html")
         finally:
             time.time = real_time
         path, query = signed.split("?", 1)
-        self.assertFalse(signer.verify(path, query, 60))
+        self.assertFalse(signer.verify(path, query))
 
     # -----------------------------------------------------------------------
 
@@ -313,11 +313,11 @@ class TestSignedURL(unittest.TestCase):
         real_time = time.time
         try:
             time.time = lambda: real_time() + 120
-            signed = signer.sign("/private/page.html", 60)
+            signed = signer.sign("/private/page.html")
         finally:
             time.time = real_time
         path, query = signed.split("?", 1)
-        self.assertFalse(signer.verify(path, query, 60))
+        self.assertFalse(signer.verify(path, query))
 
     # -----------------------------------------------------------------------
 
@@ -343,9 +343,9 @@ class TestSignedURL(unittest.TestCase):
             signer = SignedURL()
             settings = signer.load(path)
             self.assertEqual(settings["ttl"], 60)
-            signed = signer.sign("/private/page.html", 60)
+            signed = signer.sign("/private/page.html")
             path_part, query = signed.split("?", 1)
-            self.assertTrue(signer.verify(path_part, query, 60))
+            self.assertTrue(signer.verify(path_part, query))
         finally:
             os.remove(path)
 
@@ -359,9 +359,9 @@ class TestSignedURL(unittest.TestCase):
             signer = SignedURL()
             settings = signer.load(path, "mykey")
             self.assertEqual(settings["ttl"], 60)
-            signed = signer.sign("/private/page.html", 60)
+            signed = signer.sign("/private/page.html")
             path_part, query = signed.split("?", 1)
-            self.assertTrue(signer.verify(path_part, query, 60))
+            self.assertTrue(signer.verify(path_part, query))
         finally:
             os.remove(path)
 
@@ -463,38 +463,42 @@ class TestSignedURL(unittest.TestCase):
 
     def test_match_protect_reads_the_rule_after_an_invalid_one(self):
         signer = SignedURL()
-        protect = ["not-a-dict", {"prefix": "/private/", "suffix": ""}]
-        self.assertTrue(signer.match_protect("/private/page.html", protect))
-        protect = [{"prefix": 1, "suffix": ""}, {"prefix": "/private/", "suffix": ""}]
-        self.assertTrue(signer.match_protect("/private/page.html", protect))
+        for wrong_rule in ("not-a-dict", {"prefix": 1, "suffix": ""}):
+            self.config["signedurl"]["protect"] = [wrong_rule, {"prefix": "/private/", "suffix": ""}]
+            signer.configure(self.config)
+            self.assertTrue(signer.match_protect("/private/page.html"))
 
     # -----------------------------------------------------------------------
 
     def test_match_protect_without_prefix_or_suffix(self):
         signer = SignedURL()
-        self.assertTrue(signer.match_protect("/doc.pdf", [{"suffix": ".pdf"}]))
-        self.assertTrue(signer.match_protect("/private/page.html", [{"prefix": "/private/"}]))
+        self.config["signedurl"]["protect"] = [{"suffix": ".pdf"}]
+        signer.configure(self.config)
+        self.assertTrue(signer.match_protect("/doc.pdf"))
+        self.config["signedurl"]["protect"] = [{"prefix": "/private/"}]
+        signer.configure(self.config)
+        self.assertTrue(signer.match_protect("/private/page.html"))
 
     # -----------------------------------------------------------------------
 
     def test_sign_ignores_the_query_of_the_path(self):
         signer = SignedURL()
         signer.configure(self.config)
-        signed = signer.sign("/private/page.html?lang=fr?x", 60)
+        signed = signer.sign("/private/page.html?lang=fr?x")
         path, query = signed.split("?", 1)
         self.assertEqual(path, "/private/page.html")
-        self.assertTrue(signer.verify("/private/page.html", query, 60))
+        self.assertTrue(signer.verify("/private/page.html", query))
 
     # -----------------------------------------------------------------------
 
     def test_verify_rejects_a_repeated_parameter(self):
         signer = SignedURL()
         signer.configure(self.config)
-        signed = signer.sign("/private/page.html", 60)
+        signed = signer.sign("/private/page.html")
         path, query = signed.split("?", 1)
         ts_param, sig_param = query.split("&")
-        self.assertFalse(signer.verify(path, ts_param + "&" + query, 60))
-        self.assertFalse(signer.verify(path, "ts=&" + query, 60))
+        self.assertFalse(signer.verify(path, ts_param + "&" + query))
+        self.assertFalse(signer.verify(path, "ts=&" + query))
 
     # -----------------------------------------------------------------------
 
@@ -504,14 +508,52 @@ class TestSignedURL(unittest.TestCase):
         real_time = time.time
         try:
             time.time = lambda: 1000000.0
-            signed = signer.sign("/private/page.html", 60)
+            signed = signer.sign("/private/page.html")
             path, query = signed.split("?", 1)
             time.time = lambda: 1000060.0
-            self.assertTrue(signer.verify(path, query, 60))
+            self.assertTrue(signer.verify(path, query))
             time.time = lambda: 1000061.0
-            self.assertFalse(signer.verify(path, query, 60))
+            self.assertFalse(signer.verify(path, query))
         finally:
             time.time = real_time
+
+    # -----------------------------------------------------------------------
+
+    def test_verify_open_page_at_the_end_of_the_pagettl(self):
+        signer = SignedURL()
+        self.config["signedurl"]["pagettl"] = 3600
+        signer.configure(self.config)
+        real_time = time.time
+        try:
+            time.time = lambda: 1000000.0
+            path, query = signer.sign("/private/page.html").split("?", 1)
+            time.time = lambda: 1003600.0
+            self.assertFalse(signer.verify(path, query))
+            self.assertTrue(signer.verify_open_page(path, query))
+            time.time = lambda: 1003601.0
+            self.assertFalse(signer.verify_open_page(path, query))
+        finally:
+            time.time = real_time
+
+    # -----------------------------------------------------------------------
+
+    def test_verify_open_page_not_configured_raises(self):
+        with self.assertRaises(ValueError):
+            SignedURL().verify_open_page("/page.html", "ts=1&sig=abc")
+
+    # -----------------------------------------------------------------------
+
+    def test_is_enabled(self):
+        signer = SignedURL()
+        self.assertFalse(signer.is_enabled())
+        self.assertFalse(signer.match_protect("/private/page.html"))
+        signer.configure(self.config)
+        self.assertTrue(signer.is_enabled())
+        self.config["signedurl"]["protect"] = []
+        signer.configure(self.config)
+        self.assertFalse(signer.is_enabled())
+        signer.configure({})
+        self.assertFalse(signer.is_enabled())
 
     # -----------------------------------------------------------------------
 

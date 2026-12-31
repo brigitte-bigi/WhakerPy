@@ -34,6 +34,7 @@ from __future__ import annotations
 import html
 
 from ..hstatus import HTTPDStatus
+from ..treeerror import HTMLTreeError
 from .cache_control import CacheControl
 from .httpd_answer import HTTPDAnswer
 
@@ -62,4 +63,5 @@ class ErrorAnswer(HTTPDAnswer):
         text = html.escape(message, quote=False)
         if name is not None:
             text = "{:s}: {:s}".format(text, html.escape(name))
-        super(ErrorAnswer, self).__init__(status, status.to_html(encode=True, msg_error=text), "text/html", cache)
+        page = HTMLTreeError(status, text)
+        super(ErrorAnswer, self).__init__(status, page.serialize().encode("utf-8"), "text/html", cache)

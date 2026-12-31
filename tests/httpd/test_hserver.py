@@ -432,7 +432,7 @@ class TestBaseHTTPDServer(unittest.TestCase):
         real_time = time.time
         try:
             time.time = lambda: real_time() - 1800
-            path, query = signer.sign("/protected_1.html", 60).split("?", 1)
+            path, query = signer.sign("/protected_1.html").split("?", 1)
         finally:
             time.time = real_time
 

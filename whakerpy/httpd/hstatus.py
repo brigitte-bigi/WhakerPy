@@ -34,7 +34,6 @@
 
 from __future__ import annotations
 from whakerpy.messages import error
-from whakerpy.htmlmaker import HTMLTreeError
 
 # -----------------------------------------------------------------------
 
@@ -195,24 +194,6 @@ class HTTPDStatus(object):
         self.__scode = value
 
     code = property(get, set)
-
-    # -----------------------------------------------------------------------
-
-    def to_html(self, encode: bool = False, msg_error: str = None) -> HTMLTreeError | bytes:
-        """Create an error HTML page for the instance of status error and return the tree instance (or serialize).
-
-        :param encode: (bool) Optional, False by default, Boolean to know if we serialize the return or not
-        :param msg_error: (str) Optional, an error message for more information for the user
-
-        :return: (HTMLTreeError | bytes) the tree error generated, encoded in bytes for response or object instance
-
-        """
-        tree = HTMLTreeError(self, msg_error)
-
-        if encode is True:
-            return tree.serialize().encode("utf-8")
-        else:
-            return tree
 
     # -----------------------------------------------------------------------
     # Overloads

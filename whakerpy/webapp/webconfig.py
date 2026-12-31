@@ -33,10 +33,10 @@
 from __future__ import annotations
 import logging
 import os
-import json
 
 from ..htmlmaker import HTMLTree
 from ..httpd import BaseResponseRecipe
+from ..httpd import ConfigFile
 
 from .webresponse import WebSiteResponse
 
@@ -65,8 +65,8 @@ class WebSiteData:
             "footer": true
         }
 
-    The 'bake_response' method can return a ResponseReceipe for any page—either semi-dynamic
-    or fully dynamic. Note that '__contains__' only checks semi-dynamic pages, while 'is_page'
+    The 'bake_response' method returns the ResponseReceipe of a semi-dynamic page. A subclass
+    can override it to return the one of any page—either semi-dynamic or fully dynamic. Note that '__contains__' only checks semi-dynamic pages, while 'is_page'
     identifies any page that can be baked.
 
     """
@@ -266,14 +266,18 @@ class WebSiteData:
     def bake_response(self, page_name: str, default: str = "") -> BaseResponseRecipe | None:
         """Return the bakery system to create the page dynamically.
 
-        To be overridden by subclasses.
+        The page is a WebSiteResponse if it is declared in the JSON file.
+        Can be overridden by subclasses, to create the page with another
+        recipe, or to create a page which is not declared.
 
         :param page_name: (str) Name of an HTML page
         :param default: (str) The default path
-        :return: (BaseResponseRecipe)
+        :return: (BaseResponseRecipe|None) None if there is no such page
 
         """
-        raise NotImplementedError
+        if page_name in self._pages:
+            return WebSiteResponse(os.path.join(default, self.filename(page_name)))
+        return None
 
     # -----------------------------------------------------------------------
     # Private
@@ -292,18 +296,13 @@ class WebSiteData:
         :raises: OSError: on other I/O errors reading the file
         :raises: json.JSONDecodeError: if the file is not valid JSON
         :raises: ValueError: if the "WhakerPy" section, or its required "pages" or "pagespath" key, is missing
+        :raises: TypeError: if the "WhakerPy" section is not a dict
 
         """
-        # may raise FileNotFoundError / OSError here
-        with open(filename, "r", encoding="utf-8", newline="") as f:
-            _full_data = json.load(f)  # may raise JSONDecodeError
-
-        if "WhakerPy" not in _full_data:
-            # Introduced in WhakerPy 1.2
-            raise ValueError(
-                f"{filename!r} is missing the required 'WhakerPy' section."
-            )
-        _section = _full_data["WhakerPy"]
+        try:
+            _section = ConfigFile(filename).get_section()
+        except KeyError as e:
+            raise ValueError(e.args[0]) from e
 
         if "pages" not in _section:
             # Introduced in WhakerPy 2.0

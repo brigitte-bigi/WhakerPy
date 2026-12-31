@@ -34,6 +34,7 @@
 
 from .hstatus import HTTPDValueError
 from .hstatus import HTTPDStatus
+from .treeerror import HTMLTreeError
 from .permissions import UnixPermissions
 from .permissions import FileAccessChecker
 from .request import RequestBodyError
@@ -56,6 +57,7 @@ from .httpd_responder import HTTPDResponder
 from .handler import HTTPDHandler
 from .hserver import BaseHTTPDServer
 from .hresponse import BaseResponseRecipe
+from .config_file import ConfigFile
 from .hbanlist import BanList
 from .hblacklist import Blacklist
 from .hblacklist import BlackListAgent
@@ -70,6 +72,7 @@ __all__ = (
     "BaseResponseRecipe",
     "HTTPDStatus",
     "HTTPDValueError",
+    "HTMLTreeError",
     "HTTPDHandler",
     "BaseHTTPDServer",
     "RequestBodyError",
@@ -90,6 +93,7 @@ __all__ = (
     "HeadAnswer",
     "HTTPDResponder",
     "PageSet",
+    "ConfigFile",
     "Blacklist",
     "BlackListAgent",
     "BlackListPath",

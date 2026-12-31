@@ -40,6 +40,7 @@
 [WebSiteApplication]->[HTTPDHandler {bg:purple}]
 
 [WebSiteData]->[WebSiteResponse]
+[WebSiteData]->[ConfigFile {bg:purple}]
 
 [WSGIApplication]-1>[WebSiteData]
 [WSGIApplication]-n>[WebSiteResponse]

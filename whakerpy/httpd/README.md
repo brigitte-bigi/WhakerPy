@@ -27,10 +27,11 @@ It implements **transport, routing, and security policies**.
 | Security / routing policies | `HTTPDPolicy`, `BlackListAgent`, `BlackListPath`, `BanList`, `SignedURL` |
 | Static file access control | `FileAccessChecker`, `UnixPermissions` |
 | What a client sends | `HTTPDRequest`, `RequestPath`, `RequestHeaders`, `RequestBody` |
-| What a client receives | `HTTPDAnswer`, `ErrorAnswer`, `FileAnswer`, `PageAnswer`, `HeadAnswer`, `HTTPDStatus` |
+| What a client receives | `HTTPDAnswer`, `ErrorAnswer`, `FileAnswer`, `PageAnswer`, `HeadAnswer`, `HTTPDStatus`, `HTMLTreeError` |
 | Choice of the answer | `HTTPDResponder` |
 | Dynamic pages of an application | `PageSet` |
 | File of the disk | `StaticFile` |
+| JSON configuration file | `ConfigFile` |
 
 No class mixes **data**, **business logic**, and **transport policy**.
 
@@ -216,6 +217,16 @@ This is the **only** place where:
 - the files never served are refused
 
 
+### ConfigFile
+
+Role:
+
+- read the JSON configuration file of a web site
+
+`get_section()` returns its `"WhakerPy"` section. It is the only place where
+this file is read: `Blacklist`, `SignedURL` and `WebSiteData` use it.
+
+
 ### Blacklist, BlackListAgent, BlackListPath
 
 Role:
@@ -327,9 +338,13 @@ lifetimes in seconds:
 - `"pagettl"` is how long that page, once it is open, is answered: a POST is
   sent by a page which is already open, and it is refused after it
 
-Both run from the signature, and `HTTPDPolicy` chooses between them with the
-method of the request. The `"pagettl"` key is optional: it is `"ttl"` if it is
+Both run from the signature: `verify()` checks the first one, and
+`verify_open_page()` checks the second one. `HTTPDPolicy` chooses between them
+with the method of the request. The `"pagettl"` key is optional: it is `"ttl"` if it is
 missing. It is never less than `"ttl"`.
+
+The paths and the lifetimes are known by `SignedURL` only: `match_protect()`
+tells if a path is protected, and `sign()` returns the signed URL of a path.
 
 It does **not**:
 

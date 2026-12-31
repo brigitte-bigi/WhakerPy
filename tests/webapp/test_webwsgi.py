@@ -43,9 +43,11 @@ from unittest import mock
 
 from whakerpy.webapp.webwsgi import WSGIApplication
 from whakerpy.webapp.webconfig import WebSiteData
+from whakerpy.webapp.webresponse import WebSiteResponse
 from whakerpy.htmlmaker.treenode import HTMLTree
 from whakerpy.httpd.hresponse import BaseResponseRecipe
 from whakerpy.httpd.hstatus import HTTPDStatus
+from whakerpy.httpd.treeerror import HTMLTreeError
 
 from tests.webapp.derived_applications import DerivedWSGIApplication
 
@@ -1096,7 +1098,7 @@ class TestWSGIApplicationAnswers(unittest.TestCase):
         headers = [self.HTML]
         if kept is False:
             headers = headers + self.NEVER_KEPT
-        return status, headers, HTTPDStatus(int(status[:3])).to_html(encode=True, msg_error=message)
+        return status, headers, HTMLTreeError(HTTPDStatus(int(status[:3])), message).serialize().encode("utf-8")
 
     # -----------------------------------------------------------------------
 
@@ -1554,6 +1556,41 @@ class TestWSGIApplicationCurrentFolder(unittest.TestCase):
         application = WSGIApplication(default_path="", default_web_json="webapp.json")
         application(make_get_environ("/webapp.json"), self.start_response)
         self.assertTrue(self.captured_status.startswith("403"))
+
+
+# ---------------------------------------------------------------------------
+
+
+class TestWSGIApplicationWebPageMaker(unittest.TestCase):
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = folder.name
+        os.mkdir(os.path.join(self.folder, "html"))
+        with open(os.path.join(self.folder, "html", "home.htm"), "w", encoding="utf-8") as fp:
+            fp.write("<p>Home.</p>")
+        section = {"pagespath": "html", "pages": {"home.html": {"title": "Home", "main": "home.htm"}}}
+        with open(os.path.join(self.folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+
+    # -----------------------------------------------------------------------
+
+    def test_default_maker(self):
+        application = WSGIApplication(default_path=self.folder, default_web_json="webapp.json")
+        for path, status, text in (("/home.html", "200", b"<p>Home.</p>"),
+                                   ("/missing.html", "404", b"Page not found: missing.html")):
+            started = list()
+            content = b"".join(application(make_get_environ(path), lambda *args: started.append(args)))
+            self.assertTrue(started[0][0].startswith(status), path)
+            self.assertIn(text, content)
+
+    # -----------------------------------------------------------------------
+
+    def test_maker_is_a_class_of_web_site_data(self):
+        for maker in (WebSiteResponse, WebSiteData(), None):
+            with self.assertRaises(TypeError):
+                WSGIApplication(default_path=self.folder, web_page_maker=maker, default_web_json="webapp.json")
 
 
 # ---------------------------------------------------------------------------

@@ -31,8 +31,9 @@
 
 from __future__ import annotations
 import os
-import json
 import logging
+
+from .config_file import ConfigFile
 
 # ---------------------------------------------------------------------------
 
@@ -123,7 +124,7 @@ class Blacklist:
             raise IOError(f"Blacklist file {filepath} does not exist.")
 
         if filepath.lower().endswith(".json"):
-            return self.__load_json(filepath, json_key)
+            return self.configure(ConfigFile(filepath).get_section(), json_key)
 
         return self.__load_text(filepath)
 
@@ -155,27 +156,6 @@ class Blacklist:
                 items.add(s)
         self._blacklist = items
         return len(items)
-
-    # -----------------------------------------------------------------------
-
-    def __load_json(self, filepath: str, json_key: str) -> int:
-        with open(filepath, "r", encoding="utf-8") as fp:
-            try:
-                _full_data = json.load(fp)
-            except json.JSONDecodeError as e:
-                raise ValueError(f"Invalid JSON file: {filepath}") from e
-
-        # Search for the WhakerPy section in the JSON config file.
-        if "WhakerPy" not in _full_data:
-            # Introduced in WhakerPy 1.2
-            raise KeyError(
-                f"{filepath!r} is missing the required 'WhakerPy' section."
-            )
-        _section = _full_data["WhakerPy"]
-        if isinstance(_section, dict) is False:
-            raise TypeError("JSON key 'WhakerPy' must be a dict.")
-
-        return self.configure(_section, json_key)
 
 # ---------------------------------------------------------------------------
 

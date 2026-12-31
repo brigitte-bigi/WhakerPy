@@ -47,7 +47,6 @@ BaseNode
 ├── Doctype                 (leaf, no attribute)
 ├── HTMLComment             (leaf, no attribute)
 ├── HTMLTree                (the page: a Doctype and an <html> node)
-│   └── HTMLTreeError       (a tree serializing an HTTP error page)
 └── BaseTagNode             (a tag with attributes)
     ├── EmptyNode           (a self-closing tag, no child)
     │   ├── HTMLInputText
@@ -75,7 +74,6 @@ BaseNode
 | `htmnodes/` | `TagNode`, `HTMLNode`, `HTMLRadioBox`, `HTMLButtonNode` |
 | `treeelts.py` | the body sections: head, header, nav, main, footer, script |
 | `treenode.py` | `HTMLTree`, the page assembling all the nodes |
-| `treeerror.py` | `HTMLTreeError`, a tree for HTTP error pages |
 | `hconsts.py` | the known tags, the self-closing (empty) ones, and the known attributes |
 | `hexc.py` | the node exceptions (`NodeTagError`, `NodeKeyError`, ...) |
 

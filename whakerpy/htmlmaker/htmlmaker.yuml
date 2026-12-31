@@ -48,7 +48,6 @@
 // An HTML page is a tree of nodes.
 // The root has 2 children: the head and the body.
 [HTMLTree|-id:str;+head:HTMLHeadNode;+body_header:HTMLNode;+body_nav:HTMLNode;+body_main:HTMLNode;+body_footer:HTMLNode;+body_script:HTMLNode|element();button();image();comment();serialize();serialize_to_file()]
-[HTMLTreeError]
 
 // -------------------
 // Class relations
@@ -77,8 +76,6 @@
 [HTMLNode]^[HTMLMainNode]
 [HTMLNode]^[HTMLFooterNode]
 [HTMLNode]^[HTMLScriptNode]
-
-[HTMLTree]^[HTMLTreeError]
 
 // A tag node aggregates its children nodes.
 [TagNode]<>-*>[BaseNode]
