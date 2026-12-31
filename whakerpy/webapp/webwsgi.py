@@ -222,8 +222,11 @@ class WSGIApplication(object):
 
         # PATH_INFO is already decoded by the WSGI server, and it has no query
         # string: it is encoded again, so that filter_path() finds the same path,
-        # even with a '?' in a file name.
-        handler_utils = HTTPDHandlerUtils(environ, quote(environ["PATH_INFO"]), self.__default_file)
+        # even with a '?' in a file name. Its characters are the bytes of the
+        # path, decoded with latin-1 (see the PEP 3333): these bytes are the
+        # ones to be encoded, and filter_path() decodes them with UTF-8.
+        path_info = quote(environ["PATH_INFO"], encoding="latin-1")
+        handler_utils = HTTPDHandlerUtils(environ, path_info, self.__default_file)
 
         # Resolve the requested file path and page name
         requested_path = handler_utils.get_path()
@@ -428,7 +431,7 @@ class WSGIApplication(object):
                 status = HTTPDStatus(200)
 
             if has_to_return_data is False:
-                content = self.__policy.finalize_html(content)
+                content = self.__policy.finalize_html(content, self.__default_file)
         return content, status, mime_type
 
     # ---------------------------------------------------------------------------

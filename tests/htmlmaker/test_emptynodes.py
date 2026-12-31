@@ -37,6 +37,8 @@ from whakerpy.htmlmaker import NodeTagError
 from whakerpy.htmlmaker import NodeKeyError
 
 from whakerpy.htmlmaker.basenodes import BaseNode
+from whakerpy.htmlmaker.hconsts import HTML_TAGS
+from whakerpy.htmlmaker.hconsts import HTML_TAG_ATTR
 from whakerpy.htmlmaker.emptynodes import BaseTagNode
 from whakerpy.htmlmaker.emptynodes import EmptyNode
 from whakerpy.htmlmaker.emptynodes import HTMLHr
@@ -240,6 +242,75 @@ class TestEmptyNode(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_elements_without_end_tag(self):
+        # The whole list of the void elements of the HTML standard.
+        for tag in ("area", "base", "br", "col", "embed", "hr", "img", "input",
+                    "link", "meta", "source", "track", "wbr"):
+            node = EmptyNode(None, None, tag)
+            self.assertEqual("<" + tag + " />", node.serialize(0).strip())
+
+    # -----------------------------------------------------------------------
+
+    def test_attributes_of_the_html_standard(self):
+        attributes = {
+            "a": ("ping", "referrerpolicy"),
+            "button": ("command", "commandfor", "formenctype", "formmethod", "formnovalidate",
+                       "formtarget", "popovertarget", "popovertargetaction"),
+            "dialog": ("closedby", "slot"),
+            "iframe": ("allow", "allowfullscreen", "loading", "referrerpolicy"),
+            "img": ("crossorigin", "decoding", "fetchpriority", "loading"),
+            "input": ("alpha", "colorspace", "minlength", "switch"),
+            "link": ("as", "blocking", "color", "imagesizes", "imagesrcset", "integrity"),
+            "script": ("blocking", "crossorigin", "integrity", "nomodule"),
+            "template": ("shadowrootclonable", "shadowrootcustomelementregistry", "shadowrootdelegatesfocus",
+                         "shadowrootmode", "shadowrootserializable", "shadowrootslotassignment"),
+            "th": ("abbr",),
+            "video": ("crossorigin", "loading", "playsinline")
+        }
+        for tag in attributes:
+            node = BaseTagNode(None, None, tag)
+            for name in attributes[tag]:
+                self.assertEqual(name, node.set_attribute(name, "value"))
+
+    # -----------------------------------------------------------------------
+
+    def test_events_of_the_html_standard(self):
+        node = BaseTagNode(None, None, "div")
+        for name in ("onauxclick", "onbeforeinput", "onbeforematch", "onbeforetoggle", "oncancel",
+                     "onclose", "oncommand", "oncontextlost", "oncontextrestored", "onformdata",
+                     "onmouseenter", "onmouseleave", "onscrollend", "onsecuritypolicyviolation",
+                     "onslotchange"):
+            self.assertEqual(name, node.set_attribute(name, "run();"))
+        node = BaseTagNode(None, None, "body")
+        for name in ("onlanguagechange", "onmessage", "onmessageerror", "onpagereveal", "onpageswap",
+                     "onrejectionhandled", "onunhandledrejection"):
+            self.assertEqual(name, node.set_attribute(name, "run();"))
+
+    # -----------------------------------------------------------------------
+
+    def test_elements_of_each_attribute(self):
+        for name in HTML_TAG_ATTR:
+            self.assertIsInstance(HTML_TAG_ATTR[name], tuple, name)
+            for tag in HTML_TAG_ATTR[name]:
+                self.assertIn(tag, HTML_TAGS, name)
+        for name, tag in (("autocomplete", "select"), ("autocomplete", "textarea"), ("disabled", "link"),
+                          ("for", "template"), ("height", "source"), ("media", "meta"), ("name", "details"),
+                          ("name", "slot"), ("onpopstate", "body"), ("open", "dialog"), ("optimum", "meter"),
+                          ("type", "ol"), ("value", "data"), ("width", "source")):
+            self.assertIn(tag, HTML_TAG_ATTR[name], name)
+
+    # -----------------------------------------------------------------------
+
+    def test_serialize_attributes(self):
+        node = BaseTagNode(None, None, "input")
+        self.assertEqual("", node.serialize_attributes())
+        node.set_attribute("class", "a b")
+        node.set_attribute("title", "")
+        node.set_attribute("disabled", None)
+        self.assertEqual(' class="a b" title="" disabled', node.serialize_attributes())
+
+    # -----------------------------------------------------------------------
+
     def test_serialize(self):
         empty_node = BaseTagNode("parent_id", "test_id", "a", {"href": "https://example.com", "target": "_blank"})
         # Check if serialize method generates the correct HTML string
@@ -381,6 +452,32 @@ class TestElements(unittest.TestCase):
         div = BaseTagNode(None, None, "div")
         self.assertEqual("aria-hidden", div.check_attribute("aria-hidden"))
         self.assertEqual("popover", div.check_attribute("popover"))
+
+    # -----------------------------------------------------------------------
+
+    def test_every_aria_attribute_of_the_standard(self):
+        # The states and properties of WAI-ARIA 1.2.
+        names = ("activedescendant", "atomic", "autocomplete", "busy", "checked", "colcount", "colindex",
+                 "colspan", "controls", "current", "describedby", "details", "disabled", "dropeffect",
+                 "errormessage", "expanded", "flowto", "grabbed", "haspopup", "hidden", "invalid",
+                 "keyshortcuts", "label", "labelledby", "level", "live", "modal", "multiline",
+                 "multiselectable", "orientation", "owns", "placeholder", "posinset", "pressed",
+                 "readonly", "relevant", "required", "roledescription", "rowcount", "rowindex",
+                 "rowspan", "selected", "setsize", "sort", "valuemax", "valuemin", "valuenow", "valuetext")
+        self.assertEqual(48, len(names))
+        for node in (BaseTagNode(None, None, "div"), HTMLHr(None)):
+            for name in names:
+                self.assertEqual("aria-" + name, node.check_attribute("ARIA-" + name))
+            self.assertEqual("role", node.check_attribute("role"))
+
+    # -----------------------------------------------------------------------
+
+    def test_unknown_aria_attribute(self):
+        for node in (BaseTagNode(None, None, "div"), HTMLHr(None), HTMLBr(None)):
+            for name in ("aria-labeledby", "aria-", "aria-foo", "ARIA-Foo"):
+                with self.assertRaises(NodeAttributeError):
+                    node.set_attribute(name, "value")
+                self.assertFalse(node.has_attribute(name.lower()))
 
     # -----------------------------------------------------------------------
 

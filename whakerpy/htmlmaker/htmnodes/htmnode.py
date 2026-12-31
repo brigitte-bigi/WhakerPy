@@ -36,6 +36,7 @@ import logging
 import traceback
 
 from ..hconsts import HTML_TAGS
+from ..hconsts import HTML_FOREIGN_TAGS
 from ..hexc import NodeParentIdentifierError
 from ..hexc import NodeTypeError
 from ..hexc import NodeKeyError
@@ -298,15 +299,7 @@ class TagNode(BaseTagNode):
         """
         indent = " "*nbs
         # Element begin tag
-        html = indent + "<" + self.tag
-        for key in self._attributes:
-            html += " "
-            html += key
-            if self._attributes[key] is not None:
-                html += '="'
-                html += self._attributes[key]
-                html += '"'
-        html += ">"
+        html = indent + "<" + self.tag + self.serialize_attributes() + ">"
         # Element value or children nodes
         if self._value is not None or len(self._children) > 0:
             html += "\n"
@@ -361,14 +354,14 @@ class HTMLNode(TagNode):
         :param parent: (str) Parent identifier
         :param identifier: (str) This node identifier
         :param value: (str) Optional content of the tag, converted into a string
-        :raises: NodeTagError: Invalid tag. Not in the HTML_TAGS list.
+        :raises: NodeTagError: Invalid tag. Neither in the HTML_TAGS list nor in the HTML_FOREIGN_TAGS one.
 
         """
         # Identifier(s) of the children' node(s) :
         self._children = list()
 
         super(HTMLNode, self).__init__(parent, identifier, tag, attributes)
-        if self.tag not in HTML_TAGS.keys():
+        if self.tag not in HTML_TAGS.keys() and self.tag not in HTML_FOREIGN_TAGS.keys():
             raise NodeTagError(tag)
 
         # The node data

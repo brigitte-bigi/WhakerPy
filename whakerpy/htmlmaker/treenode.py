@@ -159,6 +159,20 @@ class HTMLTree(BaseNode):
         return False
 
     # -----------------------------------------------------------------------
+
+    def has_child(self, node_id: str) -> bool:
+        """Override. Return True if the given node ID is a direct child.
+
+        The direct children of the tree are the doctype and the "html" node.
+        The latter is also known by its tag.
+
+        :param node_id: (str) Identifier of the node
+        :return: (bool) True if given identifier is a direct child.
+
+        """
+        return node_id in (self.__doctype.identifier, self.__html.identifier, self.__html.tag)
+
+    # -----------------------------------------------------------------------
     # Public access to the html attributes and to the children.
     # -----------------------------------------------------------------------
 
@@ -225,6 +239,10 @@ class HTMLTree(BaseNode):
     def insert_body_child(self, child: HTMLNode, index: int = 0) -> None:
         """Insert a html node in the body.
 
+        The node is serialized at its place among the children of the body,
+        even if it is empty. The 5 default children are counted in the index,
+        even if they are not serialized because they are empty.
+
         :param child: (HTMLNode) the node to append in the body
         :param index: (int) Optional, the index where insert the child, by default the index is set to 0
 
@@ -257,14 +275,7 @@ class HTMLTree(BaseNode):
         :raises: NodeIdentifierError: if head_node identifier is not "head"
 
         """
-        # if isinstance(head_node, HTMLNode) is False:
-        if hasattr(head_node, 'identifier') is False:
-            raise NodeTypeError(type(head_node))
-        if head_node.identifier != "head":
-            raise NodeIdentifierError("head", head_node.identifier)
-        head_node.set_parent(self.__html.identifier)
-        self.__html.remove_child("head")
-        self.__html.insert_child(0, head_node)
+        self.__replace_child(self.__html, "head", head_node, 0)
 
     # head node element of the HTMLTree.
     head = property(get_head, set_head)
@@ -290,14 +301,7 @@ class HTMLTree(BaseNode):
         :Raises: NodeIdentifierError: if head_node identifier is not "body_header"
 
         """
-        # if isinstance(body_node, HTMLNode) is False:
-        if hasattr(body_node, 'identifier') is False:
-            raise NodeTypeError(type(body_node))
-        if body_node.identifier != "body_header":
-            raise NodeIdentifierError("body_header", body_node.identifier)
-        body_node.set_parent(self._get_body().identifier)
-        self._get_body().remove_child("body_header")
-        self._get_body().insert_child(0, body_node)
+        self.__replace_child(self._get_body(), "body_header", body_node, 0)
 
     body_header = property(get_body_header, set_body_header)
 
@@ -322,14 +326,7 @@ class HTMLTree(BaseNode):
         :raises: NodeIdentifierError: if head_node identifier is not "body_nav"
 
         """
-        #if isinstance(body_node, HTMLNode) is False:
-        if hasattr(body_node, 'identifier') is False:
-            raise NodeTypeError(type(body_node))
-        if body_node.identifier != "body_nav":
-            raise NodeIdentifierError("body_nav", body_node.identifier)
-        body_node.set_parent(self._get_body().identifier)
-        self._get_body().remove_child("body_nav")
-        self._get_body().insert_child(1, body_node)
+        self.__replace_child(self._get_body(), "body_nav", body_node, 1)
 
     body_nav = property(get_body_nav, set_body_nav)
 
@@ -365,14 +362,7 @@ class HTMLTree(BaseNode):
         :Raises: NodeIdentifierError: if head_node identifier is not "body_footer"
 
         """
-        #if isinstance(body_node, HTMLNode) is False:
-        if hasattr(body_node, 'identifier') is False:
-            raise NodeTypeError(type(body_node))
-        if body_node.identifier != "body_footer":
-            raise NodeIdentifierError("body_footer", body_node.identifier)
-        body_node.set_parent(self._get_body().identifier)
-        self._get_body().remove_child("body_footer")
-        self._get_body().append_child(body_node)
+        self.__replace_child(self._get_body(), "body_footer", body_node, self._get_body().children_size())
 
     body_footer = property(get_body_footer, set_body_footer)
 
@@ -397,14 +387,7 @@ class HTMLTree(BaseNode):
         :raises: NodeIdentifierError: if head_node identifier is not "body_script"
 
         """
-        #if isinstance(body_node, HTMLNode) is False:
-        if hasattr(body_node, 'identifier') is False:
-            raise NodeTypeError(type(body_node))
-        if body_node.identifier != "body_script":
-            raise NodeIdentifierError("body_script", body_node.identifier)
-        body_node.set_parent(self._get_body().identifier)
-        self._get_body().remove_child("body_script")
-        self._get_body().append_child(body_node)
+        self.__replace_child(self._get_body(), "body_script", body_node, self._get_body().children_size())
 
     body_script = property(get_body_script, set_body_script)
 
@@ -417,6 +400,36 @@ class HTMLTree(BaseNode):
 
         """
         return self.__html.get_child("body")
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __replace_child(parent: HTMLNode, identifier: str, node: HTMLNode, index: int) -> None:
+        """Replace the child with the given identifier by the given node.
+
+        The given node takes the place of the replaced one.
+
+        :param parent: (HTMLNode) The "html" node or the "body" node
+        :param identifier: (str) Identifier of the child to be replaced
+        :param node: (HTMLNode) The new child, with the same identifier
+        :param index: (int) Index of the node if the parent has no child to be replaced
+        :raises: NodeTypeError: if node is not an HTMLNode
+        :raises: NodeIdentifierError: if the identifier of the node is not the given one
+
+        """
+        # if isinstance(node, HTMLNode) is False:
+        if hasattr(node, 'identifier') is False:
+            raise NodeTypeError(type(node))
+        if node.identifier != identifier:
+            raise NodeIdentifierError(identifier, node.identifier)
+
+        for i in range(parent.children_size()):
+            if parent.get_nidx_child(i).identifier == identifier:
+                index = i
+
+        node.set_parent(parent.identifier)
+        parent.remove_child(identifier)
+        parent.insert_child(index, node)
 
     # -----------------------------------------------------------------------
     # Convenient methods to add an HTML node in the body part of the tree
@@ -562,35 +575,19 @@ class HTMLTree(BaseNode):
 
         """
         s = self.__doctype.serialize()
-        s += "<html"
-        for akey in self.__html.get_attribute_keys():
-            avalue = self.__html.get_attribute_value(akey)
-            s += " " + akey
-            if avalue is not None:
-                s += '="' + avalue + '"'
-        s += ">\n"
+        s += "<html" + self.__html.serialize_attributes() + ">\n"
         s += self.__html.get_child("head").serialize(nbs)
 
-        s += "<body"
-        for akey in self._get_body().get_attribute_keys():
-            avalue = self._get_body().get_attribute_value(akey)
-            s += " " + akey
-            if avalue is not None:
-                s += '="' + avalue + '"'
-        s += ">\n"
+        s += "<body" + self._get_body().serialize_attributes() + ">\n"
 
-        # It should be "s += self.__html.get_child("body").serialize(nbs)"
-        # but the tree has main then header then nav then footer!
-        if self.get_body_header() is not None:
-            s += self.serialize_element(self.get_body_header(), nbs)
-        if self.get_body_nav() is not None:
-            s += self.serialize_element(self.get_body_nav(), nbs)
-        if self.get_body_main() is not None:
-            s += self.get_body_main().serialize(nbs)
-        if self.get_body_footer() is not None:
-            s += self.serialize_element(self.get_body_footer(), nbs)
-        if self.get_body_script() is not None:
-            s += self.serialize_element(self.get_body_script(), nbs)
+        # The children are serialized in the order of the body. The default
+        # ones are ignored if they are empty, except the main.
+        for i in range(self._get_body().children_size()):
+            child = self._get_body().get_nidx_child(i)
+            if child.identifier in ("body_header", "body_nav", "body_footer", "body_script"):
+                s += self.serialize_element(child, nbs)
+            else:
+                s += child.serialize(nbs)
         s += "\n</body>\n</html>\n"
 
         return s

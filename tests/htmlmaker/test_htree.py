@@ -37,6 +37,7 @@ import unittest
 from whakerpy.htmlmaker.hexc import NodeChildTagError
 from whakerpy.htmlmaker.hexc import NodeTypeError
 from whakerpy.htmlmaker.hexc import NodeIdentifierError
+from whakerpy.htmlmaker.basenodes import HTMLComment
 from whakerpy.htmlmaker.emptynodes import EmptyNode
 from whakerpy.htmlmaker.htmnodes import HTMLNode
 
@@ -70,6 +71,29 @@ class TestHeadNode(unittest.TestCase):
         node.append_child(child_node)
         with self.assertRaises(NodeChildTagError):
             node.append_child(EmptyNode(node.identifier, None, "img"))
+
+    def test_append_each_element_of_a_head(self):
+        node = HTMLHeadNode(parent=None)
+        node.append_child(EmptyNode(node.identifier, None, "base", {"href": "/"}))
+        for tag in ("noscript", "script", "style", "template", "title"):
+            node.append_child(HTMLNode(node.identifier, None, tag))
+        for tag in ("link", "meta"):
+            node.append_child(EmptyNode(node.identifier, None, tag))
+        self.assertEqual(8, node.children_size())
+
+    def test_append_a_comment(self):
+        node = HTMLHeadNode(parent=None)
+        node.append_child(HTMLComment(node.identifier, "The style sheets"))
+        node.title("A title")
+        self.assertEqual(2, node.children_size())
+        self.assertIn(" The style sheets ", node.serialize())
+
+    def test_insert_a_comment(self):
+        node = HTMLHeadNode(parent=None)
+        node.title("A title")
+        comment = HTMLComment(node.identifier, "The title")
+        node.insert_child(0, comment)
+        self.assertIs(comment, node.get_nidx_child(0))
 
     def test_insert(self):
         node = HTMLHeadNode(parent=None)
@@ -245,6 +269,50 @@ class TestTree(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             tree.insert_body_child(HTMLNode(tree.get_body_identifier(), None, "div"), -1)
+
+    def check_order(self, tree, texts):
+        """Check that the texts are in the serialized tree, in the given order."""
+        html = tree.serialize()
+        for text in texts:
+            self.assertEqual(1, html.count(text), text)
+        positions = [html.index(text) for text in texts]
+        self.assertEqual(sorted(positions), positions)
+
+    def test_insert_body_child_is_serialized(self):
+        tree = HTMLTree("home")
+        tree.body_header.element("p", value="Header")
+        tree.element("p").set_value("Main")
+        tree.body_footer.element("p", value="Footer")
+        body = tree.get_body_identifier()
+        tree.insert_body_child(HTMLNode(body, "skip", "a", value="Skip"))
+        # Its index is the one after the skip link, the header, the nav and the main.
+        tree.insert_body_child(HTMLNode(body, "aside", "aside", value="Aside"), 4)
+        self.check_order(tree, ("<body>", "Skip", "Header", "Main", "Aside", "Footer", "</body>"))
+        # The nav has no content: it is not serialized.
+        self.assertNotIn("<nav>", tree.serialize())
+
+    def test_insert_body_child_without_content_is_serialized(self):
+        tree = HTMLTree("home")
+        tree.insert_body_child(HTMLNode(tree.get_body_identifier(), None, "dialog"))
+        tree.insert_body_child(HTMLComment(tree.get_body_identifier(), "Dialogs"))
+        self.check_order(tree, ("<body>", "Dialogs", "<dialog></dialog>", "<main>"))
+
+    def test_replaced_body_children_keep_their_place(self):
+        tree = HTMLTree("home")
+        tree.insert_body_child(HTMLNode(tree.get_body_identifier(), "skip", "a", value="Skip"))
+        tree.set_body_script(HTMLNode(None, "body_script", "script", value="Script"))
+        tree.set_body_footer(HTMLNode(None, "body_footer", "footer", value="Footer"))
+        tree.set_body_nav(HTMLNode(None, "body_nav", "nav", value="Nav"))
+        tree.set_body_header(HTMLNode(None, "body_header", "header", value="Header"))
+        self.check_order(tree, ("Skip", "Header", "Nav", "<main>", "Footer", "Script"))
+
+    def test_has_child(self):
+        # The direct children of the tree are the doctype and the html element.
+        tree = HTMLTree("home")
+        self.assertTrue(tree.has_child("html"))
+        self.assertTrue(tree.has_child(tree.head.get_parent()))
+        self.assertFalse(tree.has_child("body_main"))
+        self.assertFalse(tree.has_child("unknown"))
 
     def test_set_body_header(self):
         tree = HTMLTree("home")

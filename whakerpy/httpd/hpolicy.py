@@ -34,6 +34,9 @@ from __future__ import annotations
 import logging
 import os
 import re
+from html import escape
+from html import unescape
+from html.entities import html5
 from urllib.parse import urlsplit
 from urllib.parse import urlunsplit
 from urllib.parse import parse_qsl
@@ -268,7 +271,7 @@ class HTTPDPolicy:
 
     # -----------------------------------------------------------------------
 
-    def finalize_html(self, content: bytes) -> bytes:
+    def finalize_html(self, content: bytes, default_page: str = "index.html") -> bytes:
         """Finalize an outgoing HTML page.
 
         This method applies outbound policies that must not be implemented
@@ -279,7 +282,15 @@ class HTTPDPolicy:
           - href="..."
           - action="..."
 
+        A link is signed as the browser reads it: its character references,
+        like "&amp;", are decoded, and the signed link is written with
+        references too. A link without references is signed as it is written.
+
+        A link to a folder, like "/private/", is signed for the default page
+        of this folder, which is the one the server answers with.
+
         :param content: (bytes) HTML content.
+        :param default_page: (str) Page the server answers with when a path ends with '/'
         :return: (bytes) Updated HTML content.
 
         """
@@ -297,6 +308,9 @@ class HTTPDPolicy:
         # The bytes that are not UTF-8 are kept unchanged: only the links to
         # be signed are rewritten, never the rest of the page.
         html = content.decode("utf-8", errors="surrogateescape")
+
+        # The names of the parameters are chosen in the configuration.
+        ts_key, sig_key = self.__signed_url.get_query_keys()
 
         def _should_skip(value: str) -> bool:
             if len(value) == 0:
@@ -336,15 +350,23 @@ class HTTPDPolicy:
         def _is_already_signed(query: str) -> bool:
             if len(query) == 0:
                 return False
-            q = ("&" + query).lower()
-            return ("&ts=" in q) and ("&sig=" in q)
+            q = "&" + query
+            return ("&" + ts_key + "=" in q) and ("&" + sig_key + "=" in q)
 
         def _sign_value(value: str) -> str:
             if _should_skip(value) is True:
                 return value
 
             parts = urlsplit(value)
-            path = parts.path
+            # A path ended by a dot segment is the one of a folder too.
+            link_path = parts.path
+            if link_path.split("/")[-1] in (".", ".."):
+                link_path += "/"
+
+            # The server decodes the path of a request, and it adds the default
+            # page to the one of a folder, before it is checked: this path is
+            # signed, and the link keeps its own path.
+            path = HTTPDHandlerUtils.filter_path(link_path, default_page)[0]
             if self.__signed_url.match_protect(path, protect) is False:
                 return value
 
@@ -354,14 +376,13 @@ class HTTPDPolicy:
             extra_params = []
             if len(parts.query) > 0:
                 for k, v in parse_qsl(parts.query, keep_blank_values=True):
-                    if k in ("ts", "sig"):
+                    if k in (ts_key, sig_key):
                         continue
                     extra_params.append((k, v))
 
             signed = self.__signed_url.sign(path, ttl_seconds)
-            signed_parts = urlsplit(signed)
 
-            final_query = signed_parts.query
+            final_query = signed.split("?", 1)[1]
             if len(extra_params) > 0:
                 extra = urlencode(extra_params, doseq=True)
                 if len(final_query) > 0:
@@ -369,10 +390,14 @@ class HTTPDPolicy:
                 else:
                     final_query = extra
 
+            signed_path = HTTPDHandlerUtils.canonical_path(link_path)
+            if link_path.endswith("/") is True and signed_path.endswith("/") is False:
+                signed_path += "/"
+
             return urlunsplit((
-                signed_parts.scheme or parts.scheme,
-                signed_parts.netloc or parts.netloc,
-                signed_parts.path,
+                parts.scheme,
+                parts.netloc,
+                signed_path,
                 final_query,
                 parts.fragment
             ))
@@ -381,13 +406,55 @@ class HTTPDPolicy:
             attr = m.group(1)
             quote = m.group(2)
             val = m.group(3)
-            return attr + "=" + quote + _sign_value(val) + quote
+            link = HTTPDPolicy.__decode_references(val)
+            signed_link = _sign_value(link)
+            if link == val:
+                val = signed_link
+            elif signed_link != link:
+                val = HTTPDPolicy.__encode_references(signed_link)
+            return attr + "=" + quote + val + quote
 
         html = re.sub(r'(href|action)\s*=\s*([\'"])(.*?)\2', _repl, html, flags=re.IGNORECASE)
         return html.encode("utf-8", errors="surrogateescape")
 
     # -----------------------------------------------------------------------
     # Private
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __decode_references(value: str) -> str:
+        """Return the value of an attribute without its character references.
+
+        Only the references ended by a semicolon are decoded: in "?a=1&copy=2",
+        "copy" is the name of a parameter.
+
+        :param value: (str) Value of an attribute, as it is written in the page.
+        :return: (str) Value of the attribute, as the browser reads it.
+
+        """
+        def _decode(m):
+            reference = m.group(0)
+            if reference.startswith("&#") is True or reference[1:] in html5:
+                return unescape(reference)
+            return reference
+
+        return re.sub(r"&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);", _decode, value)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __encode_references(value: str) -> str:
+        """Return the value of an attribute, with its character references.
+
+        The characters that are not ASCII are written with references too: the
+        encoding of the page is not known here.
+
+        :param value: (str) Value of an attribute, as the browser reads it.
+        :return: (str) Value of the attribute, to be written in the page.
+
+        """
+        return escape(value).encode("ascii", errors="xmlcharrefreplace").decode("ascii")
+
     # -----------------------------------------------------------------------
 
     def __served_paths(self, entries) -> list:

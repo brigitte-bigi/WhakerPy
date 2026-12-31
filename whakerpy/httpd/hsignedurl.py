@@ -160,6 +160,17 @@ class SignedURL:
 
     # -----------------------------------------------------------------------
 
+    def get_query_keys(self) -> tuple[str, str]:
+        """Return the names of the two parameters of a signed URL.
+
+        :return: (tuple[str, str]) Names of the timestamp and of the signature,
+                 empty strings if this instance is not configured
+
+        """
+        return self.__ts_key, self.__sig_key
+
+    # -----------------------------------------------------------------------
+
     def match_protect(self, path: str, protect: list) -> bool:
         """Return True if the given path must be protected by a signed URL.
 

@@ -26,7 +26,7 @@
 [HTMLComment]
 
 // A node with attributes but no children.
-[BaseTagNode|+tag:str;-attributes:dict|check_attribute(k);set_attribute(k,v);add_attribute(k,v);get_attribute_value(k);has_attribute(k);remove_attribute(k);nb_attributes();serialize()]
+[BaseTagNode|+tag:str;-attributes:dict|check_attribute(k);set_attribute(k,v);add_attribute(k,v);get_attribute_value(k);has_attribute(k);remove_attribute(k);nb_attributes();serialize_attributes();serialize()]
 [EmptyNode]
 [HTMLInputText]
 [HTMLImage]

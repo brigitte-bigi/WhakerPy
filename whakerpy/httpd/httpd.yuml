@@ -41,7 +41,7 @@
 [BlackListAgent]
 [BlackListPath|match()]
 [BanList|-filename:str;-duration:int|configure();match();add()]
-[SignedURL|-secret:bytes|configure();load();match_protect();sign();verify()]
+[SignedURL|-secret:bytes|configure();load();get_query_keys();match_protect();sign();verify()]
 
 // Static file access control, on Unix filesystems.
 [UnixPermissions|+owner;+group;+others|is_valid_role()]

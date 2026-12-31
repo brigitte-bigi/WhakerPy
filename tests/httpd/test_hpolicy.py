@@ -30,12 +30,14 @@
 
 """
 
+import html
 import os
 import shutil
 import tempfile
 import time
 import unittest
 
+from whakerpy.httpd.hutils import HTTPDHandlerUtils
 from whakerpy.httpd.hpolicy import HTTPDPolicy
 from whakerpy.httpd.hsignedurl import SignedURL
 
@@ -732,6 +734,108 @@ class TestHTTPDPolicy(unittest.TestCase):
         content = b'<a href="/private/doc.html?ts=1&sig=abc">doc</a>'
         result = self.policy.finalize_html(content).decode("utf-8")
         self.assertEqual(result, '<a href="/private/doc.html?ts=1&sig=abc">doc</a>')
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_with_other_names_of_the_signature(self):
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "querykeys": {"ts": "t", "sig": "s"}
+            }
+        })
+        signed = self.policy.finalize_html(b'<a href="/private/doc.html">doc</a>')
+        # A signed link is not signed again, and it is accepted.
+        self.assertEqual(signed, self.policy.finalize_html(signed))
+        query = signed.decode("utf-8").split("?")[1].split('"')[0]
+        self.assertTrue(self.policy.check("/private/doc.html", query, {}, "")[0])
+        # An old signature is replaced.
+        result = self.policy.finalize_html(b'<a href="/private/doc.html?s=old">doc</a>').decode("utf-8")
+        self.assertNotIn("s=old", result)
+        # "ts" and "sig" are not the names of the signature: they are kept.
+        result = self.policy.finalize_html(b'<a href="/private/doc.html?ts=1&sig=abc">doc</a>').decode("utf-8")
+        self.assertIn("?t=", result)
+        self.assertIn("&ts=1&sig=abc", result)
+
+    # -----------------------------------------------------------------------
+
+    def sign_link(self, link: str, default_page: str = "index.html") -> str:
+        """Return the given link of a page, once the page is finalized."""
+        self.policy.configure({
+            "signedurl": {
+                "secret": "s3cr3t", "ttl": 60,
+                "protect": [{"prefix": "/private/", "suffix": ""}],
+                "querykeys": {"ts": "ts", "sig": "sig"}
+            }
+        })
+        content = '<a href="' + link + '">doc</a>'
+        result = self.policy.finalize_html(content.encode("utf-8"), default_page).decode("utf-8")
+        return result.split('"')[1]
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_signs_a_link_with_references(self):
+        link = self.sign_link("/private/doc.html?a=1&amp;b=it&#x27;s#top")
+        # The link is written like it was, with references.
+        self.assertIn("&amp;sig=", link)
+        self.assertTrue(link.endswith("&amp;a=1&amp;b=it%27s#top"), link)
+        # The browser decodes the references, and does not send the fragment.
+        path, query = html.unescape(link).split("#")[0].split("?")
+        self.assertTrue(self.policy.check(path, query, {}, "")[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_signs_a_path_with_references(self):
+        link = self.sign_link("/private/caf&eacute;&amp;th&#233;.html")
+        # The encoding of the page is not known: the link is written in ASCII.
+        self.assertTrue(link.startswith("/private/caf&#233;&amp;th&#233;.html?ts="), link)
+        path, query = html.unescape(link).split("?")
+        self.assertEqual("/private/caf\u00e9&th\u00e9.html", path)
+        self.assertTrue(self.policy.check(path, query, {}, "")[0])
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_signs_an_encoded_path(self):
+        for path in ("/private/a%20b.html", "/private/caf%C3%A9.html", "/private/a%23b.html",
+                     "/private/100%25.html", "/priv%61te/doc.html"):
+            link = self.sign_link(path + "?lang=fr")
+            # The path is written like it was.
+            self.assertTrue(link.startswith(path + "?ts="), link)
+            self.assertTrue(link.endswith("&lang=fr"), link)
+            # The server decodes the path before it checks the signature.
+            query = link.split("?")[1]
+            requested_path = HTTPDHandlerUtils.filter_path(link)[0]
+            self.assertTrue(self.policy.check(requested_path, query, {}, "")[0], path)
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_signs_a_link_to_a_folder(self):
+        for link, folder in (("/private/", "/private/"), ("/private/a%20b/", "/private/a%20b/"),
+                             ("private/", "/private/"), ("/private/a/..", "/private/"),
+                             ("/private/?lang=fr#top", "/private/")):
+            for default_page in ("index.html", "home.html"):
+                signed_link = self.sign_link(link, default_page)
+                # The link is still the one of the folder.
+                self.assertTrue(signed_link.startswith(folder + "?ts="), signed_link)
+                # The server adds the default page before it checks the signature.
+                path, query = signed_link.split("#")[0].split("?")
+                requested_path = HTTPDHandlerUtils.filter_path(path, default_page)[0]
+                self.assertTrue(self.policy.check(requested_path, query, {}, "")[0], signed_link)
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_does_not_resign_a_signed_link_with_references(self):
+        link = "/private/doc.html?ts=1&amp;sig=abc"
+        self.assertEqual(link, self.sign_link(link))
+
+    # -----------------------------------------------------------------------
+
+    def test_finalize_html_keeps_the_names_which_look_like_references(self):
+        # Without a semicolon, "&copy" is the name of a parameter.
+        link = self.sign_link("/private/doc.html?a=1&copy=2&amount=3")
+        self.assertTrue(link.endswith("&a=1&copy=2&amount=3"), link)
+        self.assertNotIn("&amp;", link)
 
     # -----------------------------------------------------------------------
 

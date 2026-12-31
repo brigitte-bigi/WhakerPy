@@ -32,6 +32,7 @@
 """
 
 from ..hconsts import HTML_GLOBAL_ATTR
+from ..hconsts import ARIA_TAG_ATTR
 from ..hexc import NodeAttributeError
 
 from .emptynode import EmptyNode
@@ -123,8 +124,7 @@ class HTMLHr(EmptyNode):
 
         if (key not in HTML_GLOBAL_ATTR
             and key.startswith("data-") is False
-            and key.startswith("aria-") is False
-            and key != "role"):
+            and key not in ARIA_TAG_ATTR.keys()):
             raise NodeAttributeError(key)
 
         return key

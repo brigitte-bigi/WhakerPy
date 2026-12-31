@@ -36,6 +36,7 @@ from ..hexc import NodeAttributeError
 from ..hexc import NodeTagError
 from ..basenodes import BaseNode
 from ..hconsts import HTML_EMPTY_TAGS
+from ..hconsts import HTML_FOREIGN_TAGS
 from ..hconsts import HTML_TAG_ATTR
 from ..hconsts import HTML_GLOBAL_ATTR
 from ..hconsts import HTML_VISIBLE_ATTR
@@ -101,21 +102,28 @@ class BaseTagNode(BaseNode):
     def check_attribute(self, key) -> str:
         """Raises NodeAttributeError if key is not a valid attribute.
 
+        Only the name is checked, not the value. The name of an HTML or ARIA
+        attribute is accepted for any tag. The attributes of the tags of
+        HTML_FOREIGN_TAGS are defined by another standard: their names are
+        returned as they are given, except the ARIA ones which are checked.
+
         :param key: (any) An attribute
-        :raises: NodeAttributeError: The attribute is not a known HTML attribute.
+        :raises: NodeAttributeError: The attribute is neither a known HTML attribute nor a known ARIA one.
         :raises: NodeAttributeError: if given key can't be converted to string
         :return: key (str) valid key
 
         """
         try:
-            key = str(key)
-            key = key.lower()
+            name = str(key)
+            key = name.lower()
         except Exception:
             raise NodeAttributeError(type(key))
 
+        if self.__tag in HTML_FOREIGN_TAGS and key.startswith("aria-") is False:
+            return name
+
         if key not in HTML_GLOBAL_ATTR and \
                 key.startswith("data-") is False and \
-                key.startswith("aria-") is False and \
                 key not in HTML_VISIBLE_ATTR and \
                 key not in HTML_TAG_ATTR.keys() and \
                 key not in ARIA_TAG_ATTR.keys():
@@ -243,7 +251,19 @@ class BaseTagNode(BaseNode):
 
         """
         indent = " "*nbs
-        html = indent + "<" + self.__tag
+        return indent + "<" + self.__tag + self.serialize_attributes() + " />\n"
+
+    # -----------------------------------------------------------------------
+
+    def serialize_attributes(self) -> str:
+        """Serialize the attributes, like they are written in the start tag.
+
+        Each attribute is preceded by a space.
+
+        :return: (str) Serialized attributes or empty string if no attribute
+
+        """
+        html = ""
         for key in self._attributes:
             html += " "
             html += key
@@ -252,7 +272,6 @@ class BaseTagNode(BaseNode):
                 html += '="'
                 html += value
                 html += '"'
-        html += " />\n"
 
         return html
 

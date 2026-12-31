@@ -35,6 +35,9 @@ import io
 import logging
 import unittest
 
+from whakerpy.htmlmaker import HTML_FOREIGN_TAGS
+from whakerpy.htmlmaker import HTML_TAGS
+from whakerpy.htmlmaker import NodeAttributeError
 from whakerpy.htmlmaker import NodeTagError
 from whakerpy.htmlmaker import NodeKeyError
 from whakerpy.htmlmaker import NodeParentIdentifierError
@@ -52,6 +55,39 @@ class TestTagNode(unittest.TestCase):
 
     def test_init_successfully(self):
         HTMLNode(parent=None, identifier="id01", tag="p")
+
+    def test_init_with_the_latest_elements(self):
+        for tag in ("search", "selectedcontent"):
+            self.assertEqual(tag, HTMLNode(parent=None, identifier=None, tag=tag).tag)
+
+    def test_foreign_elements(self):
+        # The names of the attributes are not checked, and they are written as they are given.
+        node = HTMLNode(None, "logo", "SVG", attributes={"viewBox": "0 0 10 10"}, value='<circle r="4" />')
+        self.assertEqual("svg", node.tag)
+        self.assertEqual("preserveAspectRatio", node.set_attribute("preserveAspectRatio", "none"))
+        node.add_attribute("fill", "red")
+        self.assertEqual("0 0 10 10", node.get_attribute_value("viewBox"))
+        self.assertEqual('<svg viewBox="0 0 10 10" preserveAspectRatio="none" fill="red"> <circle r="4" /> </svg>',
+                         " ".join(node.serialize(0).split()))
+        node = HTMLNode(None, None, "math")
+        self.assertEqual("alttext", node.set_attribute("alttext", "x + y"))
+
+    def test_aria_attributes_of_the_foreign_elements(self):
+        for tag in ("math", "svg"):
+            node = HTMLNode(None, None, tag)
+            self.assertEqual("aria-label", node.set_attribute("aria-label", "value"))
+            with self.assertRaises(NodeAttributeError):
+                node.set_attribute("aria-labeledby", "value")
+
+    def test_attributes_of_the_foreign_elements_only(self):
+        for name in ("viewBox", "alttext"):
+            with self.assertRaises(NodeAttributeError):
+                HTMLNode(None, None, "p").set_attribute(name, "value")
+
+    def test_foreign_elements_are_not_html(self):
+        self.assertEqual({"math", "svg"}, set(HTML_FOREIGN_TAGS))
+        for tag in HTML_FOREIGN_TAGS:
+            self.assertNotIn(tag, HTML_TAGS)
 
     def test_init_error(self):
         with self.assertRaises(NodeTagError):

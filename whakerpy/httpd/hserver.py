@@ -178,7 +178,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
         )
 
         if has_to_return_data is False:
-            content = self._policy.finalize_html(content)
+            content = self._policy.finalize_html(content, self.default())
 
         return content, status
 

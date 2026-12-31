@@ -63,6 +63,15 @@ class TestSignedURL(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_get_query_keys(self):
+        signer = SignedURL()
+        self.assertEqual(("", ""), signer.get_query_keys())
+        self.config["signedurl"]["querykeys"] = {"ts": "t", "sig": "s"}
+        signer.configure(self.config)
+        self.assertEqual(("t", "s"), signer.get_query_keys())
+
+    # -----------------------------------------------------------------------
+
     def test_configure_pagettl(self):
         signer = SignedURL()
         self.config["signedurl"]["pagettl"] = 3600

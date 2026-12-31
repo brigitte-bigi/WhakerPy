@@ -166,7 +166,9 @@ Responsibilities:
 
 - accept or reject a request
 - generate standard rejection responses
-- post-process outgoing HTML (`finalize_html`)
+- post-process outgoing HTML (`finalize_html`): a protected link is signed as
+  the browser reads it, whether its `&` is written `&` or `&amp;`, and a link
+  to a protected folder is signed for the default page of this folder
 
 This is the **only** place where:
 

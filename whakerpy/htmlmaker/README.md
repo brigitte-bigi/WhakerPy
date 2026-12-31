@@ -11,10 +11,27 @@ or a file. There is no templating engine: the HTML content is created
 > Neither the integrity of the tree nor the compliance with the HTML
 > standard are verified.
 
+Only the name of an attribute is checked: a name which is neither an HTML
+attribute nor an attribute of [WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/)
+raises a `NodeAttributeError`. For example, `aria-labeledby` is refused: the
+right name is `aria-labelledby`.
+
+The `svg` and `math` elements have their own standard: the names of their
+attributes are not checked, except the `aria-*` ones, and they are written as
+they are given. Their content is given as a value, because its elements are not
+HTML ones:
+
+```python
+>>> from whakerpy.htmlmaker import HTMLNode
+>>> logo = HTMLNode(None, "logo", "svg", value='<circle cx="5" cy="5" r="4" />')
+>>> logo.set_attribute("viewBox", "0 0 10 10")
+'viewBox'
+```
+
 The `aria-*` attributes are not checked against
 [ARIA in HTML](https://www.w3.org/TR/html-aria/), which lists, element by
 element, the `aria-*` attributes allowed: `BaseTagNode` accepts any `aria-*`
-attribute on any element. For example, an `EmptyNode` with the tag `br`
+attribute of WAI-ARIA 1.2 on any element. For example, an `EmptyNode` with the tag `br`
 accepts `aria-label`, which ARIA in HTML does not allow on `br`; only
 `HTMLBr` refuses it.
 
@@ -59,7 +76,7 @@ BaseNode
 | `treeelts.py` | the body sections: head, header, nav, main, footer, script |
 | `treenode.py` | `HTMLTree`, the page assembling all the nodes |
 | `treeerror.py` | `HTMLTreeError`, a tree for HTTP error pages |
-| `hconsts.py` | the known HTML tags and the self-closing (empty) tags |
+| `hconsts.py` | the known tags, the self-closing (empty) ones, and the known attributes |
 | `hexc.py` | the node exceptions (`NodeTagError`, `NodeKeyError`, ...) |
 
 

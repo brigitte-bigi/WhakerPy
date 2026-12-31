@@ -33,6 +33,7 @@
 
 from .hconsts import HTML_EMPTY_TAGS
 from .hconsts import HTML_TAGS
+from .hconsts import HTML_FOREIGN_TAGS
 from .hconsts import HTML_GLOBAL_ATTR
 from .hconsts import HTML_VISIBLE_ATTR
 from .hconsts import HTML_TAG_ATTR
@@ -76,6 +77,7 @@ from .treeerror import HTMLTreeError
 __all__ = (
     "HTML_EMPTY_TAGS",
     "HTML_TAGS",
+    "HTML_FOREIGN_TAGS",
     "HTML_VISIBLE_ATTR",
     "HTML_GLOBAL_ATTR",
     "HTML_TAG_ATTR",

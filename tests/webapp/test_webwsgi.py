@@ -43,6 +43,7 @@ from unittest import mock
 
 from whakerpy.webapp.webwsgi import WSGIApplication
 from whakerpy.webapp.webconfig import WebSiteData
+from whakerpy.htmlmaker.treenode import HTMLTree
 from whakerpy.httpd.hresponse import BaseResponseRecipe
 
 from tests.webapp.derived_applications import DerivedWSGIApplication
@@ -1233,6 +1234,79 @@ class TestWSGIApplicationRefusals(unittest.TestCase):
         content = self.application(make_get_environ("/links.html"), self.start_response)
         self.assertTrue(self.captured_status.startswith("200"))
         self.assertIn(b'href="/p_secret.html?ts=', content[0])
+
+# ---------------------------------------------------------------------------
+
+
+class TestWSGIApplicationPaths(unittest.TestCase):
+
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.captured_status = None
+        os.mkdir(os.path.join(self.folder, "private"))
+        for name in ("caf\u00e9.html", "\u65e5\u672c.html", os.path.join("private", "home.html")):
+            with open(os.path.join(self.folder, name), "w", encoding="utf-8") as fp:
+                fp.write("<p>" + os.path.basename(name) + "</p>")
+        section = {"pagespath": "html", "pages": {}, "staticspath": ["private"],
+                   "signedurl": {"secret": "a-secret", "ttl": 60,
+                                 "protect": [{"prefix": "/private/", "suffix": ".html"}],
+                                 "querykeys": {"ts": "ts", "sig": "sig"}}}
+        with open(os.path.join(self.folder, "webapp.json"), "w", encoding="utf-8") as fp:
+            json.dump({"WhakerPy": section}, fp)
+        self.application = WSGIApplication(default_path=self.folder,
+                                           default_filename="home.html",
+                                           default_web_json="webapp.json")
+
+    def tearDown(self):
+        shutil.rmtree(self.folder)
+
+    def start_response(self, status, headers):
+        self.captured_status = status
+
+    def get(self, path: bytes, query: str = "") -> bytes:
+        """Return the content of a path, given like a WSGI server does.
+
+        The bytes of the path are decoded with latin-1: see the PEP 3333.
+
+        """
+        content = self.application(make_get_environ(path.decode("latin-1"), query), self.start_response)
+        return b"".join(content)
+
+    # -----------------------------------------------------------------------
+
+    def test_file_with_a_name_that_is_not_ascii(self):
+        for name in ("caf\u00e9.html", "\u65e5\u672c.html"):
+            content = self.get(("/" + name).encode("utf-8"))
+            self.assertTrue(self.captured_status.startswith("200"), name)
+            self.assertEqual("<p>" + name + "</p>", content.decode("utf-8"))
+
+    # -----------------------------------------------------------------------
+
+    def test_page_with_a_name_that_is_not_ascii(self):
+        self.application.add_page("\u00e9t\u00e9.html", FakeRecipe(name="\u00e9t\u00e9.html"))
+        self.get("/\u00e9t\u00e9.html".encode("utf-8"))
+        self.assertTrue(self.captured_status.startswith("200"))
+
+    # -----------------------------------------------------------------------
+
+    def test_path_that_is_not_utf8_is_not_found(self):
+        self.get("/caf\u00e9.html".encode("latin-1"))
+        self.assertTrue(self.captured_status.startswith("404"))
+
+    # -----------------------------------------------------------------------
+
+    def test_link_to_a_protected_folder(self):
+        tree = HTMLTree("links")
+        tree.element("a").set_attribute("href", "/private/")
+        self.application.add_page("links.html", BaseResponseRecipe("links.html", tree))
+        content = self.get(b"/links.html").decode("utf-8")
+        self.assertIn('href="/private/?ts=', content)
+        query = content.split('href="/private/?')[1].split('"')[0]
+
+        self.assertEqual(b"<p>home.html</p>", self.get(b"/private/", query))
+        self.assertTrue(self.captured_status.startswith("200"))
+        self.get(b"/private/")
+        self.assertTrue(self.captured_status.startswith("404"))
 
 # ---------------------------------------------------------------------------
 

@@ -312,6 +312,26 @@ class TestBaseHTTPDServer(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_page_bakery_signs_the_link_to_a_folder(self):
+        self.server.configure(signedurl={
+            "secret": "test-secret",
+            "ttl": 120,
+            "protect": [{"prefix": "/private/", "suffix": ".html"}],
+            "querykeys": {"ts": "ts", "sig": "sig"}
+        })
+        tree = HTMLTree("folder")
+        tree.element("a").set_attribute("href", "/private/")
+        self.server._pages["folder.html"] = BaseResponseRecipe("folder.html", tree)
+        # The default page of the server is the one of its folders.
+        self.server._default = "home.html"
+        content, status = self.server.page_bakery("folder.html", {}, {})
+        self.assertIn(b'href="/private/?ts=', content)
+        query = content.decode("utf-8").split('href="/private/?')[1].split('"')[0]
+        allowed = self.server.policy_check("/private/home.html", query, {}, "127.0.0.1")[0]
+        self.assertTrue(allowed)
+
+    # -----------------------------------------------------------------------
+
     def test_policy_check_without_configuration(self):
         self.server.configure()
         allowed, content, status, mime = self.server.policy_check(

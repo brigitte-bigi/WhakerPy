@@ -35,6 +35,7 @@ import os
 
 from .hexc import NodeChildTagError
 from .hconsts import HEAD_TAGS
+from .basenodes import HTMLComment
 from .emptynodes import EmptyNode
 from .htmnodes import HTMLNode
 
@@ -44,7 +45,8 @@ from .htmnodes import HTMLNode
 class HTMLHeadNode(HTMLNode):
     """Convenient class to represent the head node of an HTML tree.
 
-    Children of a "head" node are limited to the ones of HEAD_TAGS list.
+    Children of a "head" node are limited to the comments and to the ones of
+    HEAD_TAGS list.
 
     """
 
@@ -63,8 +65,7 @@ class HTMLHeadNode(HTMLNode):
         :raises: NodeChildTagError: if invalid child tag (not in HEAD_TAGS list)
 
         """
-        if node.tag not in HEAD_TAGS:
-            raise NodeChildTagError(node.tag)
+        self.__check_child(node)
         HTMLNode.append_child(self, node)
 
     # -----------------------------------------------------------------------
@@ -74,11 +75,27 @@ class HTMLHeadNode(HTMLNode):
 
         :param pos: (int) Index position
         :param node: (Node)
+        :raises: NodeChildTagError: if invalid child tag (not in HEAD_TAGS list)
 
         """
+        self.__check_child(node)
+        HTMLNode.insert_child(self, pos, node)
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __check_child(node) -> None:
+        """Raise an exception if the given node can't be a child of the head.
+
+        :param node: (Node)
+        :raises: NodeChildTagError: if invalid child tag (not in HEAD_TAGS list)
+
+        """
+        # A comment has no tag, and it is allowed anywhere in an HTML page.
+        if isinstance(node, HTMLComment) is True:
+            return
         if node.tag not in HEAD_TAGS:
             raise NodeChildTagError(node.tag)
-        HTMLNode.insert_child(self, pos, node)
 
     # -----------------------------------------------------------------------
     # Add convenient methods to manage the head
