@@ -45,6 +45,8 @@ from whakerpy.webapp.webwsgi import WSGIApplication
 from whakerpy.webapp.webconfig import WebSiteData
 from whakerpy.httpd.hresponse import BaseResponseRecipe
 
+from tests.webapp.derived_applications import DerivedWSGIApplication
+
 # ---------------------------------------------------------------------------
 
 
@@ -1308,6 +1310,14 @@ class TestWSGIApplicationCurrentFolder(unittest.TestCase):
     def test_entry_file_is_never_served_without_a_configuration(self):
         test_folder = os.path.dirname(os.path.realpath(__file__))
         application = WSGIApplication(default_path=test_folder)
+        application(make_get_environ("/" + os.path.basename(__file__)), self.start_response)
+        self.assertTrue(self.captured_status.startswith("403"))
+
+    # -----------------------------------------------------------------------
+
+    def test_entry_file_of_a_derived_class_is_never_served(self):
+        test_folder = os.path.dirname(os.path.realpath(__file__))
+        application = DerivedWSGIApplication(test_folder)
         application(make_get_environ("/" + os.path.basename(__file__)), self.start_response)
         self.assertTrue(self.captured_status.startswith("403"))
 

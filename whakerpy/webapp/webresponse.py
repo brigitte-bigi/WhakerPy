@@ -64,9 +64,11 @@ class WebSiteResponse(BaseResponseRecipe):
         # Inheritance with a given dynamic HTMLTree.
         super(WebSiteResponse, self).__init__(name, tree)
 
-        # Create the dynamic HTTPD response content
+        # Create the dynamic HTTPD response content. The tree can be the one
+        # of another page, which is being baked.
         self._status = HTTPDStatus()
-        self._bake()
+        with self.get_lock():
+            self._bake()
 
     # -----------------------------------------------------------------------
 

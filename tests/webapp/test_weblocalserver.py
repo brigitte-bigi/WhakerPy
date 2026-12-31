@@ -35,6 +35,8 @@ import unittest
 from whakerpy.httpd import HTTPDHandler
 from whakerpy.webapp.weblocalserver import WebSiteApplication
 
+from tests.webapp.derived_applications import DerivedWebSiteApplication
+
 # ---------------------------------------------------------------------------
 
 
@@ -89,6 +91,12 @@ class TestWebSiteApplication(unittest.TestCase):
         self.assertTrue(8080 <= port <= 9898)
         self.assertIs(HTTPDHandler, server.handler_cls)
         self.assertEqual({"app": "Sample", "blacklist": ["SomeBot"], "entry_file": __file__}, server.config)
+
+    # -----------------------------------------------------------------------
+
+    def test_entry_file_of_a_derived_class_is_the_file_that_creates_it(self):
+        DerivedWebSiteApplication(_FakeServer)
+        self.assertEqual({"entry_file": __file__}, _FakeServer.instances[0].config)
 
     # -----------------------------------------------------------------------
 

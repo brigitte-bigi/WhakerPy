@@ -31,7 +31,9 @@
 """
 
 import os
+import http.client
 import tempfile
+import threading
 import time
 import unittest
 
@@ -81,6 +83,155 @@ class _RecordingServer(BaseHTTPDServer):
     def _create_pages(self, **kwargs):
         self.recipe = _RecordingRecipe()
         self._pages["record.html"] = self.recipe
+
+# ---------------------------------------------------------------------------
+
+
+class _ConcurrentRecipe(BaseResponseRecipe):
+    """A recipe whose "first" request waits for the "second" one."""
+
+    def __init__(self, name, tree, started):
+        self.__started = started
+        super().__init__(name=name, tree=tree)
+
+    def _process_events(self, events, **kwargs) -> bool:
+        self._data = {"request": events["request"]}
+        self._status.code = int(events["status"])
+        return True
+
+    def _bake(self):
+        request = self._data["request"]
+        self._htree.body_main.set_value(request)
+        self.__started[request].set()
+        if request == "first":
+            self.__started["second"].wait(0.2)
+
+# ---------------------------------------------------------------------------
+
+
+class _LongEventRecipe(BaseResponseRecipe):
+    """A recipe whose "first" request is long, and gives its progress."""
+
+    def __init__(self, name, tree, started):
+        self.__started = started
+        self.end = threading.Event()
+        super().__init__(name=name, tree=tree)
+
+    def _process_events(self, events, **kwargs) -> bool:
+        request = events["request"]
+        self._status.code = int(events["status"])
+        if request == "first":
+            self._data = {"progress": 50}
+            self.__started[request].set()
+            self.end.wait(5)
+            self._data = {"progress": 100}
+        if request == "second":
+            self._data = {"request": "second"}
+        return False
+
+# ---------------------------------------------------------------------------
+
+
+class _ConcurrentServer(BaseHTTPDServer):
+    """A server with three pages, which share the same tree."""
+
+    def _create_pages(self, **kwargs):
+        self.started = {"first": threading.Event(), "second": threading.Event()}
+        tree = HTMLTree("shared")
+        for name in ("one.html", "two.html"):
+            self._pages[name] = _ConcurrentRecipe(name, tree, self.started)
+        self.long_page = _LongEventRecipe("long.html", tree, self.started)
+        self._pages["long.html"] = self.long_page
+
+# ---------------------------------------------------------------------------
+
+
+class TestConcurrentRequests(unittest.TestCase):
+
+    def setUp(self):
+        self.server = _ConcurrentServer(("localhost", 0), HTTPDHandler)
+        self.server.configure()
+        self.answers = dict()
+        self.main_loop = threading.Thread(target=self.server.serve_forever)
+        self.main_loop.start()
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.main_loop.join()
+        self.server.server_close()
+
+    # -----------------------------------------------------------------------
+
+    def post(self, page_name, request, status, accept):
+        """Send a POST request and keep its answer under the given request name."""
+        connection = http.client.HTTPConnection("localhost", self.server.server_address[1], timeout=10)
+        self.addCleanup(connection.close)
+        headers = {"Content-Type": "application/x-www-form-urlencoded", "Accept": accept}
+        connection.request("POST", "/" + page_name, "request={:s}&status={:d}".format(request, status), headers)
+        response = connection.getresponse()
+        self.answers[request] = (response.status, response.read())
+
+    # -----------------------------------------------------------------------
+
+    def post_both(self, first_page, second_page, accept):
+        """Send the second request while the first one is baking its page."""
+        first = threading.Thread(target=self.post, args=(first_page, "first", 200, accept))
+        first.start()
+        self.server.started["first"].wait(10)
+        self.post(second_page, "second", 201, accept)
+        first.join()
+
+    # -----------------------------------------------------------------------
+
+    def test_two_pages_of_the_same_tree(self):
+        self.post_both("one.html", "two.html", "text/html")
+        status, content = self.answers["first"]
+        self.assertEqual(200, status)
+        self.assertIn(b"first", content)
+        status, content = self.answers["second"]
+        self.assertEqual(201, status)
+        self.assertIn(b"second", content)
+
+    # -----------------------------------------------------------------------
+
+    def test_status_and_data_of_the_same_page(self):
+        self.post_both("one.html", "one.html", "application/json")
+        self.assertEqual((200, b'{"request": "first"}'), self.answers["first"])
+        self.assertEqual((201, b'{"request": "second"}'), self.answers["second"])
+
+    # -----------------------------------------------------------------------
+
+    def post_during_a_long_event(self, page_name, request, accept):
+        """Send a request while the event of another one is being processed."""
+        first = threading.Thread(target=self.post, args=("long.html", "first", 200, "application/json"))
+        first.start()
+        self.server.started["first"].wait(10)
+        self.post(page_name, request, 201, accept)
+        # The long event is not ended: its request has no answer yet.
+        self.assertNotIn("first", self.answers)
+        self.server.long_page.end.set()
+        first.join()
+        self.assertEqual((200, b'{"progress": 100}'), self.answers["first"])
+
+    # -----------------------------------------------------------------------
+
+    def test_long_event_and_the_same_page(self):
+        self.post_during_a_long_event("long.html", "second", "application/json")
+        self.assertEqual((201, b'{"request": "second"}'), self.answers["second"])
+
+    # -----------------------------------------------------------------------
+
+    def test_long_event_and_a_page_of_the_same_tree(self):
+        self.post_during_a_long_event("two.html", "second", "text/html")
+        status, content = self.answers["second"]
+        self.assertEqual(201, status)
+        self.assertIn(b"second", content)
+
+    # -----------------------------------------------------------------------
+
+    def test_long_event_gives_its_progress(self):
+        self.post_during_a_long_event("long.html", "progress", "application/json")
+        self.assertEqual((201, b'{"progress": 50}'), self.answers["progress"])
 
 # ---------------------------------------------------------------------------
 

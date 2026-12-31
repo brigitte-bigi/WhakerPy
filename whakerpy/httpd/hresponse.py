@@ -32,8 +32,11 @@
 """
 
 from __future__ import annotations
+import copy
 import os
 import json
+import threading
+import weakref
 
 from whakerpy.htmlmaker import HTMLComment
 from whakerpy.htmlmaker import HTMLNode
@@ -47,8 +50,24 @@ from .hstatus import HTTPDStatus
 class BaseResponseRecipe:
     """Base class to create an HTML response content.
 
+    A server can answer several requests at the same time with the same recipe:
+
+    - the events of the requests are processed at the same time: none of them
+      waits for another one, even if an event is long to be processed;
+    - each request has its own status and its own data;
+    - the tree is changed then serialized by one request at a time, thanks to
+      a lock. The recipes created with the same tree share the same lock.
+
     """
     _name = ""
+
+    # The lock of each tree. A tree is forgotten when no recipe uses it.
+    __locks = weakref.WeakKeyDictionary()
+    # Two recipes can be created at the same time.
+    __locks_access = threading.Lock()
+    # The status and the data of each request being answered.
+    # key=(thread identifier, recipe identifier), value=dict
+    __requests = dict()
 
     def __init__(self, name="Undefined", tree=None, **kwargs):
         """Create a new ResponseRecipe instance with a default response.
@@ -87,8 +106,12 @@ class BaseResponseRecipe:
         else:
             self._htree = HTMLTree(self._name.replace(" ", "_"))
 
-        # Fill-in the tree with nodes
-        self.create()
+        # The lock is the one of the given tree, even if the tree is replaced.
+        self.__lock = BaseResponseRecipe.__get_tree_lock(self._htree)
+
+        # Fill-in the tree with nodes. Another recipe can be using this tree.
+        with self.__lock:
+            self.create()
 
     # ---------------------------------------------------------------------------
     # PUBLIC STATIC METHODS
@@ -110,6 +133,48 @@ class BaseResponseRecipe:
     @property
     def status(self) -> HTTPDStatus:
         return self._status
+
+    # -----------------------------------------------------------------------
+
+    def get_lock(self) -> threading.RLock:
+        """Return the lock to be held while the tree is changed or serialized.
+
+        It is held by bake() when it creates the content of the page. It is
+        not held when the events are processed.
+
+        :return: (threading.RLock) The lock shared by the recipes of the same tree
+
+        """
+        return self.__lock
+
+    # -----------------------------------------------------------------------
+
+    def begin_request(self) -> None:
+        """Give its own status and its own data to the request to be answered.
+
+        They are the ones of the recipe at this time. The request is the one
+        of the current thread, until end_request() is called.
+
+        """
+        request = self.__copy_answer()
+        request["before"] = self.__copy_answer()
+        self.__requests[self.__request_key()] = request
+
+    # -----------------------------------------------------------------------
+
+    def end_request(self) -> None:
+        """Give back to the recipe the status and the data of the request.
+
+        If the request did not change them, the ones of the recipe are kept:
+        another request can have changed them.
+
+        """
+        request = self.__requests.pop(self.__request_key())
+        before = request["before"]
+        if request["status"] != before["status"]:
+            self.__status = request["status"]
+        if request["data"] != before["data"]:
+            self.__data = request["data"]
 
     # -----------------------------------------------------------------------
 
@@ -210,14 +275,15 @@ class BaseResponseRecipe:
         # Process the given events with the application
         dirty = self._process_events(events, headers=headers)
 
-        # Re-create the page content only if something changed during
-        # processing the events.
-        if dirty is True:
-            self._invalidate()
-            self._bake()
+        with self.__lock:
+            # Re-create the page content only if something changed during
+            # processing the events.
+            if dirty is True:
+                self._invalidate()
+                self._bake()
 
-        # Turn the page content into an HTML string.
-        return self._htree.serialize()
+            # Turn the page content into an HTML string.
+            return self._htree.serialize()
 
     # -----------------------------------------------------------------------
     # Private: methods to be overridden by children to customize the recipe.
@@ -266,3 +332,88 @@ class BaseResponseRecipe:
 
         """
         pass
+
+    # -----------------------------------------------------------------------
+
+    @classmethod
+    def __get_tree_lock(cls, tree: HTMLTree) -> threading.RLock:
+        """Return the lock of the given tree. It is created at the first call.
+
+        :param tree: (HTMLTree) The tree of a recipe
+        :return: (threading.RLock) The lock of this tree
+
+        """
+        with cls.__locks_access:
+            if tree not in cls.__locks:
+                cls.__locks[tree] = threading.RLock()
+            return cls.__locks[tree]
+
+    # -----------------------------------------------------------------------
+    # The status and the data: the ones of the request which is answered by
+    # the current thread, or the ones of the recipe if there is no request.
+    # -----------------------------------------------------------------------
+
+    def __request_key(self) -> tuple:
+        """Return the key of the request answered by the current thread."""
+        return threading.get_ident(), id(self)
+
+    # -----------------------------------------------------------------------
+
+    def __copy_answer(self) -> dict:
+        """Return a copy of the status and of the data of the recipe."""
+        data = self.__data
+        if isinstance(data, (dict, bytearray)) is True:
+            data = copy.copy(data)
+        return {"status": copy.copy(self.__status), "data": data}
+
+    # -----------------------------------------------------------------------
+
+    def __get_status(self):
+        """Return the status of the current request, or of the recipe."""
+        request = self.__requests.get(self.__request_key(), None)
+        if request is None:
+            return self.__status
+        return request["status"]
+
+    # -----------------------------------------------------------------------
+
+    def __set_status(self, status) -> None:
+        """Set the status of the recipe, and of the current request if any.
+
+        :param status: (HTTPDStatus|int) The status of the response
+
+        """
+        self.__status = status
+        request = self.__requests.get(self.__request_key(), None)
+        if request is not None:
+            request["status"] = status
+
+    # -----------------------------------------------------------------------
+
+    def __get_data(self):
+        """Return the data of the current request, or of the recipe."""
+        request = self.__requests.get(self.__request_key(), None)
+        if request is None:
+            return self.__data
+        return request["data"]
+
+    # -----------------------------------------------------------------------
+
+    def __set_data(self, data) -> None:
+        """Set the data of the recipe, and of the current request if any.
+
+        The data of the recipe are changed too, so that a long event can give
+        its progress to the next requests.
+
+        :param data: (dict|str|bytes|bytearray) The data to communicate with the client
+
+        """
+        self.__data = data
+        request = self.__requests.get(self.__request_key(), None)
+        if request is not None:
+            request["data"] = data
+
+    # -----------------------------------------------------------------------
+
+    _status = property(__get_status, __set_status)
+    _data = property(__get_data, __set_data)

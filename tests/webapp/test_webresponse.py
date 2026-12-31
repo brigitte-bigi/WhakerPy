@@ -33,10 +33,38 @@
 import os
 import shutil
 import tempfile
+import threading
 import unittest
 
 from whakerpy.htmlmaker import HTMLTree
 from whakerpy.webapp.webresponse import WebSiteResponse
+
+# ---------------------------------------------------------------------------
+
+
+def is_locked(lock) -> bool:
+    """Return True if another thread can't acquire the given lock."""
+    acquired = list()
+
+    def try_to_acquire():
+        acquired.append(lock.acquire(blocking=False))
+        if acquired[0] is True:
+            lock.release()
+
+    thread = threading.Thread(target=try_to_acquire)
+    thread.start()
+    thread.join()
+    return acquired[0] is False
+
+# ---------------------------------------------------------------------------
+
+
+class _LockResponse(WebSiteResponse):
+    """A response which looks at its lock when its body main is loaded."""
+
+    def _bake(self):
+        self.locked = is_locked(self.get_lock())
+        super(_LockResponse, self)._bake()
 
 # ---------------------------------------------------------------------------
 
@@ -60,6 +88,13 @@ class TestWebSiteResponse(unittest.TestCase):
         self.assertEqual(self.filename, response.name)
         self.assertEqual(200, response.status.code)
         self.assertEqual("<p>First content.</p>", tree.body_main.get_value())
+
+    # -----------------------------------------------------------------------
+
+    def test_init_holds_the_lock(self):
+        response = _LockResponse(self.filename)
+        self.assertTrue(response.locked)
+        self.assertFalse(is_locked(response.get_lock()))
 
     # -----------------------------------------------------------------------
 

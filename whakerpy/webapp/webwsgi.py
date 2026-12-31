@@ -62,7 +62,6 @@ import html
 import os
 import time
 import types
-import inspect
 import logging
 from urllib.parse import quote
 
@@ -72,6 +71,7 @@ from ..httpd import BaseResponseRecipe
 from ..httpd import HTTPDPolicy
 
 from .webconfig import WebSiteData
+from .webentry import get_entry_file
 from .webresponse import WebSiteResponse
 
 # ---------------------------------------------------------------------------
@@ -104,10 +104,7 @@ class WSGIApplication(object):
         """
         # The file that builds this application is never served: it is the
         # program of the web site, not one of its pages.
-        self.__entry_file = ""
-        frame = inspect.currentframe()
-        if frame is not None and frame.f_back is not None:
-            self.__entry_file = frame.f_back.f_code.co_filename
+        self.__entry_file = get_entry_file(self)
 
         self.__default_path = default_path
         self.__default_file = default_filename

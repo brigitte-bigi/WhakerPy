@@ -33,6 +33,7 @@
 """
 
 from __future__ import annotations
+import copy
 import html
 import os
 import json
@@ -374,6 +375,9 @@ class HTTPDHandlerUtils:
             -> tuple[bytes, HTTPDStatus]:
         """Process received events and bake the given page.
 
+        The same page can be baked by several requests at the same time: the
+        returned content and status are always the ones of this request.
+
         :param pages: (dict) A dictionary with key=page_name and value=ResponseRecipe
         :param page_name: (str) The current page name
         :param headers: (dict) The headers of the http request
@@ -393,18 +397,22 @@ class HTTPDHandlerUtils:
             msg = html.escape(f"Page not found: {page_name}")
             return status.to_html(encode=True, msg_error=msg), status
 
-        content = bytes(response.bake(events, headers=headers), "utf-8")
+        response.begin_request()
+        try:
+            content = bytes(response.bake(events, headers=headers), "utf-8")
 
-        # check if we have to return data or HTML page
-        if has_to_return_data is True:
-            # get data set by the current page
-            content = response.get_data()
-            if isinstance(content, (bytes, bytearray)) is False:
-                content = bytes(content, "utf-8")
-            response.reset_data()
+            # check if we have to return data or HTML page
+            if has_to_return_data is True:
+                # get data set by the current page
+                content = response.get_data()
+                if isinstance(content, (bytes, bytearray)) is False:
+                    content = bytes(content, "utf-8")
+                response.reset_data()
 
-        # get the status of the response
-        status = response.status
+            # get the status of the response: the next request changes the one of the page
+            status = copy.copy(response.status)
+        finally:
+            response.end_request()
 
         if isinstance(status, int):  # if the user makes a mistake and set in the status directly an integer
             status = HTTPDStatus(status)

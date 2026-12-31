@@ -30,10 +30,11 @@
 
 """
 
-import inspect
 import random
 
 from whakerpy.httpd import HTTPDHandler
+
+from .webentry import get_entry_file
 
 # ---------------------------------------------------------------------------
 # A webapp server, for a local use only.
@@ -63,9 +64,9 @@ class WebSiteApplication:
 
         # The file that builds this application is never served: it is the
         # program of the web site, not one of its pages.
-        frame = inspect.currentframe()
-        if frame is not None and frame.f_back is not None:
-            kwargs["entry_file"] = frame.f_back.f_code.co_filename
+        entry_file = get_entry_file(self)
+        if len(entry_file) > 0:
+            kwargs["entry_file"] = entry_file
 
         self.__server = server_cls(server_address, HTTPDHandler)
         self.__server.configure(**kwargs)

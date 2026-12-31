@@ -31,6 +31,7 @@
 """
 
 import json
+import threading
 import unittest
 
 from whakerpy.htmlmaker import HTMLTree
@@ -72,6 +73,32 @@ class _CleanResponse(BaseResponseRecipe):
 
     def _bake(self):
         self.calls.append("bake")
+
+# ---------------------------------------------------------------------------
+
+
+def is_locked(lock) -> bool:
+    """Return True if another thread can't acquire the given lock."""
+    acquired = list()
+
+    def try_to_acquire():
+        acquired.append(lock.acquire(blocking=False))
+        if acquired[0] is True:
+            lock.release()
+
+    thread = threading.Thread(target=try_to_acquire)
+    thread.start()
+    thread.join()
+    return acquired[0] is False
+
+# ---------------------------------------------------------------------------
+
+
+class _LockResponse(BaseResponseRecipe):
+    """A response which looks at its lock when its fixed content is created."""
+
+    def create(self):
+        self.locked = is_locked(self.get_lock())
 
 # ---------------------------------------------------------------------------
 
@@ -132,6 +159,21 @@ class TestBaseResponseRecipe(unittest.TestCase):
         response = BaseResponseRecipe(name="my page.html")
         self.assertEqual("my page.html", response.name)
         self.assertIn("<!DOCTYPE html>", response.bake(dict()))
+
+    # -----------------------------------------------------------------------
+
+    def test_get_lock(self):
+        tree = HTMLTree("shared")
+        lock = BaseResponseRecipe("one.html", tree).get_lock()
+        self.assertIs(lock, BaseResponseRecipe("two.html", tree).get_lock())
+        self.assertIsNot(lock, BaseResponseRecipe("three.html").get_lock())
+
+    # -----------------------------------------------------------------------
+
+    def test_create_holds_the_lock(self):
+        response = _LockResponse("lock.html")
+        self.assertTrue(response.locked)
+        self.assertFalse(is_locked(response.get_lock()))
 
     # -----------------------------------------------------------------------
 

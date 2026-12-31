@@ -105,6 +105,17 @@ submission, query parameters the recipe does not handle (status `205`) do
 not prevent the page from being served: the baked page is returned with a
 `200`.
 
+The server answers several requests at the same time, even with the same
+recipe. The events of a request never wait for the ones of another request:
+while a long event is processed, the page still answers, for example to give
+its progress. Each request has its own status and its own data. The tree is
+changed and serialized by one request at a time, once the events are
+processed. The recipes created with the same tree, like the ones of
+`WebSiteData.create_pages()`, share the lock of this tree. A recipe that
+changes its tree elsewhere than in `_invalidate()` and `_bake()` can hold this
+lock, given by `get_lock()`. The other members of a recipe are shared by all
+the requests of its page.
+
 The events hold what the client sent, unchanged. A recipe that writes one of
 them into its page has to escape it with `html.escape()`: see "Escaping the
 values" in the README of the `htmlmaker` package.
@@ -144,7 +155,8 @@ Two files are never served, whatever their read permissions: the
 configuration file of a web site, because it holds the secret of the signed
 URLs, and the file that built the WSGI application, the one that calls its
 constructor. The application gives both paths to the policy — it knows the file
-that built it without being told its name — and `check_file()` compares the
+that built it without being told its name, even if its class is derived in
+another file — and `check_file()` compares the
 resolved path of a static file with them before that file is served.
 The local server receives both paths from the `config_file` and `entry_file`
 keys of `BaseHTTPDServer.configure()`; `WebSiteApplication` gives the entry

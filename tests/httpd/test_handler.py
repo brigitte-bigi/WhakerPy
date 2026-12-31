@@ -36,6 +36,7 @@ import sys
 import tempfile
 import types
 import unittest
+import threading
 from io import BytesIO
 
 from whakerpy.httpd import HTTPDHandlerUtils
@@ -570,6 +571,57 @@ class TestHTTPDHandler(unittest.TestCase):
         content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {})
         self.assertIsInstance(status, HTTPDStatus)
         self.assertEqual(status.code, 205)
+
+    # ---------------------------------------------------------------------------
+
+    def test_bakery_keeps_the_status_and_the_data_of_the_recipe(self):
+        class OnceRecipe(BaseResponseRecipe):
+            def _process_events(self, events, **kwargs):
+                if "set" in events:
+                    self._status.code = 201
+                    self._data["key"] = events["set"]
+                return False
+
+        pages = {"index.html": OnceRecipe(name="index.html")}
+        HTTPDHandlerUtils.bakery(pages, "index.html", {}, {"set": "value"})
+        # Nothing is set by this request: the answer has what was set before.
+        content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {}, has_to_return_data=True)
+        self.assertEqual(status.code, 201)
+        self.assertEqual(content, b'{"key": "value"}')
+        # The data are sent only once.
+        content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {}, has_to_return_data=True)
+        self.assertEqual(content, b"{}")
+
+    # ---------------------------------------------------------------------------
+
+    def test_bakery_request_does_not_restore_an_old_status_nor_old_data(self):
+        class NestedRecipe(BaseResponseRecipe):
+            def _process_events(self, events, **kwargs):
+                if "set" in events:
+                    self._status.code = 201
+                    self._data = {"key": events["set"]}
+                else:
+                    # Another request is answered during this one.
+                    args = (pages, "index.html", {}, {"set": "value"})
+                    thread = threading.Thread(target=HTTPDHandlerUtils.bakery, args=args)
+                    thread.start()
+                    thread.join()
+                return False
+
+        page = NestedRecipe(name="index.html")
+        pages = {"index.html": page}
+        content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {})
+        self.assertEqual(status.code, 200)
+        self.assertEqual(page.status.code, 201)
+        self.assertEqual(page.get_data(), '{"key": "value"}')
+
+    # ---------------------------------------------------------------------------
+
+    def test_bakery_status_is_not_changed_by_the_next_request(self):
+        page = BaseResponseRecipe(name="index.html")
+        content, status = HTTPDHandlerUtils.bakery({"index.html": page}, "index.html", {}, {})
+        page.status.code = 404
+        self.assertEqual(status.code, 200)
 
     # ---------------------------------------------------------------------------
 
