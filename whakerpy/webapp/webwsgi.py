@@ -58,17 +58,22 @@ key/values:
 
 """
 
-import html
 import os
 import time
-import types
 import logging
-from urllib.parse import quote
 
-from ..httpd import HTTPDStatus
-from ..httpd import HTTPDHandlerUtils
 from ..httpd import BaseResponseRecipe
 from ..httpd import HTTPDPolicy
+from ..httpd import PageSet
+from ..httpd import CacheControl
+from ..httpd import ErrorAnswer
+from ..httpd import FileAnswer
+from ..httpd import HTTPDAnswer
+from ..httpd import StaticFile
+from ..httpd import HTTPDRequest
+from ..httpd import RequestBodyError
+from ..httpd import RequestHeaders
+from ..httpd import RequestPath
 
 from .webconfig import WebSiteData
 from .webentry import get_entry_file
@@ -118,7 +123,7 @@ class WSGIApplication(object):
             self.__web_site_data = self.__dynamic_pages[0](self.__dynamic_pages[1])
         else:
             self.__web_site_data = WebSiteData(self.__dynamic_pages[1])
-        self._pages = dict()
+        self._pages = PageSet()
         # The time of the last request is kept for each page created on demand.
         self.__created_pages_time = dict()
         # A page created on demand is forgotten after this number of seconds.
@@ -166,129 +171,98 @@ class WSGIApplication(object):
 
         # Only the GET, HEAD and POST methods are supported.
         if method not in ("GET", "HEAD", "POST"):
-            status = HTTPDStatus(501)
-            content = status.to_html(encode=True, msg_error="The method of the request is not supported.")
-            start_response(repr(status), [('Content-Type', 'text/html')])
-            return [content]
+            answer = ErrorAnswer(501, "The method of the request is not supported.")
+        else:
+            answer = self.__answer(environ)
 
         if method == "HEAD":
-            return self.__answer_head(environ, start_response)
-        return self.__answer(environ, start_response)
+            return self.__answer_head(answer, start_response)
+
+        start_response(repr(answer.get_status()), answer.get_headers())
+        content = answer.get_content()
+        if isinstance(content, (bytes, bytearray)) is True:
+            return [content]
+        # The iterator is returned: the WSGI server sends its chunks one after the other.
+        return content
 
     # -----------------------------------------------------------------------
 
-    def __answer_head(self, environ, start_response) -> list:
+    @staticmethod
+    def __answer_head(answer: HTTPDAnswer, start_response) -> list:
         """Answer a HEAD request.
 
         The response has the status and the headers of the response to a GET
         request of the same path, and the length of its content, without the
         content itself.
 
-        :param environ: (dict) WSGI environment dictionary with request data
+        :param answer: (HTTPDAnswer) The answer to a GET request of the same path
         :param start_response: (callable) Function to start the HTTP response
         :return: (list) An empty response content
 
         """
-        response_to_get = dict()
-
-        def keep_status_and_headers(status, headers):
-            response_to_get["status"] = status
-            response_to_get["headers"] = headers
-
-        content = self.__answer(environ, keep_status_and_headers)
-
-        headers = response_to_get["headers"]
+        headers = answer.get_headers()
         if "Content-Length" not in dict(headers):
-            length = 0
-            for chunk in content:
-                length += len(chunk)
-            headers.append(('Content-Length', str(length)))
+            headers.append(('Content-Length', str(answer.get_length())))
 
-        start_response(response_to_get["status"], headers)
+        start_response(repr(answer.get_status()), headers)
         return [b""]
 
     # -----------------------------------------------------------------------
 
-    def __answer(self, environ, start_response) -> list:
-        """Answer a request with the status, the headers and the content of its response.
+    def __answer(self, environ) -> HTTPDAnswer:
+        """Return the answer to a request.
 
         :param environ: (dict) WSGI environment dictionary with request data
-        :param start_response: (callable) Function to start the HTTP response
-        :return: (list|iterator) Response content to send back to the client
+        :return: (HTTPDAnswer) The status, the headers and the content to send back to the client
 
         """
         if 'HTTP_ACCEPT' in environ:
             environ['Accept'] = environ['HTTP_ACCEPT']
 
         # PATH_INFO is already decoded by the WSGI server, and it has no query
-        # string: it is encoded again, so that filter_path() finds the same path,
-        # even with a '?' in a file name. Its characters are the bytes of the
-        # path, decoded with latin-1 (see the PEP 3333): these bytes are the
-        # ones to be encoded, and filter_path() decodes them with UTF-8.
-        path_info = quote(environ["PATH_INFO"], encoding="latin-1")
-        handler_utils = HTTPDHandlerUtils(environ, path_info, self.__default_file)
+        # string. Its characters are the bytes of the path, decoded with
+        # latin-1 (see the PEP 3333): these bytes are the ones of UTF-8.
+        path_info = environ["PATH_INFO"].encode("latin-1").decode("utf-8", errors="replace")
+        request = HTTPDRequest(
+            environ.get("REQUEST_METHOD", "GET"),
+            RequestPath(path_info, self.__default_file),
+            RequestHeaders(environ),
+            environ.get("QUERY_STRING", ""),
+            environ.get("wsgi.input", None))
 
-        # Resolve the requested file path and page name
-        requested_path = handler_utils.get_path()
-        filepath = self.__site_path(handler_utils.get_path()[1:])
-        page_name = handler_utils.get_page_name()
+        # Resolve the requested file path
+        requested_path = request.get_path().get_path()
+        filepath = self.__site_path(requested_path[1:])
 
-        content = self.__check_policy_compliance(requested_path, filepath, environ, start_response)
-        if content is not None:
-            return [content]
+        refused = self.__check_policy_compliance(requested_path, filepath, environ)
+        if refused is not None:
+            return refused
 
         # If the requested file is a static one
-        use_cache = True
-        # The path of the static file which is read, if any.
-        static_path = None
         if os.path.exists(filepath) is True:
-            static_path = filepath
-            content, status, mime_type = self.__static_content(handler_utils, static_path)
+            return self.__static_content(filepath)
 
         # If the requested file doesn't exist in the given default path
-        elif os.path.isfile(handler_utils.get_path()[1:]) is True:
-            refused = self.__refused_file(handler_utils.get_path()[1:], start_response)
+        if os.path.isfile(requested_path[1:]) is True:
+            refused = self.__refused_file(requested_path[1:])
             if refused is not None:
-                return [refused]
-            static_path = handler_utils.get_path()[1:]
-            content, status, mime_type = self.__static_content(handler_utils, static_path)
+                return refused
+            return self.__static_content(requested_path[1:])
 
         # else, it's a dynamic page
-        else:
-            content, status, mime_type = self.__serve_dynamic_content(page_name, filepath, environ, handler_utils)
-            use_cache = False
-
-        # Check if content is a generator (created with 'yield' for large files)
-        if isinstance(content, types.GeneratorType):
-            headers = HTTPDHandlerUtils.build_default_headers(
-                filepath, browser_cache=use_cache, varnish=use_cache, mime_type=mime_type)
-            # The length of a large file is its size on the disk: the file is not read before being sent.
-            headers.append(('Content-Length', str(os.path.getsize(static_path))))
-            start_response(repr(status), headers)
-            # The iterator is returned: the WSGI server sends its chunks one after the other.
-            return content
-
-        # Return bytes
-        headers = HTTPDHandlerUtils.build_default_headers(
-            filepath, content, browser_cache=use_cache, varnish=use_cache, mime_type=mime_type)
-        start_response(repr(status), headers)
-        return [content]
+        return self.__serve_dynamic_content(request, filepath)
 
     # -----------------------------------------------------------------------
 
-    def __static_content(self, handler_utils, filepath: str) -> tuple:
-        """Return the content of a static file, its status and the MIME type of an error page.
+    @staticmethod
+    def __static_content(filepath: str) -> HTTPDAnswer:
+        """Return the answer of a static file, which can be kept in the caches.
 
-        :param handler_utils: (HTTPDHandlerUtils) Handler utils
         :param filepath: (str) Path of the static file
-        :return: (tuple) (content, status, mime_type) -- mime_type is None for the content of the file
+        :return: (HTTPDAnswer) The content of the file, or an error page
 
         """
-        content, status = handler_utils.static_content(filepath)
-        # An error page is an HTML page, whatever the type of the requested file.
-        if status.code != 200:
-            return content, status, "text/html"
-        return content, status, None
+        return FileAnswer(StaticFile(filepath), CacheControl(CacheControl.ALL))
 
     # -----------------------------------------------------------------------
 
@@ -302,14 +276,7 @@ class WSGIApplication(object):
         :return: (bool) True if we successfully added the page
 
         """
-        if page_name in self._pages.keys():
-            return False
-
-        if isinstance(response, BaseResponseRecipe) is False:
-            return False
-
-        self._pages[page_name] = response
-        return True
+        return self._pages.add(page_name, response)
 
     # -----------------------------------------------------------------------
     # Private
@@ -357,17 +324,17 @@ class WSGIApplication(object):
 
     # -----------------------------------------------------------------------
 
-    def __serve_dynamic_content(self, page_name: str, filepath: str, environ, handler_utils) -> tuple:
+    def __serve_dynamic_content(self, request: HTTPDRequest, filepath: str) -> HTTPDAnswer:
         """Handle requests for dynamic content or return a 404 if not found.
 
-        :param page_name: (str) Name of the page to bake
+        :param request: (HTTPDRequest) The request to be answered
         :param filepath: (str) Path to the file to bake
-        :param environ: (dict) WSGI environment dictionary with request data
-        :param handler_utils: (HTTPDHandlerUtils) Handler utils
-        :return: (tuple) Return content, status code and the MIME type of an error
-                 page -- the MIME type is None for a baked page
+        :return: (HTTPDAnswer) The page or its data, or an error page: none is kept in a cache
 
         """
+        page_name = request.get_path().get_page_name()
+        cache = CacheControl(CacheControl.NONE)
+
         # Create dynamic page if necessary
         if self.__dynamic_pages[1] is not None and page_name not in self._pages:
             self.__create_dynamic_page(page_name)
@@ -385,54 +352,37 @@ class WSGIApplication(object):
 
         # Return 404 if the page does not exist or the path is invalid
         if page_name not in self._pages or filepath != self.__site_path(page_name):
-            status = HTTPDStatus(404)
             # Only the page is named: the path of the file is on the disk of the server.
-            # Its name is given by the client: it is escaped, so that it is
-            # displayed as a text and never interpreted as HTML.
-            msg = html.escape(f"Page not found: {page_name}")
-            content = status.to_html(encode=True, msg_error=msg)
-            mime_type = "text/html"
-        else:
-            mime_type = None
-            # Process dynamic content. Events are empty if POST request.
-            try:
-                events, accept = handler_utils.process_post(environ['wsgi.input'])
-            except ValueError:
-                # A body that can't be read is answered with an error page.
-                status = HTTPDStatus(400)
-                content = status.to_html(encode=True, msg_error="The body of the POST request can't be read.")
-                return content, status, "text/html"
+            return ErrorAnswer(404, "Page not found", page_name, cache)
 
-            # A GET carries its data in the query string, the very same way a
-            # POST carries it in its body -- e.g. for a plain HTML form using
-            # method="get" (see do_GET() of the httpd request handler).
-            # A HEAD is answered like a GET.
-            is_get = environ.get("REQUEST_METHOD", "GET").upper() in ("GET", "HEAD")
-            if is_get is True:
-                events = HTTPDHandlerUtils.parse_query_string(environ.get("QUERY_STRING", ""))
+        # Process dynamic content.
+        try:
+            events = request.get_events()
+        except RequestBodyError:
+            # A body that can't be read is answered with an error page.
+            return ErrorAnswer(400, "The body of the POST request can't be read.", cache=cache)
 
-            has_to_return_data = HTTPDHandlerUtils.has_to_return_data(accept)
-            # The headers of a WSGI request are in its environ.
-            content, status = HTTPDHandlerUtils.bakery(
-                self._pages,
-                page_name,
-                environ,
-                events,
-                has_to_return_data
-            )
+        answer = self._pages.bake(request)
+        status = answer.get_status()
+        content = answer.get_content()
 
-            # A GET is a navigation, not a form submission: query parameters
-            # the recipe does not handle (status 205) must not prevent the
-            # page from being served. The baked content is complete: serve
-            # it with a 200.
-            if is_get is True and status.code == 205:
-                logging.warning("Ignored unknown GET events {} for page {}"
-                                "".format(events, page_name))
-                status = HTTPDStatus(200)
+        # A GET is a navigation, not a form submission: query parameters
+        # the recipe does not handle (status 205) must not prevent the
+        # page from being served. The baked content is complete: serve
+        # it with a 200. A HEAD is answered like a GET.
+        if request.get_method() != "POST" and status.code == 205:
+            logging.warning("Ignored unknown GET events {} for page {}"
+                            "".format(events, page_name))
+            status = 200
 
-            if has_to_return_data is False:
-                content = self.__policy.finalize_html(content, self.__default_file)
-        return content, status, mime_type
+        if request.is_data_expected() is False:
+            content = self.__policy.finalize_html(content, self.__default_file)
+
+        # The type is the one of the name of the page, except for JSON data.
+        mime_type = answer.get_mime_type()
+        if mime_type != "application/json":
+            mime_type = StaticFile(filepath).get_mime_type()
+        return HTTPDAnswer(status, content, mime_type, cache)
 
     # ---------------------------------------------------------------------------
 
@@ -452,37 +402,36 @@ class WSGIApplication(object):
 
     # ---------------------------------------------------------------------------
 
-    def __check_policy_compliance(self, requested_path: str, filepath: str, environ: dict, start_response):
+    def __check_policy_compliance(self, requested_path: str, filepath: str, environ: dict):
+        """Return the answer to a refused request, or None if it is accepted.
+
+        :param requested_path: (str) Path of the requested URL
+        :param filepath: (str) Path of the requested file
+        :param environ: (dict) WSGI environment dictionary with request data
+        :return: (HTTPDAnswer|None) The answer if the request is refused
+
+        """
         query = environ.get("QUERY_STRING", "")
         address = environ.get("REMOTE_ADDR", "")
         method = environ.get("REQUEST_METHOD", "GET")
         allowed, content, status, mime = self.__policy.check(requested_path, query, environ, address, method)
         if allowed is False:
-            headers = list()
-            if mime is not None:
-                headers.append(('Content-Type', mime))
-            start_response(repr(status), headers)
-            return content
+            return HTTPDAnswer(status, content, mime)
 
-        return self.__refused_file(filepath, start_response)
+        return self.__refused_file(filepath)
 
     # ---------------------------------------------------------------------------
 
-    def __refused_file(self, filepath: str, start_response):
-        """Return the response of a refused file, or None if it can be served.
+    def __refused_file(self, filepath: str):
+        """Return the answer to the request of a refused file, or None if it can be served.
 
         :param filepath: (str) Path of the file to be served
-        :param start_response: (callable) Function to start the HTTP response
-        :return: (bytes|None) Response content if the file is refused
+        :return: (HTTPDAnswer|None) The answer if the file is refused
 
         """
         allowed, content, status, mime = self.__policy.check_file(filepath)
         if allowed is False:
-            headers = list()
-            if mime is not None:
-                headers.append(('Content-Type', mime))
-            start_response(repr(status), headers)
-            return content
+            return HTTPDAnswer(status, content, mime)
 
         return None
 

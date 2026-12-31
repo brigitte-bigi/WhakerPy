@@ -33,8 +33,10 @@
 
 import http.server
 
-from .hutils import HTTPDHandlerUtils
+from .answer import HTTPDAnswer
 from .hpolicy import HTTPDPolicy
+from .page_set import PageSet
+from .request import HTTPDRequest
 
 # ---------------------------------------------------------------------------
 
@@ -42,7 +44,7 @@ from .hpolicy import HTTPDPolicy
 class BaseHTTPDServer(http.server.ThreadingHTTPServer):
     """A base class for any custom HTTPD server.
 
-     It adds a dictionary of the HTML page's bakery this server can handle
+     It adds the set of the HTML page's bakery this server can handle
      and the name of the default page.
 
      :Example:
@@ -66,7 +68,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
 
         """
         super(BaseHTTPDServer, self).__init__(*args, **kwargs)
-        self._pages = dict()
+        self._pages = PageSet()
         self._default = "index.html"
         self._policy = HTTPDPolicy()
 
@@ -153,34 +155,22 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
 
     # -----------------------------------------------------------------------
 
-    def page_bakery(self,
-                    page_name: str,
-                    headers: dict,
-                    events: dict,
-                    has_to_return_data: bool = False) -> tuple:
-        """Return the page content and response status.
+    def page_bakery(self, request: HTTPDRequest) -> HTTPDAnswer:
+        """Return the answer of the requested page.
 
         This method bakes a page and optionally finalizes outgoing HTML.
 
-        :param page_name: (str) Requested page name.
-        :param headers: (dict) HTTP request headers.
-        :param events: (dict) Event values (POST).
-        :param has_to_return_data: (bool) True if returning data, False if returning HTML.
-        :return: (tuple) (content, status)
+        :param request: (HTTPDRequest) The request to be answered.
+        :raises: RequestBodyError: The body of the request can't be read.
+        :return: (HTTPDAnswer) The page or its data, or an error page if there is no such page.
 
         """
-        content, status = HTTPDHandlerUtils.bakery(
-            self._pages,
-            page_name,
-            headers,
-            events,
-            has_to_return_data
-        )
+        answer = self._pages.bake(request)
+        if request.is_data_expected() is True:
+            return answer
 
-        if has_to_return_data is False:
-            content = self._policy.finalize_html(content, self.default())
-
-        return content, status
+        content = self._policy.finalize_html(answer.get_content(), self.default())
+        return HTTPDAnswer(answer.get_status(), content, answer.get_mime_type())
 
     # -----------------------------------------------------------------------
 

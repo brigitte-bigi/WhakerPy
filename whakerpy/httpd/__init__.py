@@ -36,7 +36,21 @@ from .hstatus import HTTPDValueError
 from .hstatus import HTTPDStatus
 from .permissions import UnixPermissions
 from .permissions import FileAccessChecker
-from .hutils import HTTPDHandlerUtils
+from .request import RequestBodyError
+from .request import RequestPath
+from .request import RequestHeaders
+from .request import RequestBody
+from .request import JsonBody
+from .request import FormBody
+from .request import MultipartPart
+from .request import MultipartBody
+from .request import HTTPDRequest
+from .answer import StaticFile
+from .answer import CacheControl
+from .answer import HTTPDAnswer
+from .answer import ErrorAnswer
+from .answer import FileAnswer
+from .answer import PageAnswer
 from .handler import HTTPDHandler
 from .hserver import BaseHTTPDServer
 from .hresponse import BaseResponseRecipe
@@ -46,6 +60,7 @@ from .hblacklist import BlackListAgent
 from .hblacklist import BlackListPath
 from .hsignedurl import SignedURL
 from .hpolicy import HTTPDPolicy
+from .page_set import PageSet
 
 __all__ = (
     "UnixPermissions",
@@ -54,8 +69,23 @@ __all__ = (
     "HTTPDStatus",
     "HTTPDValueError",
     "HTTPDHandler",
-    "HTTPDHandlerUtils",
     "BaseHTTPDServer",
+    "RequestBodyError",
+    "RequestPath",
+    "RequestHeaders",
+    "RequestBody",
+    "JsonBody",
+    "FormBody",
+    "MultipartPart",
+    "MultipartBody",
+    "HTTPDRequest",
+    "StaticFile",
+    "CacheControl",
+    "HTTPDAnswer",
+    "ErrorAnswer",
+    "FileAnswer",
+    "PageAnswer",
+    "PageSet",
     "Blacklist",
     "BlackListAgent",
     "BlackListPath",

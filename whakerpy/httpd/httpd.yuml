@@ -23,17 +23,36 @@
 [HTTPDValueError]
 
 // The threading HTTP server: holds the pages and the security policy.
-[BaseHTTPDServer|#pages:dict;#default:str;#policy:HTTPDPolicy|configure();policy_check();default();page_bakery()]
+[BaseHTTPDServer|#pages:PageSet;#default:str;#policy:HTTPDPolicy|configure();policy_check();default();page_bakery()]
 
 // Base class to bake an HTML response page.
 // Intent to be used as base class for any html page.
-[BaseResponseRecipe|+name:str;+status:HTTPDStatus;+tree:HTMLTree|bake(events);create();get_lock();begin_request();end_request();get_data();reset_data();-process_events(events)]
+[BaseResponseRecipe|+name:str;+status:HTTPDStatus;+tree:HTMLTree|bake(events);create();get_lock();begin_request();end_request();get_data();is_json_data();reset_data();-process_events(events)]
 
 // The request handler: turns a GET/POST/HEAD request into a response.
 [HTTPDHandler|get_default_page();do_HEAD();do_GET();do_POST();log_request()]
 
-// Stateless helpers shared by the handler and the WSGI application.
-[HTTPDHandlerUtils|get_path();get_page_name();static_content();process_post();parse_query_string();bakery();has_to_return_data();build_default_headers()]
+// A request, whatever the server which received it.
+[HTTPDRequest|get_method();get_path();get_headers();get_events();is_data_expected()]
+[RequestPath|from_url();get_path();get_page_name();get_canonical()]
+[RequestHeaders|get_all();get_value();get_content_type();get_content_length();get_accept();get_token()]
+[RequestBody|get_events()]
+[JsonBody]
+[FormBody]
+[MultipartBody]
+[MultipartPart|is_file();is_field();get_name();get_filename();get_mime_type();get_content()]
+[RequestBodyError]
+
+// An answer, whatever the server which sends it.
+[HTTPDAnswer|get_status();get_content();get_mime_type();get_length();get_headers()]
+[ErrorAnswer]
+[FileAnswer]
+[PageAnswer]
+[CacheControl|get_headers()]
+
+// A file of the disk, and the dynamic pages of an application.
+[StaticFile|get_path();exists();is_folder();is_readable();get_mime_type();get_size();get_content()]
+[PageSet|add();remove();bake()]
 
 // The security policy: blacklists, temporary ban and signed URL verification.
 [HTTPDPolicy|configure();check();check_file();finalize_html()]
@@ -54,17 +73,40 @@
 [http.server.ThreadingHTTPServer {bg:purple}]^[BaseHTTPDServer]
 [http.server.BaseHTTPRequestHandler {bg:purple}]^[HTTPDHandler]
 
-[BaseHTTPDServer]-1>[BaseResponseRecipe]
+[BaseHTTPDServer]-1>[PageSet]
 [BaseHTTPDServer]-1>[HTTPDPolicy]
 
 [BaseResponseRecipe]-1>[HTMLTree {bg:purple}]
 [BaseResponseRecipe]-1>[HTTPDStatus]
 
 [HTTPDHandler]->[BaseHTTPDServer]
-[HTTPDHandler]-1>[HTTPDHandlerUtils]
+[HTTPDHandler]->[HTTPDRequest]
+[HTTPDHandler]->[HTTPDAnswer]
 
-[HTTPDHandlerUtils]-1>[HTTPDStatus]
-[HTTPDHandlerUtils]->[FileAccessChecker]
+[HTTPDRequest]-1>[RequestPath]
+[HTTPDRequest]-1>[RequestHeaders]
+[HTTPDRequest]->[RequestBody]
+[RequestBody]^[JsonBody]
+[RequestBody]^[FormBody]
+[RequestBody]^[MultipartBody]
+[MultipartBody]-*>[MultipartPart]
+[RequestBody]->[RequestBodyError]
+[ValueError {bg:purple}]^[RequestBodyError]
+
+[HTTPDAnswer]^[ErrorAnswer]
+[HTTPDAnswer]^[FileAnswer]
+[HTTPDAnswer]^[PageAnswer]
+[HTTPDAnswer]-1>[HTTPDStatus]
+[HTTPDAnswer]-0..1>[CacheControl]
+[FileAnswer]->[StaticFile]
+[PageAnswer]->[BaseResponseRecipe]
+[PageAnswer]->[HTTPDRequest]
+
+[PageSet]-*>[BaseResponseRecipe]
+[PageSet]->[PageAnswer]
+[PageSet]->[ErrorAnswer]
+
+[StaticFile]->[FileAccessChecker]
 [FileAccessChecker]-1>[UnixPermissions]
 
 [Blacklist]^[BlackListAgent]
@@ -77,5 +119,7 @@
 
 [HTTPDStatus]->[HTTPDValueError]
 
-[WSGIApplication {bg:purple}]-1>[HTTPDHandlerUtils]
+[WSGIApplication {bg:purple}]-1>[PageSet]
+[WSGIApplication {bg:purple}]->[HTTPDRequest]
+[WSGIApplication {bg:purple}]->[HTTPDAnswer]
 [WSGIApplication {bg:purple}]-1>[HTTPDPolicy]

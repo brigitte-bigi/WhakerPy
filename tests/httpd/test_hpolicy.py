@@ -37,8 +37,8 @@ import tempfile
 import time
 import unittest
 
-from whakerpy.httpd.hutils import HTTPDHandlerUtils
 from whakerpy.httpd.hpolicy import HTTPDPolicy
+from whakerpy.httpd.request import RequestPath
 from whakerpy.httpd.hsignedurl import SignedURL
 
 # ---------------------------------------------------------------------------
@@ -805,7 +805,7 @@ class TestHTTPDPolicy(unittest.TestCase):
             self.assertTrue(link.endswith("&lang=fr"), link)
             # The server decodes the path before it checks the signature.
             query = link.split("?")[1]
-            requested_path = HTTPDHandlerUtils.filter_path(link)[0]
+            requested_path = RequestPath.from_url(link).get_path()
             self.assertTrue(self.policy.check(requested_path, query, {}, "")[0], path)
 
     # -----------------------------------------------------------------------
@@ -820,7 +820,7 @@ class TestHTTPDPolicy(unittest.TestCase):
                 self.assertTrue(signed_link.startswith(folder + "?ts="), signed_link)
                 # The server adds the default page before it checks the signature.
                 path, query = signed_link.split("#")[0].split("?")
-                requested_path = HTTPDHandlerUtils.filter_path(path, default_page)[0]
+                requested_path = RequestPath.from_url(path, default_page).get_path()
                 self.assertTrue(self.policy.check(requested_path, query, {}, "")[0], signed_link)
 
     # -----------------------------------------------------------------------

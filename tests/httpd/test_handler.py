@@ -38,9 +38,19 @@ import types
 import unittest
 import threading
 from io import BytesIO
+from urllib.parse import urlencode
 
-from whakerpy.httpd import HTTPDHandlerUtils
 from whakerpy.httpd import BaseResponseRecipe
+from whakerpy.httpd import CacheControl
+from whakerpy.httpd import FileAnswer
+from whakerpy.httpd import FormBody
+from whakerpy.httpd import HTTPDAnswer
+from whakerpy.httpd import HTTPDPolicy
+from whakerpy.httpd import HTTPDRequest
+from whakerpy.httpd import PageSet
+from whakerpy.httpd import RequestHeaders
+from whakerpy.httpd import RequestPath
+from whakerpy.httpd import StaticFile
 from whakerpy.httpd.hstatus import HTTPDStatus
 
 # ---------------------------------------------------------------------------
@@ -48,49 +58,101 @@ from whakerpy.httpd.hstatus import HTTPDStatus
 
 class TestHTTPDHandler(unittest.TestCase):
 
+    @staticmethod
+    def post(headers: dict, body: bytes) -> HTTPDRequest:
+        """Return a POST request with the given headers and body."""
+        return HTTPDRequest("POST", RequestPath("/page.html"), RequestHeaders(headers), "", BytesIO(body))
+
+    # ---------------------------------------------------------------------------
+
+    @staticmethod
+    def bake(pages: dict, page_name: str, headers: dict, events: dict, is_data: bool = False) -> tuple:
+        """Return the content and the status of the answer of a page.
+
+        :param pages: (dict) key=page name, value=page
+        :param page_name: (str) Name of the requested page
+        :param headers: (dict) Headers of the request
+        :param events: (dict) Events of the request, if it is not a request of data
+        :param is_data: (bool) True to request the data of the page
+        :return: (tuple) Content and status
+
+        """
+        page_set = PageSet()
+        page_set.update(pages)
+        method = "GET"
+        if is_data is True:
+            method = "POST"
+            headers = {"Accept": "application/json"}
+        path = RequestPath("/" + page_name)
+        answer = page_set.bake(HTTPDRequest(method, path, RequestHeaders(headers), urlencode(events)))
+        return answer.get_content(), answer.get_status()
+
+    # ---------------------------------------------------------------------------
+
+    @staticmethod
+    def refuse(path: str, user_agent: str = "Firefox") -> tuple:
+        """Return the content and the status of the answer to a refused request."""
+        policy = HTTPDPolicy()
+        policy.configure({"blacklist": ["SomeBot"],
+                          "signedurl": {"secret": "a-secret", "ttl": 60,
+                                        "protect": [{"prefix": "/protected", "suffix": ".html"}],
+                                        "querykeys": {"ts": "ts", "sig": "sig"}}})
+        allowed, content, status, mime_type = policy.check(path, "", {"User-Agent": user_agent}, "")
+        return content, status
+
+    # ---------------------------------------------------------------------------
+
+    @staticmethod
+    def file_headers(filename: str, keeper: str = CacheControl.NONE) -> list:
+        """Return the headers of the answer of a file."""
+        mime_type = StaticFile(filename).get_mime_type()
+        return HTTPDAnswer(200, b"", mime_type, CacheControl(keeper)).get_headers()
+
+    # ---------------------------------------------------------------------------
+
     def test_filter_path(self):
         default_path = "index.html"
 
         # Correct path
         path = "/documents/hello.html"
-        filepath, page_name = HTTPDHandlerUtils.filter_path(path, default_path)
-        self.assertEqual(filepath, path)
-        self.assertEqual(page_name, "hello.html")
+        request_path = RequestPath.from_url(path, default_path)
+        self.assertEqual(request_path.get_path(), path)
+        self.assertEqual(request_path.get_page_name(), "hello.html")
 
         # Path ending with '/'
         path = "/documents/"
-        filepath, page_name = HTTPDHandlerUtils.filter_path(path, default_path)
-        self.assertEqual(filepath, "/documents/index.html")
-        self.assertEqual(page_name, default_path)
+        request_path = RequestPath.from_url(path, default_path)
+        self.assertEqual(request_path.get_path(), "/documents/index.html")
+        self.assertEqual(request_path.get_page_name(), default_path)
 
         # Other path ending with '/'
         path = "http://localhost:8080/documents/"
-        filepath, page_name = HTTPDHandlerUtils.filter_path(path, default_path)
-        self.assertEqual(filepath, "http://localhost:8080/documents/index.html")
-        self.assertEqual(page_name, default_path)
+        request_path = RequestPath.from_url(path, default_path)
+        self.assertEqual(request_path.get_path(), "http://localhost:8080/documents/index.html")
+        self.assertEqual(request_path.get_page_name(), default_path)
 
         # Path ending with '/' with query string
         path = "/home/user/documents/?wexa_color=light"
-        filepath, page_name = HTTPDHandlerUtils.filter_path(path, default_path)
-        self.assertEqual(filepath, "/home/user/documents/index.html")
-        self.assertEqual(page_name, default_path)
+        request_path = RequestPath.from_url(path, default_path)
+        self.assertEqual(request_path.get_path(), "/home/user/documents/index.html")
+        self.assertEqual(request_path.get_page_name(), default_path)
 
         # Existing path, not ending by '/'... is invalid.
         path = os.getcwd()
-        filepath, page_name = HTTPDHandlerUtils.filter_path(path, default_path)
-        self.assertEqual(filepath, path)
-        self.assertEqual(page_name, default_path)
+        request_path = RequestPath.from_url(path, default_path)
+        self.assertEqual(request_path.get_path(), path)
+        self.assertEqual(request_path.get_page_name(), default_path)
 
         # Non-existing path, not ending by '/'... is invalid
         path = "/home/user/documents"
-        filepath, page_name = HTTPDHandlerUtils.filter_path(path, default_path)
-        self.assertEqual(filepath, path)
-        self.assertEqual(page_name, default_path)
+        request_path = RequestPath.from_url(path, default_path)
+        self.assertEqual(request_path.get_path(), path)
+        self.assertEqual(request_path.get_page_name(), default_path)
 
         # No path
-        filepath, page_name = HTTPDHandlerUtils.filter_path("", default_path)
-        self.assertEqual(filepath, "/index.html")
-        self.assertEqual(page_name, default_path)
+        request_path = RequestPath.from_url("", default_path)
+        self.assertEqual(request_path.get_path(), "/index.html")
+        self.assertEqual(request_path.get_page_name(), default_path)
 
     # ---------------------------------------------------------------------------
 
@@ -99,7 +161,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
         # empty path
         path = ""
-        mime_type = HTTPDHandlerUtils.get_mime_type(path)
+        mime_type = StaticFile(path).get_mime_type()
         self.assertEqual(mime_type, default_value)
 
         # basic files
@@ -114,17 +176,17 @@ class TestHTTPDHandler(unittest.TestCase):
         ]
 
         for file, correct_type in paths:
-            guess_type = HTTPDHandlerUtils.get_mime_type(file)
+            guess_type = StaticFile(file).get_mime_type()
             self.assertEqual(guess_type, correct_type)
 
         # full path
         path = "/application/documents/dark.css"
-        mime_type = HTTPDHandlerUtils.get_mime_type(path)
+        mime_type = StaticFile(path).get_mime_type()
         self.assertEqual(mime_type, "text/css")
 
         # wrong path
         path = '/application/documents'
-        mime_type = HTTPDHandlerUtils.get_mime_type(path)
+        mime_type = StaticFile(path).get_mime_type()
         self.assertEqual(mime_type, default_value)
 
     # ---------------------------------------------------------------------------
@@ -135,27 +197,25 @@ class TestHTTPDHandler(unittest.TestCase):
         # wrong header parameter type
         header = 92
         with self.assertRaises(TypeError):
-            HTTPDHandlerUtils(header, path)
+            RequestHeaders(header)
 
         # file doesn't exist
-        header = {'CONTENT_TYPE': "text/html"}
-        handler_utils = HTTPDHandlerUtils(header, path)
-        content, status = handler_utils.static_content(path)
+        answer = FileAnswer(StaticFile(path))
+        content, status = answer.get_content(), answer.get_status()
         self.assertEqual(status, 404)
         self.assertEqual(type(content), bytes)
 
         # file is a folder
         path = os.getcwd()
-        handler_utils = HTTPDHandlerUtils(header, path)
-        content, status = handler_utils.static_content(path)
+        answer = FileAnswer(StaticFile(path))
+        content, status = answer.get_content(), answer.get_status()
         self.assertEqual(status, 403)
         self.assertEqual(type(content), bytes)
 
         # correct case
         path = os.path.join(os.getcwd(), __file__)
-        header['CONTENT_TYPE'] = "application/x-python-code"
-        handler_utils = HTTPDHandlerUtils(header, path)
-        content, status = handler_utils.static_content(path)
+        answer = FileAnswer(StaticFile(path))
+        content, status = answer.get_content(), answer.get_status()
         self.assertEqual(status, 200)
         self.assertEqual(type(content), bytes)
 
@@ -168,8 +228,8 @@ class TestHTTPDHandler(unittest.TestCase):
         self.addCleanup(os.remove, path)
         os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
 
-        handler_utils = HTTPDHandlerUtils({'CONTENT_TYPE': "text/css"}, path)
-        content, status = handler_utils.static_content(path)
+        answer = FileAnswer(StaticFile(path))
+        content, status = answer.get_content(), answer.get_status()
         self.assertEqual(status, 403)
         self.assertEqual(type(content), bytes)
 
@@ -184,71 +244,71 @@ class TestHTTPDHandler(unittest.TestCase):
         with open(path, "wb") as fp:
             fp.write(expected)
 
-        handler_utils = HTTPDHandlerUtils({'CONTENT_TYPE': "text/plain"}, path)
-        content, status = handler_utils.static_content(path)
+        answer = FileAnswer(StaticFile(path))
+        content, status = answer.get_content(), answer.get_status()
         self.assertEqual(status, 200)
         self.assertEqual(content, expected)
 
     # ---------------------------------------------------------------------------
 
     def test_get_path_and_page_name(self):
-        handler_utils = HTTPDHandlerUtils({}, "/documents/hello.html")
-        self.assertEqual(handler_utils.get_path(), "/documents/hello.html")
-        self.assertEqual(handler_utils.get_page_name(), "hello.html")
+        request_path = RequestPath("/documents/hello.html")
+        self.assertEqual(request_path.get_path(), "/documents/hello.html")
+        self.assertEqual(request_path.get_page_name(), "hello.html")
 
     # ---------------------------------------------------------------------------
 
     def test_has_to_return_data(self):
-        self.assertTrue(HTTPDHandlerUtils.has_to_return_data("application/json"))
-        self.assertTrue(HTTPDHandlerUtils.has_to_return_data("image/png"))
-        self.assertTrue(HTTPDHandlerUtils.has_to_return_data("video/mp4"))
-        self.assertTrue(HTTPDHandlerUtils.has_to_return_data("audio/mpeg"))
-        self.assertTrue(HTTPDHandlerUtils.has_to_return_data("application/ogg"))
-        self.assertFalse(HTTPDHandlerUtils.has_to_return_data("text/html"))
+        self.assertTrue(self.post({"Accept": "application/json"}, b"").is_data_expected())
+        self.assertTrue(self.post({"Accept": "image/png"}, b"").is_data_expected())
+        self.assertTrue(self.post({"Accept": "video/mp4"}, b"").is_data_expected())
+        self.assertTrue(self.post({"Accept": "audio/mpeg"}, b"").is_data_expected())
+        self.assertTrue(self.post({"Accept": "application/ogg"}, b"").is_data_expected())
+        self.assertFalse(self.post({"Accept": "text/html"}, b"").is_data_expected())
 
     # ---------------------------------------------------------------------------
 
     def test_parse_query_string(self):
-        self.assertEqual(HTTPDHandlerUtils.parse_query_string(""), dict())
-        self.assertEqual(HTTPDHandlerUtils.parse_query_string(None), dict())
+        self.assertEqual(FormBody("").get_events(), dict())
+        self.assertEqual(HTTPDRequest("GET", RequestPath("/"), RequestHeaders({})).get_events(), dict())
         self.assertEqual(
-            HTTPDHandlerUtils.parse_query_string("a=1&b=2"),
+            FormBody("a=1&b=2").get_events(),
             {"a": "1", "b": "2"})
         self.assertEqual(
-            HTTPDHandlerUtils.parse_query_string("a="),
+            FormBody("a=").get_events(),
             {"a": ""})
 
     # ---------------------------------------------------------------------------
 
     def test_canonical_path(self):
-        self.assertEqual(HTTPDHandlerUtils.canonical_path("/index.html"), "/index.html")
-        self.assertEqual(HTTPDHandlerUtils.canonical_path("index.html"), "/index.html")
-        self.assertEqual(HTTPDHandlerUtils.canonical_path("//wp-admin"), "/wp-admin")
-        self.assertEqual(HTTPDHandlerUtils.canonical_path("/./wp-admin"), "/wp-admin")
-        self.assertEqual(HTTPDHandlerUtils.canonical_path("/x/../wp-admin"), "/wp-admin")
-        self.assertEqual(HTTPDHandlerUtils.canonical_path("/../../etc/passwd"), "/etc/passwd")
-        self.assertEqual(HTTPDHandlerUtils.canonical_path("/a/b/../c.html"), "/a/c.html")
+        self.assertEqual(RequestPath("/index.html").get_canonical(), "/index.html")
+        self.assertEqual(RequestPath("index.html").get_canonical(), "/index.html")
+        self.assertEqual(RequestPath("//wp-admin").get_canonical(), "/wp-admin")
+        self.assertEqual(RequestPath("/./wp-admin").get_canonical(), "/wp-admin")
+        self.assertEqual(RequestPath("/x/../wp-admin").get_canonical(), "/wp-admin")
+        self.assertEqual(RequestPath("/../../etc/passwd").get_canonical(), "/etc/passwd")
+        self.assertEqual(RequestPath("/a/b/../c.html").get_canonical(), "/a/c.html")
         with self.assertRaises(TypeError):
-            HTTPDHandlerUtils.canonical_path(123)
+            RequestPath(123).get_canonical()
 
     # ---------------------------------------------------------------------------
 
     def test_blacklisted_page_answer(self):
-        content, status = HTTPDHandlerUtils.blacklisted_page_answer()
+        content, status = self.refuse("/index.html", "SomeBot")
         self.assertEqual(status.code, 403)
         self.assertEqual(content, b"")
 
     # ---------------------------------------------------------------------------
 
     def test_signed_url_page_answer(self):
-        content, status = HTTPDHandlerUtils.signed_url_page_answer()
+        content, status = self.refuse("/protected.html")
         self.assertEqual(status.code, 404)
         self.assertIsInstance(content, bytes)
 
     # ---------------------------------------------------------------------------
 
     def test_invalid_path_page_answer(self):
-        content, status = HTTPDHandlerUtils.invalid_path_page_answer()
+        content, status = self.refuse("/index\x00.html")
         self.assertEqual(status.code, 400)
         self.assertIn(b"The path of the request contains a null character.", content)
 
@@ -259,14 +319,14 @@ class TestHTTPDHandler(unittest.TestCase):
             yield b"hello "
             yield b"world"
 
-        total_size, new_iterator = HTTPDHandlerUtils.getsize_from_iterator(gen())
-        self.assertEqual(total_size, 11)
-        self.assertEqual(b"".join(new_iterator), b"hello world")
+        answer = HTTPDAnswer(200, gen(), length=11)
+        self.assertEqual(answer.get_length(), 11)
+        self.assertEqual(b"".join(answer.get_content()), b"hello world")
 
     # ---------------------------------------------------------------------------
 
     def test_build_default_headers_no_cache(self):
-        headers = dict(HTTPDHandlerUtils.build_default_headers("style.css"))
+        headers = dict(self.file_headers("style.css"))
         self.assertEqual(headers["Content-Type"], "text/css")
         self.assertEqual(headers["Cache-Control"], "no-cache,no-store,must-revalidate,max-age=0")
         self.assertEqual(headers["Pragma"], "no-cache")
@@ -275,8 +335,7 @@ class TestHTTPDHandler(unittest.TestCase):
     # ---------------------------------------------------------------------------
 
     def test_build_default_headers_browser_cache(self):
-        headers = dict(HTTPDHandlerUtils.build_default_headers(
-            "style.css", browser_cache=True, varnish=True))
+        headers = dict(self.file_headers("style.css", CacheControl.ALL))
         self.assertEqual(headers["Content-Type"], "text/css")
         self.assertNotIn("Cache-Control", headers)
 
@@ -287,34 +346,34 @@ class TestHTTPDHandler(unittest.TestCase):
             yield b"abcd"
             yield b"ef"
 
-        headers = dict(HTTPDHandlerUtils.build_default_headers("data.bin", content=gen()))
+        headers = dict(HTTPDAnswer(200, gen(), StaticFile("data.bin").get_mime_type(), length=6).get_headers())
         self.assertEqual(headers["Content-Length"], "6")
 
     # ---------------------------------------------------------------------------
 
     def test_build_default_headers_with_mime_type(self):
-        headers = dict(HTTPDHandlerUtils.build_default_headers("absent.txt", mime_type="text/html"))
+        headers = dict(HTTPDAnswer(404, b"", "text/html").get_headers())
         self.assertEqual(headers["Content-Type"], "text/html")
 
     # ---------------------------------------------------------------------------
 
     def test_build_default_headers_without_mime_type(self):
-        headers = dict(HTTPDHandlerUtils.build_default_headers("absent.txt", mime_type=None))
+        headers = dict(self.file_headers("absent.txt"))
         self.assertEqual(headers["Content-Type"], "text/plain")
 
     # ---------------------------------------------------------------------------
 
     def test_process_post_get_method_in_wsgi_environ_is_ignored(self):
-        handler_utils = HTTPDHandlerUtils({"REQUEST_METHOD": "GET"}, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(b""))
+        headers = RequestHeaders({"REQUEST_METHOD": "GET"})
+        request = HTTPDRequest("GET", RequestPath("/page.html"), headers, "", BytesIO(b""))
+        events, accept = request.get_events(), headers.get_accept()
         self.assertEqual(events, dict())
         self.assertEqual(accept, "text/html")
 
     # ---------------------------------------------------------------------------
 
     def test_process_post_no_content_type(self):
-        handler_utils = HTTPDHandlerUtils({}, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(b""))
+        events = self.post({}, b"").get_events()
         self.assertEqual(events, dict())
 
     # ---------------------------------------------------------------------------
@@ -323,8 +382,7 @@ class TestHTTPDHandler(unittest.TestCase):
         body = b"name=Brigitte&city=Aix"
         headers = {"Content-Type": "application/x-www-form-urlencoded",
                    "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events, {"name": "Brigitte", "city": "Aix"})
 
     # ---------------------------------------------------------------------------
@@ -334,8 +392,7 @@ class TestHTTPDHandler(unittest.TestCase):
         body = json.dumps({"a": 1, "b": "two"}).encode("utf-8")
         headers = {"Content-Type": "application/json",
                    "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events, {"a": 1, "b": "two"})
 
     # ---------------------------------------------------------------------------
@@ -344,9 +401,9 @@ class TestHTTPDHandler(unittest.TestCase):
         body = b"{not valid json"
         headers = {"Content-Type": "application/json",
                    "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+        request = self.post(headers, body)
         with self.assertRaises(ValueError):
-            handler_utils.process_post(BytesIO(body))
+            request.get_events()
 
     # ---------------------------------------------------------------------------
 
@@ -355,9 +412,9 @@ class TestHTTPDHandler(unittest.TestCase):
         headers = {"Content-Type": "application/json",
                    "Content-Length": str(len(body)),
                    "X-Auth-Token": "Bearer abc123"}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+        request = self.post(headers, body)
         with self.assertRaises(ValueError):
-            handler_utils.process_post(BytesIO(body))
+            request.get_events()
 
     # ---------------------------------------------------------------------------
 
@@ -366,9 +423,9 @@ class TestHTTPDHandler(unittest.TestCase):
             with self.subTest(body=body):
                 headers = {"Content-Type": "application/json",
                            "Content-Length": str(len(body))}
-                handler_utils = HTTPDHandlerUtils(headers, "/page.html")
+                request = self.post(headers, body)
                 with self.assertRaises(ValueError):
-                    handler_utils.process_post(BytesIO(body))
+                    request.get_events()
 
     # ---------------------------------------------------------------------------
 
@@ -376,8 +433,7 @@ class TestHTTPDHandler(unittest.TestCase):
         body = b'{"upload_file": "x"}'
         headers = {"Content-Type": "application/json",
                    "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events, {"upload_file": "x"})
 
     # ---------------------------------------------------------------------------
@@ -386,8 +442,7 @@ class TestHTTPDHandler(unittest.TestCase):
         body = b"a=1"
         headers = {"Content-Type": "application/x-www-form-urlencoded",
                    "Content-Length": "-1"}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events, dict())
 
     # ---------------------------------------------------------------------------
@@ -396,8 +451,7 @@ class TestHTTPDHandler(unittest.TestCase):
         body = b'{"a": 1}'
         headers = {"Content-Type": "application/json",
                    "Content-Length": "abc"}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events, dict())
 
     # ---------------------------------------------------------------------------
@@ -407,8 +461,7 @@ class TestHTTPDHandler(unittest.TestCase):
         headers = {"Content-Type": "application/x-www-form-urlencoded",
                    "Content-Length": str(len(body)),
                    "X-Auth-Token": "Bearer abc123"}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["token"], "abc123")
 
     # ---------------------------------------------------------------------------
@@ -418,9 +471,9 @@ class TestHTTPDHandler(unittest.TestCase):
         headers = {"Content-Type": "application/x-www-form-urlencoded",
                    "Content-Length": str(len(body)),
                    "Accept": "text/html,application/xhtml+xml"}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
-        self.assertEqual(accept, "text/html")
+        request = self.post(headers, body)
+        events = request.get_events()
+        self.assertEqual(request.get_headers().get_accept(), "text/html")
 
     # ---------------------------------------------------------------------------
 
@@ -429,9 +482,9 @@ class TestHTTPDHandler(unittest.TestCase):
         headers = {"Content-Type": "application/json",
                    "Content-Length": str(len(body)),
                    "Accept": "application/json"}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
-        self.assertEqual(accept, "application/json")
+        request = self.post(headers, body)
+        events = request.get_events()
+        self.assertEqual(request.get_headers().get_accept(), "application/json")
 
     # ---------------------------------------------------------------------------
 
@@ -447,8 +500,7 @@ class TestHTTPDHandler(unittest.TestCase):
             "------WebKitFormBoundaryABC--\r\n"
         ).encode("utf-8")
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["filename"], "hello.txt")
         self.assertEqual(events["upload_file"]["mime_type"], "text/plain")
         self.assertEqual(events["upload_file"]["file_content"], "Hello World")
@@ -468,8 +520,7 @@ class TestHTTPDHandler(unittest.TestCase):
         footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
         body = header_part + binary_payload + footer_part
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["filename"], "img.bin")
         self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
         self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
@@ -489,8 +540,7 @@ class TestHTTPDHandler(unittest.TestCase):
         footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
         body = header_part + binary_payload + footer_part
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["filename"], "été.bin")
         self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
         self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
@@ -509,9 +559,9 @@ class TestHTTPDHandler(unittest.TestCase):
         footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
         body = header_part + binary_payload + footer_part
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        request = self.post(headers, body)
         with self.assertRaises(ValueError):
-            handler_utils.process_post(BytesIO(body))
+            request.get_events()
 
     # ---------------------------------------------------------------------------
 
@@ -527,14 +577,14 @@ class TestHTTPDHandler(unittest.TestCase):
         binary_payload = bytes([0, 1, 2, 255, 254, 253])
         body = header_part + binary_payload
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
+        request = self.post(headers, body)
         with self.assertRaises(ValueError):
-            handler_utils.process_post(BytesIO(body))
+            request.get_events()
 
     # ---------------------------------------------------------------------------
 
     def test_bakery_page_not_found(self):
-        content, status = HTTPDHandlerUtils.bakery(dict(), "missing.html", {}, {})
+        content, status = self.bake(dict(), "missing.html", {}, {})
         self.assertEqual(status.code, 404)
         self.assertIsInstance(content, bytes)
 
@@ -543,7 +593,7 @@ class TestHTTPDHandler(unittest.TestCase):
     def test_bakery_returns_html_content(self):
         page = BaseResponseRecipe(name="index.html")
         pages = {"index.html": page}
-        content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {})
+        content, status = self.bake(pages, "index.html", {}, {})
         self.assertIsInstance(content, bytes)
         self.assertEqual(status.code, page.status.code)
 
@@ -553,8 +603,8 @@ class TestHTTPDHandler(unittest.TestCase):
         page = BaseResponseRecipe(name="index.html")
         page._data = {"key": "value"}
         pages = {"index.html": page}
-        content, status = HTTPDHandlerUtils.bakery(
-            pages, "index.html", {}, {}, has_to_return_data=True)
+        content, status = self.bake(
+            pages, "index.html", {}, {}, is_data=True)
         self.assertEqual(content, b'{"key": "value"}')
         self.assertEqual(page.get_data(), "{}")  # reset after baking
 
@@ -568,7 +618,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
         page = PlainIntStatusRecipe(name="index.html")
         pages = {"index.html": page}
-        content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {})
+        content, status = self.bake(pages, "index.html", {}, {})
         self.assertIsInstance(status, HTTPDStatus)
         self.assertEqual(status.code, 205)
 
@@ -583,13 +633,13 @@ class TestHTTPDHandler(unittest.TestCase):
                 return False
 
         pages = {"index.html": OnceRecipe(name="index.html")}
-        HTTPDHandlerUtils.bakery(pages, "index.html", {}, {"set": "value"})
+        self.bake(pages, "index.html", {}, {"set": "value"})
         # Nothing is set by this request: the answer has what was set before.
-        content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {}, has_to_return_data=True)
+        content, status = self.bake(pages, "index.html", {}, {}, is_data=True)
         self.assertEqual(status.code, 201)
         self.assertEqual(content, b'{"key": "value"}')
         # The data are sent only once.
-        content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {}, has_to_return_data=True)
+        content, status = self.bake(pages, "index.html", {}, {}, is_data=True)
         self.assertEqual(content, b"{}")
 
     # ---------------------------------------------------------------------------
@@ -603,14 +653,14 @@ class TestHTTPDHandler(unittest.TestCase):
                 else:
                     # Another request is answered during this one.
                     args = (pages, "index.html", {}, {"set": "value"})
-                    thread = threading.Thread(target=HTTPDHandlerUtils.bakery, args=args)
+                    thread = threading.Thread(target=TestHTTPDHandler.bake, args=args)
                     thread.start()
                     thread.join()
                 return False
 
         page = NestedRecipe(name="index.html")
         pages = {"index.html": page}
-        content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {})
+        content, status = self.bake(pages, "index.html", {}, {})
         self.assertEqual(status.code, 200)
         self.assertEqual(page.status.code, 201)
         self.assertEqual(page.get_data(), '{"key": "value"}')
@@ -619,7 +669,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
     def test_bakery_status_is_not_changed_by_the_next_request(self):
         page = BaseResponseRecipe(name="index.html")
-        content, status = HTTPDHandlerUtils.bakery({"index.html": page}, "index.html", {}, {})
+        content, status = self.bake({"index.html": page}, "index.html", {}, {})
         page.status.code = 404
         self.assertEqual(status.code, 200)
 
@@ -634,7 +684,7 @@ class TestHTTPDHandler(unittest.TestCase):
         page = InvalidStatusRecipe(name="index.html")
         pages = {"index.html": page}
         with self.assertRaises(TypeError):
-            HTTPDHandlerUtils.bakery(pages, "index.html", {}, {})
+            self.bake(pages, "index.html", {}, {})
 
     # ---------------------------------------------------------------------------
 
@@ -642,19 +692,19 @@ class TestHTTPDHandler(unittest.TestCase):
         page = BaseResponseRecipe(name="index.html")
         page._data = {"key": "value"}
         pages = {"index.html": page}
-        content, status = HTTPDHandlerUtils.bakery(pages, "index.html", {}, {})
+        content, status = self.bake(pages, "index.html", {}, {})
         self.assertTrue(content.startswith(b"<!DOCTYPE html>"))
 
     # ---------------------------------------------------------------------------
 
     def test_bakery_page_not_found_names_the_page(self):
-        content, status = HTTPDHandlerUtils.bakery(dict(), "missing.html", {}, {})
+        content, status = self.bake(dict(), "missing.html", {}, {})
         self.assertIn(b"Page not found: missing.html", content)
 
     # ---------------------------------------------------------------------------
 
     def test_bakery_page_not_found_escapes_the_page(self):
-        content, status = HTTPDHandlerUtils.bakery(dict(), "<img src=x onerror=alert(1)>.html", {}, {})
+        content, status = self.bake(dict(), "<img src=x onerror=alert(1)>.html", {}, {})
         self.assertEqual(status.code, 404)
         self.assertIn(b"Page not found: &lt;img src=x onerror=alert(1)&gt;.html", content)
         self.assertNotIn(b"<img", content)
@@ -670,43 +720,43 @@ class TestHTTPDHandler(unittest.TestCase):
         page = HeadersRecipe(name="index.html")
         pages = {"index.html": page}
         headers = {"Accept": "text/html"}
-        HTTPDHandlerUtils.bakery(pages, "index.html", headers, {})
+        self.bake(pages, "index.html", headers, {})
         self.assertEqual(page.received_headers, headers)
 
     # ---------------------------------------------------------------------------
 
     def test_constructor_with_a_default_page(self):
-        handler_utils = HTTPDHandlerUtils({}, "/documents/", "home.html")
-        self.assertEqual(handler_utils.get_path(), "/documents/home.html")
-        self.assertEqual(handler_utils.get_page_name(), "home.html")
+        request_path = RequestPath("/documents/", "home.html")
+        self.assertEqual(request_path.get_path(), "/documents/home.html")
+        self.assertEqual(request_path.get_page_name(), "home.html")
 
     # ---------------------------------------------------------------------------
 
     def test_filter_path_query_with_a_question_mark(self):
-        filepath, page_name = HTTPDHandlerUtils.filter_path("/page.html?next=/a?b")
-        self.assertEqual(filepath, "/page.html")
-        self.assertEqual(page_name, "page.html")
+        request_path = RequestPath.from_url("/page.html?next=/a?b")
+        self.assertEqual(request_path.get_path(), "/page.html")
+        self.assertEqual(request_path.get_page_name(), "page.html")
 
     # ---------------------------------------------------------------------------
 
     def test_parse_query_string_field_without_value(self):
-        self.assertEqual(HTTPDHandlerUtils.parse_query_string("a"), {"a": ""})
+        self.assertEqual(FormBody("a").get_events(), {"a": ""})
         self.assertEqual(
-            HTTPDHandlerUtils.parse_query_string("a&b=&c=1"),
+            FormBody("a&b=&c=1").get_events(),
             {"a": "", "b": "", "c": "1"})
 
     # ---------------------------------------------------------------------------
 
     def test_signed_url_page_answer_gives_the_reason(self):
-        content, status = HTTPDHandlerUtils.signed_url_page_answer()
+        content, status = self.refuse("/protected.html")
         self.assertIn(b"This page URL is invalid or has expired.", content)
 
     # ---------------------------------------------------------------------------
 
     def test_static_content_not_found_names_the_file_only(self):
-        handler_utils = HTTPDHandlerUtils({}, "/example.html")
         with self.assertLogs(level="ERROR"):
-            content, status = handler_utils.static_content("/no/such/folder/example.html")
+            answer = FileAnswer(StaticFile("/no/such/folder/example.html"))
+        content, status = answer.get_content(), answer.get_status()
         self.assertEqual(status.code, 404)
         self.assertIn(b"File not found: example.html", content)
         self.assertNotIn(b"/no/such/folder", content)
@@ -714,9 +764,9 @@ class TestHTTPDHandler(unittest.TestCase):
     # ---------------------------------------------------------------------------
 
     def test_static_content_not_found_escapes_the_file(self):
-        handler_utils = HTTPDHandlerUtils({}, "/example.html")
         with self.assertLogs(level="ERROR"):
-            content, status = handler_utils.static_content("<img src=x onerror=alert(1)>.txt")
+            answer = FileAnswer(StaticFile("<img src=x onerror=alert(1)>.txt"))
+        content, status = answer.get_content(), answer.get_status()
         self.assertEqual(status.code, 404)
         self.assertIn(b"File not found: &lt;img src=x onerror=alert(1)&gt;.txt", content)
         self.assertNotIn(b"<img", content)
@@ -731,9 +781,9 @@ class TestHTTPDHandler(unittest.TestCase):
         self.addCleanup(os.remove, path)
         os.chmod(path, stat.S_IRGRP | stat.S_IROTH)
 
-        handler_utils = HTTPDHandlerUtils({}, path)
         with self.assertLogs(level="ERROR"):
-            content, status = handler_utils.static_content(path)
+            answer = FileAnswer(StaticFile(path))
+        content, status = answer.get_content(), answer.get_status()
         self.assertEqual(status.code, 500)
         self.assertIsInstance(content, bytes)
         self.assertIn(b"Permission denied", content)
@@ -750,8 +800,8 @@ class TestHTTPDHandler(unittest.TestCase):
             fp.truncate(100 * 1024 * 1024)
         os.chmod(path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
 
-        handler_utils = HTTPDHandlerUtils({}, path)
-        content, status = handler_utils.static_content(path)
+        answer = FileAnswer(StaticFile(path))
+        content, status = answer.get_content(), answer.get_status()
         self.assertEqual(status.code, 200)
         self.assertIsInstance(content, types.GeneratorType)
         size = 0
@@ -765,8 +815,7 @@ class TestHTTPDHandler(unittest.TestCase):
         body = b"a&b=&c=1"
         headers = {"Content-Type": "application/x-www-form-urlencoded",
                    "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events, {"a": "", "b": "", "c": "1"})
 
     # ---------------------------------------------------------------------------
@@ -775,8 +824,7 @@ class TestHTTPDHandler(unittest.TestCase):
         body = b"a=1&b=2"
         headers = {"Content-Type": "application/x-www-form-urlencoded",
                    "Content-Length": "3"}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events, {"a": "1"})
 
     # ---------------------------------------------------------------------------
@@ -787,9 +835,9 @@ class TestHTTPDHandler(unittest.TestCase):
                    "CONTENT_LENGTH": str(len(body)),
                    "HTTP_ACCEPT": "application/json",
                    "HTTP_X_AUTH_TOKEN": "Bearer abc123"}
-        handler_utils = HTTPDHandlerUtils(headers, "/page.html")
-        events, accept = handler_utils.process_post(BytesIO(body))
-        self.assertEqual(accept, "application/json")
+        request = self.post(headers, body)
+        events = request.get_events()
+        self.assertEqual(request.get_headers().get_accept(), "application/json")
         self.assertEqual(events, {"token": "abc123"})
 
     # ---------------------------------------------------------------------------
@@ -806,8 +854,7 @@ class TestHTTPDHandler(unittest.TestCase):
             "------WebKitFormBoundaryABC--\r\n"
         ).encode("utf-8")
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["filename"], "hello.txt")
         self.assertEqual(events["upload_file"]["mime_type"], "text/plain")
         self.assertEqual(events["upload_file"]["file_content"], 'filename="other.txt" Content-Type: text/x')
@@ -826,8 +873,7 @@ class TestHTTPDHandler(unittest.TestCase):
             "------WebKitFormBoundaryABC--\n"
         ).encode("utf-8")
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["filename"], "hello.txt")
         self.assertEqual(events["upload_file"]["mime_type"], "text/plain")
         self.assertEqual(events["upload_file"]["file_content"], "Hello World")
@@ -851,8 +897,7 @@ class TestHTTPDHandler(unittest.TestCase):
         footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
         body = header_part + binary_payload + footer_part
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["filename"], "img.bin")
         self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
         self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
@@ -872,8 +917,7 @@ class TestHTTPDHandler(unittest.TestCase):
         footer_part = "\n------WebKitFormBoundaryABC--\n".encode("utf-8")
         body = header_part + binary_payload + footer_part
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["filename"], "img.bin")
         self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
         self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
@@ -893,8 +937,7 @@ class TestHTTPDHandler(unittest.TestCase):
         footer_part = "\r\n------WebKitFormBoundaryABC--".encode("utf-8")
         body = header_part + binary_payload + footer_part
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["filename"], "img.bin")
         self.assertTrue(events["upload_file"]["file_content"].startswith(binary_payload))
 
@@ -908,14 +951,15 @@ class TestHTTPDHandler(unittest.TestCase):
             'Content-Disposition: form-data; name="file"; filename="img.bin"\r\n'
             "Content-Type: application/octet-stream\r\n"
         ).encode("utf-8")
-        binary_payload = bytes([127, 128, 129])
         footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
-        body = header_part + binary_payload + footer_part
-        headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
-        self.assertEqual(events["upload_file"]["mime_type"], "application/octet-stream")
-        self.assertTrue(events["upload_file"]["file_content"].startswith(bytes([128, 129])))
+        # The beginning of the file can't be found: a part of its content would be lost.
+        for payload in (bytes([127, 128, 129]), b"line 1\r\nline 2"):
+            with self.subTest(payload=payload):
+                body = header_part + payload + footer_part
+                headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
+                request = self.post(headers, body)
+                with self.assertRaises(ValueError):
+                    request.get_events()
 
     # ---------------------------------------------------------------------------
 
@@ -932,8 +976,7 @@ class TestHTTPDHandler(unittest.TestCase):
         footer_part = "\r\n------WebKitFormBoundaryABC--\r\n".encode("utf-8")
         body = header_part + binary_payload + footer_part
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["file_content"], binary_payload)
 
     # ---------------------------------------------------------------------------
@@ -951,8 +994,7 @@ class TestHTTPDHandler(unittest.TestCase):
         footer_part = "\n------WebKitFormBoundaryABC--\n".encode("utf-8")
         body = header_part + binary_payload + footer_part
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["file_content"], binary_payload)
 
     # ---------------------------------------------------------------------------
@@ -969,8 +1011,7 @@ class TestHTTPDHandler(unittest.TestCase):
             "\r\n------WebKitFormBoundaryABC--\r\n"
         ).encode("utf-8")
         headers = {"Content-Type": content_type, "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
+        events = self.post(headers, body).get_events()
         self.assertEqual(events["upload_file"]["file_content"], "line 1\r\nline 2\r\n")
 
     # ---------------------------------------------------------------------------
@@ -999,9 +1040,7 @@ class TestHTTPDHandler(unittest.TestCase):
         """Return the events of a form which is posted with the given body."""
         headers = {"Content-Type": "multipart/form-data; boundary=----WebKitFormBoundaryABC",
                    "Content-Length": str(len(body))}
-        handler_utils = HTTPDHandlerUtils(headers, "/upload")
-        events, accept = handler_utils.process_post(BytesIO(body))
-        return events
+        return TestHTTPDHandler.post(headers, body).get_events()
 
     # ---------------------------------------------------------------------------
 
@@ -1095,20 +1134,20 @@ class TestHTTPDHandler(unittest.TestCase):
         with open(path, "wb") as fp:
             fp.write(expected)
 
-        handler_utils = HTTPDHandlerUtils({}, path)
-        content, status = handler_utils.static_content(path)
+        answer = FileAnswer(StaticFile(path))
+        content, status = answer.get_content(), answer.get_status()
         self.assertEqual(status.code, 200)
         self.assertEqual(content, expected)
 
     # ---------------------------------------------------------------------------
 
     def test_build_default_headers_browser_cache_without_varnish(self):
-        headers = HTTPDHandlerUtils.build_default_headers("style.css", browser_cache=True, varnish=False)
+        headers = self.file_headers("style.css", CacheControl.BROWSER)
         self.assertEqual(headers, [("Content-Type", "text/css"), ("Cache-Control", "private")])
 
     # ---------------------------------------------------------------------------
 
     def test_filter_path_question_mark_in_a_file_name(self):
-        filepath, page_name = HTTPDHandlerUtils.filter_path("/what%3F.html?x=1")
-        self.assertEqual(filepath, "/what?.html")
-        self.assertEqual(page_name, "what?.html")
+        request_path = RequestPath.from_url("/what%3F.html?x=1")
+        self.assertEqual(request_path.get_path(), "/what?.html")
+        self.assertEqual(request_path.get_page_name(), "what?.html")

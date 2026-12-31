@@ -45,6 +45,7 @@ from whakerpy.webapp.webwsgi import WSGIApplication
 from whakerpy.webapp.webconfig import WebSiteData
 from whakerpy.htmlmaker.treenode import HTMLTree
 from whakerpy.httpd.hresponse import BaseResponseRecipe
+from whakerpy.httpd.hstatus import HTTPDStatus
 
 from tests.webapp.derived_applications import DerivedWSGIApplication
 
@@ -1033,6 +1034,134 @@ class TestWSGIApplicationPost(unittest.TestCase):
         self.application(environ, self.start_response)
         self.assertTrue(self.captured_status.startswith("205"))
         self.assertEqual(recipe.received_events, {"unknown": 1})
+
+# ---------------------------------------------------------------------------
+
+
+class _AnswerRecipe(BaseResponseRecipe):
+    """A page whose status and data are the ones given by the events."""
+
+    def _process_events(self, events, **kwargs) -> bool:
+        self._status.code = int(events.get("status", 200))
+        self._data = events
+        return False
+
+# ---------------------------------------------------------------------------
+
+
+class TestWSGIApplicationAnswers(unittest.TestCase):
+    """The whole answer of each request: its status, its headers and its content."""
+
+    HTML = ("Content-Type", "text/html")
+    NEVER_KEPT = [("Cache-Control", "no-cache,no-store,must-revalidate,max-age=0"),
+                  ("Pragma", "no-cache"),
+                  ("Expires", "0")]
+    FORM = "application/x-www-form-urlencoded"
+
+    def setUp(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        site = os.path.join(folder, "site")
+        os.makedirs(os.path.join(site, "folder"))
+        for name, mode in (("style.css", 0o644), ("secret.css", 0o600), (os.path.join("..", "out.css"), 0o644)):
+            filename = os.path.join(site, name)
+            with open(filename, "wb") as fp:
+                fp.write(b"body {}\n")
+            os.chmod(filename, mode)
+        self.application = WSGIApplication(default_path=site)
+        for name in ("index.html", "data.json"):
+            self.application.add_page(name, _AnswerRecipe(name=name))
+
+    # -----------------------------------------------------------------------
+
+    def answer(self, method: str, path: str, content_type: str = None, body: bytes = b"", accept: str = None) -> tuple:
+        """Return the status, the headers and the content of the answer of a request."""
+        path, _, query_string = path.partition("?")
+        environ = make_get_environ(path, query_string)
+        environ["REQUEST_METHOD"] = method
+        environ["CONTENT_LENGTH"] = str(len(body))
+        environ["wsgi.input"] = BytesIO(body)
+        if content_type is not None:
+            environ["CONTENT_TYPE"] = content_type
+        if accept is not None:
+            environ["HTTP_ACCEPT"] = accept
+        sent = list()
+        content = self.application(environ, lambda status, headers: sent.extend((status, headers)))
+        return sent[0], sent[1], b"".join(content)
+
+    # -----------------------------------------------------------------------
+
+    def error(self, status: str, message: str, kept: bool = False) -> tuple:
+        """Return the expected answer of an error page."""
+        headers = [self.HTML]
+        if kept is False:
+            headers = headers + self.NEVER_KEPT
+        return status, headers, HTTPDStatus(int(status[:3])).to_html(encode=True, msg_error=message)
+
+    # -----------------------------------------------------------------------
+
+    def test_answers_of_a_get(self):
+        page = BaseResponseRecipe(name="index.html").bake({}).encode("utf-8")
+        for path, expected in (
+                ("/index.html", ("200 OK", [self.HTML] + self.NEVER_KEPT, page)),
+                ("/", ("200 OK", [self.HTML] + self.NEVER_KEPT, page)),
+                ("/index.html?a=1&status=201", ("201 Created", [self.HTML] + self.NEVER_KEPT, page)),
+                ("/index.html?status=205", ("200 OK", [self.HTML] + self.NEVER_KEPT, page)),
+                ("/data.json", ("200 OK", [("Content-Type", "application/json")] + self.NEVER_KEPT, page)),
+                ("/style.css?a=1", ("200 OK", [("Content-Type", "text/css")], b"body {}\n")),
+                ("/../out.css", ("403 Forbidden", [], b"")),
+                ("/folder", self.error("403 Forbidden", "Folder access is not granted: folder", True)),
+                ("/secret.css",
+                 self.error("403 Forbidden", "Attempted access to non-allowed file: secret.css", True)),
+                ("/folder/", self.error("404 Not Found", "Page not found: index.html")),
+                ("/folder/index.html", self.error("404 Not Found", "Page not found: index.html")),
+                ("/missing.css", self.error("404 Not Found", "Page not found: missing.css")),
+                ("/it's.html", self.error("404 Not Found", "Page not found: it&#x27;s.html")),
+                ("/a\x00.html",
+                 self.error("400 Bad Request", "The path of the request contains a null character.", True))):
+            with self.subTest(path=path):
+                self.assertEqual(expected, self.answer("GET", path))
+                status, headers, content = expected
+                headers = headers + [("Content-Length", str(len(content)))]
+                self.assertEqual((status, headers, b""), self.answer("HEAD", path))
+
+    # -----------------------------------------------------------------------
+
+    def test_answers_of_a_post(self):
+        page = BaseResponseRecipe(name="index.html").bake({}).encode("utf-8")
+        html_headers = [self.HTML] + self.NEVER_KEPT
+        json_headers = [("Content-Type", "application/json")] + self.NEVER_KEPT
+        not_found = self.error("404 Not Found", "Page not found: missing.html")
+        for path, args, expected in (
+                ("/index.html", (self.FORM, b"a=1"), ("200 OK", html_headers, page)),
+                ("/index.html", (self.FORM, b"status=205"), ("205 Reset Content", html_headers, page)),
+                ("/index.html?b=2", (self.FORM, b"a=1", "application/json"), ("200 OK", json_headers, b'{"a": "1"}')),
+                ("/index.html", (self.FORM, b"a=1", "image/png"), ("200 OK", json_headers, b'{"a": "1"}')),
+                ("/data.json", (self.FORM, b"a=1", "application/json"),
+                 ("200 OK", json_headers, b'{"a": "1"}')),
+                ("/style.css", (None, b""), ("200 OK", [("Content-Type", "text/css")], b"body {}\n")),
+                ("/index.html", ("application/json", b"{"),
+                 self.error("400 Bad Request", "The body of the POST request can't be read.")),
+                # The page is searched before the body is read.
+                ("/missing.html", ("application/json", b"{"), not_found),
+                ("/missing.html", (None, b"", "application/json"), not_found)):
+            with self.subTest(path=path, args=args):
+                self.assertEqual(expected, self.answer("POST", path, *args))
+
+    # -----------------------------------------------------------------------
+
+    def test_answer_of_an_unsupported_method(self):
+        expected = self.error("501 Not Implemented", "The method of the request is not supported.", True)
+        self.assertEqual(expected, self.answer("PUT", "/index.html"))
+
+    # -----------------------------------------------------------------------
+
+    def test_accept_header_given_to_the_page(self):
+        recipe = _HeadersRecipe(name="headers.html")
+        self.application.add_page("headers.html", recipe)
+        self.answer("GET", "/headers.html", accept="text/css")
+        self.assertEqual("text/css", recipe.received_headers["Accept"])
+        self.assertEqual("text/css", recipe.received_headers["HTTP_ACCEPT"])
 
 # ---------------------------------------------------------------------------
 

@@ -195,6 +195,19 @@ class BaseResponseRecipe:
 
     # -----------------------------------------------------------------------
 
+    def is_json_data(self) -> bool:
+        """Return True if the current data are sent in the JSON format.
+
+        The data are sent in JSON if they are a dictionary. The format of a
+        string or of bytes is unknown.
+
+        :return: (bool)
+
+        """
+        return isinstance(self._data, dict)
+
+    # -----------------------------------------------------------------------
+
     def reset_data(self) -> None:
         """Clear json data of the response.
         This function has to be called after each response send to the client to avoid overflow problems.

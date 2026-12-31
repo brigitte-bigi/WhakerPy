@@ -26,7 +26,10 @@ It implements **transport, routing, and security policies**.
 | HTML generation | `BaseResponseRecipe` (outside this package) |
 | Security / routing policies | `HTTPDPolicy`, `BlackListAgent`, `BlackListPath`, `BanList`, `SignedURL` |
 | Static file access control | `FileAccessChecker`, `UnixPermissions` |
-| Utilities / helpers | `HTTPDHandlerUtils`, `HTTPDStatus` |
+| What a client sends | `HTTPDRequest`, `RequestPath`, `RequestHeaders`, `RequestBody` |
+| What a client receives | `HTTPDAnswer`, `ErrorAnswer`, `FileAnswer`, `PageAnswer`, `HTTPDStatus` |
+| Dynamic pages of an application | `PageSet` |
+| File of the disk | `StaticFile` |
 
 No class mixes **data**, **business logic**, and **transport policy**.
 
@@ -71,7 +74,8 @@ Role:
 Responsibilities:
 
 - page creation (`_create_pages`)
-- page baking (`page_bakery`)
+- page baking (`page_bakery`, which receives an `HTTPDRequest` and returns an
+  `HTTPDAnswer`)
 - policy configuration (`configure`)
 - delegation to `HTTPDPolicy`
 
@@ -100,7 +104,7 @@ Flow (GET / POST):
 
 A `GET` carries its data in the query string exactly the way a `POST`
 carries it in its body: both are parsed into the same `events` dictionary
-(see `parse_query_string`). Because a `GET` is a navigation and not a form
+(see `HTTPDRequest.get_events()`). Because a `GET` is a navigation and not a form
 submission, query parameters the recipe does not handle (status `205`) do
 not prevent the page from being served: the baked page is returned with a
 `200`.
@@ -300,22 +304,67 @@ It does **not**:
 - apply policy decisions
 
 
-### HTTPDHandlerUtils
+### HTTPDRequest
 
 Role:
 
-- shared helper utilities
+- a request, whatever the server which received it
 
-Includes:
+| Class | What it represents |
+|------|---------|
+| `HTTPDRequest` | the request: its method, its path, its headers and its events |
+| `RequestPath` | the decoded path of the URL, without its query string |
+| `RequestHeaders` | the headers, with the same names for the local server and for WSGI |
+| `JsonBody`, `FormBody`, `MultipartBody` | the received data, in one of the three formats which can be read; `FormBody` reads the query string too |
+| `MultipartPart` | a field or a file of a multipart form |
 
-- response helpers
-- HTML error generation
-- content baking helpers
-- MIME utilities
-- query string parsing (`parse_query_string`, for GET and HEAD; the body of
-  a POST is parsed by `process_post`)
+A path of a URL is not a path of a file: the first one is a `RequestPath`, and
+the second one is a `StaticFile`.
 
-No policy logic here.
+The body is read when the events are requested, and only once: a request which
+is refused by the policy is never read. A body that can't be read raises a
+`RequestBodyError`, and it is answered with a 400 page.
+
+If a form has several files, only the first one is given in the event
+`"upload_file"`.
+
+
+### HTTPDAnswer
+
+Role:
+
+- an answer: its status, its content, and its headers
+
+| Class | Created with | Content |
+|------|---------|------|
+| `HTTPDAnswer` | a status and a content | the given one, empty for a refusal |
+| `ErrorAnswer` | a status and a message | an error page, whose message is escaped |
+| `FileAnswer` | a `StaticFile` | the file, or an error page if it can't be sent |
+| `PageAnswer` | a page and a request | the HTML page, or its data |
+
+The data of a page are sent with the type `application/json` if they are a
+dictionary. The format of a string or of bytes is unknown: they are sent with
+the type of the page.
+
+A `CacheControl` tells who can keep an answer: nobody, the browser, a shared
+cache like Varnish, or all of them.
+
+A `StaticFile` knows its type, its size, its permissions and its content, and
+nothing about HTTP. A file of 100 MiB or more is never read at once: its
+content is an iterator.
+
+
+### PageSet
+
+Role:
+
+- the dynamic pages of an application, each one with its name
+
+It is used like a dictionary: `self._pages["index.html"] = page`. Its `bake()`
+method receives an `HTTPDRequest`, and returns the answer of the requested page,
+or a 404 page if there is no such page.
+
+No policy logic in any of these classes.
 
 
 ### FileAccessChecker / UnixPermissions
@@ -328,7 +377,7 @@ Characteristics:
 
 - `UnixPermissions` reads the owner / group / others read bits of a file
 - `FileAccessChecker` answers `read_allowed(who)` for a given file
-- used by `HTTPDHandlerUtils.static_content` to refuse unreadable files
+- used by `StaticFile` to refuse unreadable files
 
 It does **not**:
 

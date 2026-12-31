@@ -202,6 +202,15 @@ class TestBaseResponseRecipe(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_is_json_data(self):
+        response = BaseResponseRecipe()
+        self.assertTrue(response.is_json_data())
+        for data in ("A text.", b"Some bytes.", bytearray(b"Some bytes.")):
+            response._data = data
+            self.assertFalse(response.is_json_data())
+
+    # -----------------------------------------------------------------------
+
     def test_reset_data(self):
         response = BaseResponseRecipe()
         response._data = "A text."

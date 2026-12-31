@@ -129,7 +129,7 @@ Download the latest ".zip" from it's web page and unpack it, or clone the reposi
 4. "sample": a web application sample 
 
 ```bash
-> unzip WhakerPy-3.0.zip 
+> unzip WhakerPy-4.0.zip 
 > git clone https://github.com/brigitte-bigi/WhakerPy.git whakerpy-code
 > python -m pip install .
 ```
@@ -315,4 +315,4 @@ or products, in accordance with the best practices of the AGPL license.
 Use the following reference to cite WhakerPy:
 
 > Brigitte Bigi. WhakerPy, a Python library to create dynamic HTML content and
-> web applications. Version 3.0. 2026. <https://hal.science/hal-04743687>
+> web applications. Version 4.0. 2026. <https://hal.science/hal-04743687>

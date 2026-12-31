@@ -39,8 +39,15 @@ import types
 import http.server
 import os.path
 
+from .answer import ErrorAnswer
+from .answer import FileAnswer
+from .answer import HTTPDAnswer
+from .answer import StaticFile
 from .hstatus import HTTPDStatus
-from .hutils import HTTPDHandlerUtils
+from .request import HTTPDRequest
+from .request import RequestBodyError
+from .request import RequestHeaders
+from .request import RequestPath
 
 # ---------------------------------------------------------------------------
 
@@ -142,52 +149,40 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
 
     # -----------------------------------------------------------------------
 
-    def _static_content(self, handler_utils: HTTPDHandlerUtils) -> tuple:
-        """Return the content of the requested static file and its status.
+    def _static_content(self, request: HTTPDRequest) -> HTTPDAnswer:
+        """Return the answer of a requested static file.
 
         The server policy is asked before the file is read, so that a file
         out of the served paths is refused.
 
-        :param handler_utils: (HTTPDhandlerUtils)
-        :return: (tuple) (content, status, mime_type)
+        :param request: (HTTPDRequest) The request to be answered
+        :return: (HTTPDAnswer) The content of the file, or an error page
 
         """
-        filepath = self.path[1:]
+        filepath = request.get_path().get_path()[1:]
 
         if hasattr(self.server, 'policy_check_file') is True:
             allowed, content, status, mime = self.server.policy_check_file(filepath)
             if allowed is False:
-                return content, status, mime
+                return HTTPDAnswer(status, content, mime)
 
-        content, status = handler_utils.static_content(filepath)
-        # An error page is an HTML page, whatever the type of the requested file.
-        if status.code != 200:
-            return content, status, "text/html"
-        return content, status, HTTPDHandlerUtils.get_mime_type(self.path)
+        return FileAnswer(StaticFile(filepath))
 
     # -----------------------------------------------------------------------
 
-    def _bakery(self, handler_utils: HTTPDHandlerUtils, events: dict, mime_type: str) -> tuple:
-        """Process the events and return the html page content or json data and status.
+    def _bakery(self, request: HTTPDRequest) -> HTTPDAnswer:
+        """Process the events and return the html page content or its data.
 
-        :param handler_utils: (HTTPDhandlerUtils)
-        :param events: (dict) key=event name, value=event value
-        :param mime_type: (str) The mime type of the file response
-        :return: tuple(bytes, HTTPDStatus) the content of the response the httpd status
+        :param request: (HTTPDRequest) The request to be answered
+        :return: (HTTPDAnswer) The page or its data, or an error page
 
         """
         # The server is not the custom one for a WhakerPy application.
         if hasattr(self.server, 'page_bakery') is False:
-            return handler_utils.static_content(self.path[1:])
+            return FileAnswer(StaticFile(request.get_path().get_path()[1:]))
 
         # Get the response from any WhakerPy Bakery system
-        content, status = self.server.page_bakery(
-            handler_utils.get_page_name(),
-            self.headers,
-            events,
-            handler_utils.has_to_return_data(mime_type)
-        )
-        return content, status
+        return self.server.page_bakery(request)
 
     # -----------------------------------------------------------------------
     # Override BaseHTTPRequestHandler classes.
@@ -201,9 +196,9 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
 
         """
         logging.debug("HEAD -- requested: {}".format(self.path))
-        content, status, mime_type = self.__response_to_get()
+        answer = self.__response_to_get()
         # Only the status and the headers are sent: not the content.
-        self._response(b"", status.code, mime_type)
+        self._response(b"", answer.get_status().code, answer.get_mime_type())
 
     # -----------------------------------------------------------------------
 
@@ -220,64 +215,68 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
 
         """
         logging.debug(" ---- DO GET -- requested: {}".format(self.path))
-        content, status, mime_type = self.__response_to_get()
+        answer = self.__response_to_get()
 
         # content can be either ['bytes'] or an iterator (depending on file size).
-        self._response(content, status.code, mime_type)
+        self._response(answer.get_content(), answer.get_status().code, answer.get_mime_type())
 
     # -----------------------------------------------------------------------
 
-    def __response_to_get(self) -> tuple:
-        """Return the response to a GET request: its content, status and mime type.
+    def __response_to_get(self) -> HTTPDAnswer:
+        """Return the answer to a GET request.
 
-        :return: (tuple) (content, status, mime_type)
+        :return: (HTTPDAnswer)
 
         """
-        # Keep the raw request path because HTTPDHandlerUtils.get_path() removes "?..."
-        raw_path = self.path
-
-        # Extract the query string (everything after '?'), or empty string if none.
-        query_string = ""
-        if "?" in raw_path:
-            query_string = raw_path.split("?", 1)[1]
-
-        # 1) Normalize path and prepare utilities (this will drop the query part from the path).
-        handler_utils = HTTPDHandlerUtils(self.headers, raw_path, self.get_default_page())
-        self.path = handler_utils.get_path()
-        mime_type = HTTPDHandlerUtils.get_mime_type(self.path)
+        # 1) Normalize path (this will drop the query part from the path).
+        request, query_string = self.__create_request("GET")
 
         # 2) Check policy compliance
-        allowed = True
         if hasattr(self.server, 'policy_check') is True:
             allowed, content, status, mime = self.server.policy_check(
                 self.path, query_string, self.headers, self.client_address[0])
+            if allowed is False:
+                return HTTPDAnswer(status, content, mime)
 
-        if allowed is True:
-            # 3) Serve content
-            # Static file first (even if HTML) when the file exists.
-            if os.path.exists(handler_utils.get_path()) or os.path.exists(handler_utils.get_path()[1:]):
-                content, status, mime_type = self._static_content(handler_utils)
+        # 3) Serve content
+        # Static file first (even if HTML) when the file exists.
+        if os.path.exists(self.path) or os.path.exists(self.path[1:]):
+            return self._static_content(request)
 
-            # Dynamic HTML page generated by the server.
-            elif mime_type == "text/html":
-                events = HTTPDHandlerUtils.parse_query_string(query_string)
-                content, status = self._bakery(handler_utils, events, mime_type)
-                # A GET is a navigation, not a form submission: query
-                # parameters the recipe does not handle (status 205) must
-                # not prevent the page from being served. The baked content
-                # is complete: serve it with a 200.
-                if status.code == 205:
-                    logging.warning("Ignored unknown GET events {} for page {}"
-                                    "".format(events, self.path))
-                    status = HTTPDStatus(200)
+        # Unknown mime type: try to get a static file anyway.
+        if StaticFile(self.path).get_mime_type() != "text/html":
+            return self._static_content(request)
 
-            # Unknown mime type: try to get a static file anyway.
-            else:
-                content, status, mime_type = self._static_content(handler_utils)
-        else:
-            mime_type = mime
+        # Dynamic HTML page generated by the server.
+        answer = self._bakery(request)
+        # A GET is a navigation, not a form submission: query
+        # parameters the recipe does not handle (status 205) must
+        # not prevent the page from being served. The baked content
+        # is complete: serve it with a 200.
+        if answer.get_status().code == 205:
+            logging.warning("Ignored unknown GET events {} for page {}"
+                            "".format(request.get_events(), self.path))
+            return HTTPDAnswer(200, answer.get_content(), answer.get_mime_type())
+        return answer
 
-        return content, status, mime_type
+    # -----------------------------------------------------------------------
+
+    def __create_request(self, method: str) -> tuple:
+        """Return the received request, and set the path without its query string.
+
+        :param method: (str) HTTP method of the request
+        :return: (tuple) The HTTPDRequest and its raw query string
+
+        """
+        # Extract the query string (everything after '?'), or empty string if none.
+        query_string = ""
+        if "?" in self.path:
+            query_string = self.path.split("?", 1)[1]
+
+        path = RequestPath.from_url(self.path, self.get_default_page())
+        self.path = path.get_path()
+        headers = RequestHeaders(self.headers)
+        return HTTPDRequest(method, path, headers, query_string, self.rfile), query_string
 
     # -----------------------------------------------------------------------
 
@@ -293,21 +292,11 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
         """
         logging.debug(" ----- DO POST -- requested: {}".format(self.path))
 
-        # Keep the raw request path because HTTPDHandlerUtils.get_path() removes "?..."
-        raw_path = self.path
-
-        # Extract the query string (everything after '?'), or empty string if none.
-        query_string = ""
-        if "?" in raw_path:
-            query_string = raw_path.split("?", 1)[1]
-
-        # 1) Normalize path and prepare utilities (this will drop the query part from the path).
-        handler_utils = HTTPDHandlerUtils(self.headers, raw_path, self.get_default_page())
-        self.path = handler_utils.get_path()
+        # 1) Normalize path (this will drop the query part from the path).
+        request, query_string = self.__create_request("POST")
 
         # 2) Check policy compliance
         allowed = True
-        mime_type = "text/html"
         if hasattr(self.server, 'policy_check') is True:
             allowed, content, status, mime = self.server.policy_check(
                 self.path, query_string, self.headers, self.client_address[0], "POST")
@@ -315,21 +304,20 @@ class HTTPDHandler(http.server.BaseHTTPRequestHandler):
         if allowed is True:
             # 3) Process POST body and build the dynamic page.
             try:
-                events, accept = handler_utils.process_post(self.rfile)
+                request.get_events()
                 is_body_read = True
-            except ValueError:
+            except RequestBodyError:
                 is_body_read = False
 
             if is_body_read is True:
-                content, status = self._bakery(handler_utils, events, accept)
+                answer = self._bakery(request)
             else:
                 # A body that can't be read is answered with an error page.
-                status = HTTPDStatus(400)
-                content = status.to_html(encode=True, msg_error="The body of the POST request can't be read.")
+                answer = ErrorAnswer(400, "The body of the POST request can't be read.")
         else:
-            mime_type = mime
+            answer = HTTPDAnswer(status, content, mime)
 
-        self._response(content, status.code, mime_type)
+        self._response(answer.get_content(), answer.get_status().code, answer.get_mime_type())
 
     # -----------------------------------------------------------------------
 

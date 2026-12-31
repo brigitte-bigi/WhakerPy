@@ -38,6 +38,7 @@ from io import BytesIO
 
 from whakerpy.httpd import BaseHTTPDServer
 from whakerpy.httpd import BaseResponseRecipe
+from whakerpy.httpd import HTTPDAnswer
 from whakerpy.httpd.handler import HTTPDHandler
 from whakerpy.httpd.hstatus import HTTPDStatus
 
@@ -76,9 +77,9 @@ class FakeBakeryServer:
         self.status = status
         self.received = None
 
-    def page_bakery(self, page_name, headers, events, has_to_return_data):
-        self.received = (page_name, events, has_to_return_data)
-        return self.content, HTTPDStatus(self.status)
+    def page_bakery(self, request):
+        self.received = (request.get_path().get_page_name(), request.get_events(), request.is_data_expected())
+        return HTTPDAnswer(self.status, self.content, "text/html")
 
 # ---------------------------------------------------------------------------
 
@@ -521,9 +522,9 @@ class TestHTTPDHandler(unittest.TestCase):
                 self.policy_headers = headers
                 return True, None, None, None
 
-            def page_bakery(self, page_name, headers, events, has_to_return_data):
-                self.bakery_headers = headers
-                return super().page_bakery(page_name, headers, events, has_to_return_data)
+            def page_bakery(self, request):
+                self.bakery_headers = request.get_headers().get_all()
+                return super().page_bakery(request)
 
         server = RecordingServer()
         handler = make_handler(server, "GET", "/somepage.html", headers={"Accept": "text/html"})
@@ -642,6 +643,8 @@ class TestHTTPDHandler(unittest.TestCase):
         handler = make_handler(object(), "POST", "/tests/httpd/test_hhandler.py")
         handler.do_POST()
         self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 200 OK"))
+        # The type is the one of the file, like in the answer to a GET.
+        self.assertIn(b"Content-Type: text/x-python\r\n", handler.wfile.getvalue())
 
     # -----------------------------------------------------------------------
 
@@ -754,6 +757,114 @@ class TestHTTPDHandlerWithServer(unittest.TestCase):
         response = handler.wfile.getvalue()
         self.assertTrue(response.startswith(b"HTTP/1.0 400 Bad Request"))
         self.assertIn(b"The path of the request contains a null character.", response)
+
+    # -----------------------------------------------------------------------
+
+
+class _AnswerRecipe(BaseResponseRecipe):
+    """A page whose status and data are the ones given by the events."""
+
+    def _process_events(self, events, **kwargs) -> bool:
+        self._status.code = int(events.get("status", 200))
+        self._data = events
+        return False
+
+# ---------------------------------------------------------------------------
+
+
+class AnswerServer(BaseHTTPDServer):
+    """A server with two pages, whose names have different extensions."""
+
+    def _create_pages(self, **kwargs):
+        self._pages["index.html"] = _AnswerRecipe(name="index.html")
+        self._pages["data.json"] = _AnswerRecipe(name="data.json")
+
+# ---------------------------------------------------------------------------
+
+
+class TestHTTPDHandlerAnswers(unittest.TestCase):
+    """The whole answer of each request: its status, its headers and its content."""
+
+    FORM = "application/x-www-form-urlencoded"
+
+    def setUp(self):
+        self.server = AnswerServer(("localhost", 0), HTTPDHandler)
+        self.server.configure(staticspath=["tests"])
+
+    def tearDown(self):
+        self.server.server_close()
+
+    # -----------------------------------------------------------------------
+
+    def answer(self, method: str, path: str, content_type: str = None, body: bytes = b"", accept: str = None) -> tuple:
+        """Return the status, the Content-Type and the content of the answer of a request."""
+        headers = {"Content-Length": str(len(body))}
+        if content_type is not None:
+            headers["Content-Type"] = content_type
+        if accept is not None:
+            headers["Accept"] = accept
+        handler = make_handler(self.server, method, path, headers=headers, body=body)
+        getattr(handler, "do_" + method)()
+
+        head, _, content = handler.wfile.getvalue().partition(b"\r\n\r\n")
+        lines = head.decode("latin-1").split("\r\n")
+        sent = dict(line.split(": ", 1) for line in lines[1:])
+        self.assertEqual(set(), set(sent.keys()) - {"Server", "Date", "Content-Type"})
+        return int(lines[0].split(" ")[1]), sent.get("Content-Type", None), content
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def error(status: int, message: str) -> tuple:
+        """Return the expected answer of an error page."""
+        return status, "text/html", HTTPDStatus(status).to_html(encode=True, msg_error=message)
+
+    # -----------------------------------------------------------------------
+
+    def test_answers_of_a_get(self):
+        page = BaseResponseRecipe(name="index.html").bake({}).encode("utf-8")
+        with open(os.path.join("tests", "httpd", "test_hhandler.py"), "rb") as fp:
+            source = fp.read()
+        for path, expected in (
+                ("/index.html", (200, "text/html", page)),
+                ("/", (200, "text/html", page)),
+                ("/tests/httpd/", (200, "text/html", page)),
+                ("/index.html?a=1&status=201", (201, "text/html", page)),
+                ("/index.html?status=205", (200, "text/html", page)),
+                ("/tests/httpd/test_hhandler.py?a=1", (200, "text/x-python", source)),
+                ("/whakerpy/httpd/handler.py", (403, None, b"")),
+                ("/tests/httpd", self.error(403, "Folder access is not granted: httpd")),
+                ("/data.json", self.error(404, "File not found: data.json")),
+                ("/tests/it's.txt", self.error(404, "File not found: it&#x27;s.txt")),
+                ("/it's.html", self.error(404, "Page not found: it&#x27;s.html")),
+                ("/%3Cb%3E.html", self.error(404, "Page not found: &lt;b&gt;.html")),
+                ("/a%00.html", self.error(400, "The path of the request contains a null character."))):
+            with self.subTest(path=path):
+                self.assertEqual(expected, self.answer("GET", path))
+                self.assertEqual(expected[:2] + (b"",), self.answer("HEAD", path))
+
+    # -----------------------------------------------------------------------
+
+    def test_answers_of_a_post(self):
+        page = BaseResponseRecipe(name="index.html").bake({}).encode("utf-8")
+        unreadable = self.error(400, "The body of the POST request can't be read.")
+        for path, args, expected in (
+                ("/index.html", (self.FORM, b"a=1"), (200, "text/html", page)),
+                ("/", (None, b""), (200, "text/html", page)),
+                ("/data.json", (self.FORM, b"a=1"), (200, "text/html", page)),
+                ("/index.html", (self.FORM, b"status=205"), (205, "text/html", page)),
+                ("/index.html?b=2", (self.FORM, b"a=1", "application/json"), (200, "application/json", b'{"a": "1"}')),
+                ("/index.html", (self.FORM, b"a=1", "image/png"), (200, "application/json", b'{"a": "1"}')),
+                ("/index.html", (self.FORM, b"a=1", "application/json,text/html"), (200, "text/html", page)),
+                ("/index.html", ("application/json", b"{"), unreadable),
+                # The body is read before the page is searched.
+                ("/missing.html", ("application/json", b"{"), unreadable),
+                ("/missing.html", ("application/json", b"{}"), self.error(404, "Page not found: missing.html")),
+                ("/missing.html", (None, b"", "application/json"), self.error(404, "Page not found: missing.html")),
+                ("/tests/httpd/test_hhandler.py", (None, b""), self.error(404, "Page not found: test_hhandler.py")),
+                ("/a%00.html", (None, b""), self.error(400, "The path of the request contains a null character."))):
+            with self.subTest(path=path, args=args):
+                self.assertEqual(expected, self.answer("POST", path, *args))
 
     # -----------------------------------------------------------------------
 

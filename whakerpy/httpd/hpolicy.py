@@ -42,11 +42,13 @@ from urllib.parse import urlunsplit
 from urllib.parse import parse_qsl
 from urllib.parse import urlencode
 
+from .answer import ErrorAnswer
+from .answer import HTTPDAnswer
 from .hbanlist import BanList
 from .hblacklist import BlackListAgent
 from .hblacklist import BlackListPath
 from .hsignedurl import SignedURL
-from .hutils import HTTPDHandlerUtils
+from .request import RequestPath
 
 # ---------------------------------------------------------------------------
 
@@ -180,16 +182,15 @@ class HTTPDPolicy:
 
         # 1) Path with a null character
         if "\x00" in path:
-            content, status = HTTPDHandlerUtils.invalid_path_page_answer()
-            return False, content, status, "text/html"
+            # No file nor page can have such a path: the request is malformed.
+            return self.__refuse(ErrorAnswer(400, "The path of the request contains a null character."))
 
         # 2) Temporary ban of a client address
         if self.__banlist_enabled is True:
             if self.__banlist.match(client_address) is True:
                 logging.warning("Banned address rejected: '{:s}' "
                                 "for path '{:s}'".format(client_address, path))
-                content, status = HTTPDHandlerUtils.blacklisted_page_answer()
-                return False, content, status, None
+                return self.__refuse(HTTPDAnswer(403))
 
         # 3) Blacklist of user agents
         if self.__blacklist_agent_enabled is True:
@@ -197,19 +198,17 @@ class HTTPDPolicy:
                 logging.warning("Blacklisted user agent rejected: '{:s}' "
                                 "for path '{:s}' from {:s}"
                                 "".format(user_agent, path, client))
-                content, status = HTTPDHandlerUtils.blacklisted_page_answer()
-                return False, content, status, None
+                return self.__refuse(HTTPDAnswer(403))
 
         # 4) Blacklist of URL paths
         if self.__blacklist_path_enabled is True:
-            if self.__blacklist_path.match(HTTPDHandlerUtils.canonical_path(path)) is True:
+            if self.__blacklist_path.match(RequestPath(path).get_canonical()) is True:
                 logging.warning("Blacklisted path rejected: '{:s}' "
                                 "for user agent '{:s}' from {:s}"
                                 "".format(path, user_agent, client))
                 if self.__banlist_enabled is True:
                     self.__banlist.add(client_address)
-                content, status = HTTPDHandlerUtils.blacklisted_page_answer()
-                return False, content, status, None
+                return self.__refuse(HTTPDAnswer(403))
 
         # 5) Signed URLs
         ttl_seconds = self.__signed_url_cfg.get("ttl", None)
@@ -219,8 +218,7 @@ class HTTPDPolicy:
             protect = self.__signed_url_cfg.get("protect", [])
             if self.__signed_url.match_protect(path, protect) is True:
                 if self.__signed_url.verify(path, query_string, ttl_seconds) is False:
-                    content, status = HTTPDHandlerUtils.signed_url_page_answer()
-                    return False, content, status, "text/html"
+                    return self.__refuse(ErrorAnswer(404, "This page URL is invalid or has expired."))
 
         return True, None, None, None
 
@@ -258,14 +256,12 @@ class HTTPDPolicy:
         if realpath in self.__never_served:
             logging.warning("Request of a file never served rejected: '{:s}'"
                             "".format(filepath))
-            content, status = HTTPDHandlerUtils.blacklisted_page_answer()
-            return False, content, status, None
+            return self.__refuse(HTTPDAnswer(403))
 
         if len(self.__static_root) > 0 and self.__is_served(realpath) is False:
             logging.warning("File out of the served paths rejected: '{:s}'"
                             "".format(filepath))
-            content, status = HTTPDHandlerUtils.blacklisted_page_answer()
-            return False, content, status, None
+            return self.__refuse(HTTPDAnswer(403))
 
         return True, None, None, None
 
@@ -366,7 +362,7 @@ class HTTPDPolicy:
             # The server decodes the path of a request, and it adds the default
             # page to the one of a folder, before it is checked: this path is
             # signed, and the link keeps its own path.
-            path = HTTPDHandlerUtils.filter_path(link_path, default_page)[0]
+            path = RequestPath.from_url(link_path, default_page).get_path()
             if self.__signed_url.match_protect(path, protect) is False:
                 return value
 
@@ -390,7 +386,7 @@ class HTTPDPolicy:
                 else:
                     final_query = extra
 
-            signed_path = HTTPDHandlerUtils.canonical_path(link_path)
+            signed_path = RequestPath(link_path).get_canonical()
             if link_path.endswith("/") is True and signed_path.endswith("/") is False:
                 signed_path += "/"
 
@@ -419,6 +415,18 @@ class HTTPDPolicy:
 
     # -----------------------------------------------------------------------
     # Private
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __refuse(answer: HTTPDAnswer) -> tuple:
+        """Return the decision to refuse a request, with its answer.
+
+        :param answer: (HTTPDAnswer) The answer to a refused request.
+        :return: (tuple) (allowed, content, status, mime_type)
+
+        """
+        return False, answer.get_content(), answer.get_status(), answer.get_mime_type()
+
     # -----------------------------------------------------------------------
 
     @staticmethod

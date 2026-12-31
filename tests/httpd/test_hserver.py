@@ -41,6 +41,9 @@ from whakerpy.htmlmaker import HTMLTree
 from whakerpy.htmlmaker import HTMLNode
 from whakerpy.httpd import BaseHTTPDServer
 from whakerpy.httpd import BaseResponseRecipe
+from whakerpy.httpd import HTTPDRequest
+from whakerpy.httpd import RequestHeaders
+from whakerpy.httpd import RequestPath
 from whakerpy.httpd.handler import HTTPDHandler
 from whakerpy.httpd.hsignedurl import SignedURL
 
@@ -246,6 +249,17 @@ class TestBaseHTTPDServer(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    @staticmethod
+    def bake(server, page_name: str, method: str = "GET", headers: dict = None, query_string: str = "") -> tuple:
+        """Return the content and the status of the answer of a page."""
+        if headers is None:
+            headers = dict()
+        request = HTTPDRequest(method, RequestPath("/" + page_name), RequestHeaders(headers), query_string)
+        answer = server.page_bakery(request)
+        return answer.get_content(), answer.get_status()
+
+    # -----------------------------------------------------------------------
+
     def test_default(self):
         self.assertEqual(self.server.default(), "index.html")
 
@@ -269,7 +283,7 @@ class TestBaseHTTPDServer(unittest.TestCase):
 
     def test_page_bakery_html(self):
         self.server.configure()
-        content, status = self.server.page_bakery("index.html", {}, {})
+        content, status = self.bake(self.server, "index.html")
         self.assertEqual(status.code, 200)
         self.assertIn(b'href="/protected_1.html"', content)
 
@@ -277,14 +291,14 @@ class TestBaseHTTPDServer(unittest.TestCase):
 
     def test_page_bakery_data(self):
         self.server.configure()
-        content, status = self.server.page_bakery("index.html", {}, {}, has_to_return_data=True)
+        content, status = self.bake(self.server, "index.html", "POST", {"Accept": "application/json"})
         self.assertEqual(content, b"{}")
 
     # -----------------------------------------------------------------------
 
     def test_page_bakery_unknown_page(self):
         self.server.configure()
-        content, status = self.server.page_bakery("unknown.html", {}, {})
+        content, status = self.bake(self.server, "unknown.html")
         self.assertEqual(status.code, 404)
 
     # -----------------------------------------------------------------------
@@ -293,7 +307,7 @@ class TestBaseHTTPDServer(unittest.TestCase):
         server = _RecordingServer(("localhost", 0), HTTPDHandler)
         self.addCleanup(server.server_close)
         server.configure()
-        server.page_bakery("record.html", {"User-Agent": "Firefox"}, {"name": "value"})
+        self.bake(server, "record.html", "GET", {"User-Agent": "Firefox"}, "name=value")
         self.assertEqual({"User-Agent": "Firefox"}, server.recipe.received_headers)
         self.assertEqual({"name": "value"}, server.recipe.received_events)
 
@@ -306,7 +320,7 @@ class TestBaseHTTPDServer(unittest.TestCase):
             "protect": [{"prefix": "/protected_", "suffix": ".html"}],
             "querykeys": {"ts": "ts", "sig": "sig"}
         })
-        content, status = self.server.page_bakery("index.html", {}, {})
+        content, status = self.bake(self.server, "index.html")
         self.assertIn(b"/protected_1.html?ts=", content)
         self.assertIn(b"sig=", content)
 
@@ -324,7 +338,7 @@ class TestBaseHTTPDServer(unittest.TestCase):
         self.server._pages["folder.html"] = BaseResponseRecipe("folder.html", tree)
         # The default page of the server is the one of its folders.
         self.server._default = "home.html"
-        content, status = self.server.page_bakery("folder.html", {}, {})
+        content, status = self.bake(self.server, "folder.html")
         self.assertIn(b'href="/private/?ts=', content)
         query = content.decode("utf-8").split('href="/private/?')[1].split('"')[0]
         allowed = self.server.policy_check("/private/home.html", query, {}, "127.0.0.1")[0]

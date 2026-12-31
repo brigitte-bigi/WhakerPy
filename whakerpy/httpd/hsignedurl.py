@@ -39,7 +39,7 @@ import os
 import json
 from urllib.parse import parse_qs
 
-from .hutils import HTTPDHandlerUtils
+from .request import RequestPath
 
 # ---------------------------------------------------------------------------
 
@@ -274,8 +274,8 @@ class SignedURL:
     def __normalize_path(self, path: str) -> str:
         """Return the canonical form of the given URL path.
 
-        The query string is removed, then the path is normalized by the
-        utilities of the package. A protected path is therefore recognized
+        The query string is removed, then the path is normalized by
+        RequestPath. A protected path is therefore recognized
         however it was written, and a signature is always computed on one
         single form.
 
@@ -287,7 +287,7 @@ class SignedURL:
         if "?" in p:
             p = p.split("?", 1)[0]
 
-        return HTTPDHandlerUtils.canonical_path(p)
+        return RequestPath(p).get_canonical()
 
     # -----------------------------------------------------------------------
 
