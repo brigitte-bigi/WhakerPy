@@ -8,7 +8,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -34,6 +34,7 @@ from __future__ import annotations
 import copy
 
 from .httpd_answer import HTTPDAnswer
+from .static_file import StaticFile
 
 # ---------------------------------------------------------------------------
 
@@ -43,7 +44,7 @@ class PageAnswer(HTTPDAnswer):
 
     The same page can answer several requests at the same time: the content
     and the status are always the ones of the given request. The type is the
-    one of an HTML page, except for the data in the JSON format.
+    one of the name of the page, except for the data in the JSON format.
 
     """
 
@@ -57,7 +58,7 @@ class PageAnswer(HTTPDAnswer):
 
         """
         events = request.get_events()
-        mime_type = "text/html"
+        mime_type = StaticFile(request.get_path().get_page_name()).get_mime_type()
 
         page.begin_request()
         try:

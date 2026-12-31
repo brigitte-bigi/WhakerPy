@@ -8,7 +8,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -40,6 +40,7 @@ from unittest import mock
 from whakerpy.httpd.answer import CacheControl
 from whakerpy.httpd.answer import ErrorAnswer
 from whakerpy.httpd.answer import FileAnswer
+from whakerpy.httpd.answer import HeadAnswer
 from whakerpy.httpd.answer import HTTPDAnswer
 from whakerpy.httpd.answer import PageAnswer
 from whakerpy.httpd.answer import StaticFile
@@ -127,16 +128,59 @@ class TestStaticFile(_FolderTestCase):
 
 class TestCacheControl(unittest.TestCase):
 
-    def test_get_headers(self):
-        not_kept = "no-cache,no-store,must-revalidate"
-        old = [("Pragma", "no-cache"), ("Expires", "0")]
-        self.assertEqual([("Cache-Control", not_kept + ",max-age=0")] + old,
-                         CacheControl(CacheControl.NONE).get_headers())
-        self.assertEqual([("Cache-Control", not_kept)] + old, CacheControl(CacheControl.SHARED).get_headers())
-        self.assertEqual([("Cache-Control", "private")], CacheControl(CacheControl.BROWSER).get_headers())
-        self.assertEqual([], CacheControl(CacheControl.ALL).get_headers())
-        with self.assertRaises(ValueError):
-            CacheControl("other")
+    def test_nobody_is_allowed(self):
+        self.assertEqual([("Cache-Control", "no-cache,no-store,must-revalidate,max-age=0"),
+                          ("Pragma", "no-cache"), ("Expires", "0")], CacheControl().get_headers())
+
+    # -----------------------------------------------------------------------
+
+    def test_allow_shared(self):
+        cache = CacheControl()
+        cache.allow_shared()
+        self.assertEqual([("Cache-Control", "no-cache,no-store,must-revalidate"),
+                          ("Pragma", "no-cache"), ("Expires", "0")], cache.get_headers())
+
+    # -----------------------------------------------------------------------
+
+    def test_allow_browser(self):
+        cache = CacheControl()
+        cache.allow_browser()
+        self.assertEqual([("Cache-Control", "private")], cache.get_headers())
+
+    # -----------------------------------------------------------------------
+
+    def test_allow_browser_and_shared(self):
+        cache = CacheControl()
+        cache.allow_browser()
+        cache.allow_shared()
+        self.assertEqual([], cache.get_headers())
+
+    # -----------------------------------------------------------------------
+
+    def test_durations(self):
+        cache = CacheControl()
+        cache.allow_shared(3600)
+        self.assertEqual([("Cache-Control", "must-revalidate,max-age=0,s-maxage=3600")], cache.get_headers())
+        cache.allow_browser()
+        self.assertEqual([("Cache-Control", "public,s-maxage=3600")], cache.get_headers())
+        cache.allow_browser(60)
+        self.assertEqual([("Cache-Control", "public,max-age=60,s-maxage=3600")], cache.get_headers())
+        cache.allow_shared()
+        self.assertEqual([("Cache-Control", "public,max-age=60")], cache.get_headers())
+
+        cache = CacheControl()
+        cache.allow_browser(0)
+        self.assertEqual([("Cache-Control", "private,max-age=0")], cache.get_headers())
+
+    # -----------------------------------------------------------------------
+
+    def test_wrong_duration(self):
+        cache = CacheControl()
+        expected = cache.get_headers()
+        for allow in (cache.allow_browser, cache.allow_shared):
+            with self.assertRaises(TypeError):
+                allow("60")
+        self.assertEqual(expected, cache.get_headers())
 
 # ---------------------------------------------------------------------------
 
@@ -154,11 +198,48 @@ class TestAnswers(_FolderTestCase):
     # -----------------------------------------------------------------------
 
     def test_headers(self):
-        answer = HTTPDAnswer(HTTPDStatus(200), b"abc", "text/css", CacheControl(CacheControl.BROWSER))
+        cache = CacheControl()
+        cache.allow_browser()
+        answer = HTTPDAnswer(HTTPDStatus(200), b"abc", "text/css", cache)
         self.assertEqual(3, answer.get_length())
         self.assertEqual([("Content-Type", "text/css"), ("Cache-Control", "private")], answer.get_headers())
         # An iterator is never read to get its length.
         self.assertIsNone(HTTPDAnswer(200, iter([b"abc"])).get_length())
+
+    # -----------------------------------------------------------------------
+
+    def test_changes(self):
+        answer = HTTPDAnswer(205, b"abc", "text/css")
+        self.assertIsNone(answer.get_cache())
+        answer.set_status(200)
+        self.assertEqual(200, answer.get_status().code)
+        answer.set_content(b"abcd")
+        self.assertEqual(b"abcd", answer.get_content())
+        self.assertEqual(4, answer.get_length())
+        cache = CacheControl()
+        cache.allow_browser()
+        answer.set_cache(cache)
+        self.assertIs(cache, answer.get_cache())
+        self.assertEqual([("Content-Type", "text/css"), ("Cache-Control", "private")], answer.get_headers())
+        with self.assertRaises(TypeError):
+            answer.set_status("200")
+        self.assertEqual(200, answer.get_status().code)
+
+    # -----------------------------------------------------------------------
+
+    def test_head(self):
+        cache = CacheControl()
+        cache.allow_browser()
+        for content, length, expected in ((b"abc", None, [("Content-Length", "3")]),
+                                          (iter([b"abc"]), 3, [("Content-Length", "3")]),
+                                          (iter([b"abc"]), None, [])):
+            answer = HeadAnswer(HTTPDAnswer(201, content, "text/css", cache, length))
+            self.assertEqual(201, answer.get_status().code)
+            self.assertEqual(b"", answer.get_content())
+            self.assertEqual("text/css", answer.get_mime_type())
+            self.assertIs(cache, answer.get_cache())
+            self.assertEqual([("Content-Type", "text/css"), ("Cache-Control", "private")] + expected,
+                             answer.get_headers())
 
     # -----------------------------------------------------------------------
 
@@ -179,7 +260,10 @@ class TestAnswers(_FolderTestCase):
     # -----------------------------------------------------------------------
 
     def test_file(self):
-        answer = FileAnswer(StaticFile(self.path), CacheControl(CacheControl.ALL))
+        cache = CacheControl()
+        cache.allow_browser()
+        cache.allow_shared()
+        answer = FileAnswer(StaticFile(self.path), cache)
         self.assertEqual(200, answer.get_status().code)
         self.assertEqual(b"body {}\r\n", answer.get_content())
         self.assertEqual([("Content-Type", "text/css")], answer.get_headers())
@@ -296,6 +380,14 @@ class TestPageSet(unittest.TestCase):
             answer = pages.bake(self.create("page.html", accept="application/json"))
             self.assertEqual(content, answer.get_content())
             self.assertEqual("text/html", answer.get_mime_type())
+
+    # -----------------------------------------------------------------------
+
+    def test_bake_page_with_the_type_of_its_name(self):
+        pages = PageSet()
+        for name, mime_type in (("page.html", "text/html"), ("style.css", "text/css")):
+            pages[name] = BaseResponseRecipe(name)
+            self.assertEqual(mime_type, pages.bake(self.create(name)).get_mime_type())
 
     # -----------------------------------------------------------------------
 

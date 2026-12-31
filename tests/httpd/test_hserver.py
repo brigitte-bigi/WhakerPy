@@ -265,6 +265,14 @@ class TestBaseHTTPDServer(unittest.TestCase):
 
     # -----------------------------------------------------------------------
 
+    def test_get_default_path(self):
+        self.assertEqual("", self.server.get_default_path())
+        for config, expected in ((dict(default_path="tests"), "tests"), (dict(default_path=None), ""), (dict(), "")):
+            self.server.configure(**config)
+            self.assertEqual(expected, self.server.get_default_path())
+
+    # -----------------------------------------------------------------------
+
     def test_init_keeps_the_keyword_arguments(self):
         server = SiteServer(("localhost", 0), HTTPDHandler, bind_and_activate=False)
         self.addCleanup(server.server_close)
@@ -341,38 +349,37 @@ class TestBaseHTTPDServer(unittest.TestCase):
         content, status = self.bake(self.server, "folder.html")
         self.assertIn(b'href="/private/?ts=', content)
         query = content.decode("utf-8").split('href="/private/?')[1].split('"')[0]
-        allowed = self.server.policy_check("/private/home.html", query, {}, "127.0.0.1")[0]
-        self.assertTrue(allowed)
+        self.assertIsNone(self.server.policy_check("/private/home.html", query, {}, "127.0.0.1"))
 
     # -----------------------------------------------------------------------
 
     def test_policy_check_without_configuration(self):
         self.server.configure()
-        allowed, content, status, mime = self.server.policy_check(
+        refusal = self.server.policy_check(
             "/index.html", "", {"User-Agent": "Firefox"}, "127.0.0.1")
-        self.assertTrue(allowed)
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
     def test_policy_check_blacklist(self):
         self.server.configure(blacklist=["BadBot"])
-        allowed, content, status, mime = self.server.policy_check(
+        refusal = self.server.policy_check(
             "/index.html", "", {"User-Agent": "BadBot"}, "127.0.0.1")
-        self.assertFalse(allowed)
-        self.assertEqual(status.code, 403)
+        self.assertIsNotNone(refusal)
+        self.assertEqual(refusal.get_status().code, 403)
 
-        allowed, content, status, mime = self.server.policy_check(
+        refusal = self.server.policy_check(
             "/index.html", "", {"User-Agent": "Firefox"}, "127.0.0.1")
-        self.assertTrue(allowed)
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
     def test_policy_check_blacklistpath(self):
         self.server.configure(blacklistpath=["/wp-login.php"])
-        allowed, content, status, mime = self.server.policy_check(
+        refusal = self.server.policy_check(
             "/wp-login.php", "", {"User-Agent": "Firefox"}, "127.0.0.1")
-        self.assertFalse(allowed)
-        self.assertEqual(status.code, 403)
+        self.assertIsNotNone(refusal)
+        self.assertEqual(refusal.get_status().code, 403)
 
     # -----------------------------------------------------------------------
 
@@ -382,18 +389,18 @@ class TestBaseHTTPDServer(unittest.TestCase):
         banlist = {"file": os.path.join(folder.name, "banned.txt"), "duration": 7200}
         self.server.configure(blacklistpath=["/wp-login.php"], banlist=banlist)
 
-        allowed, content, status, mime = self.server.policy_check(
+        refusal = self.server.policy_check(
             "/wp-login.php", "", {"User-Agent": "Firefox"}, "10.0.0.1")
-        self.assertFalse(allowed)
+        self.assertIsNotNone(refusal)
 
-        allowed, content, status, mime = self.server.policy_check(
+        refusal = self.server.policy_check(
             "/index.html", "", {"User-Agent": "Firefox"}, "10.0.0.1")
-        self.assertFalse(allowed)
-        self.assertEqual(status.code, 403)
+        self.assertIsNotNone(refusal)
+        self.assertEqual(refusal.get_status().code, 403)
 
-        allowed, content, status, mime = self.server.policy_check(
+        refusal = self.server.policy_check(
             "/index.html", "", {"User-Agent": "Firefox"}, "10.0.0.2")
-        self.assertTrue(allowed)
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
@@ -404,10 +411,10 @@ class TestBaseHTTPDServer(unittest.TestCase):
             "protect": [{"prefix": "/protected_", "suffix": ".html"}],
             "querykeys": {"ts": "ts", "sig": "sig"}
         })
-        allowed, content, status, mime = self.server.policy_check(
+        refusal = self.server.policy_check(
             "/protected_1.html", "", {"User-Agent": "Firefox"}, "127.0.0.1")
-        self.assertFalse(allowed)
-        self.assertEqual(status.code, 404)
+        self.assertIsNotNone(refusal)
+        self.assertEqual(refusal.get_status().code, 404)
 
     # -----------------------------------------------------------------------
 
@@ -430,38 +437,38 @@ class TestBaseHTTPDServer(unittest.TestCase):
             time.time = real_time
 
         headers = {"User-Agent": "Firefox"}
-        self.assertFalse(self.server.policy_check(path, query, headers, "127.0.0.1")[0])
-        self.assertTrue(self.server.policy_check(path, query, headers, "127.0.0.1", "POST")[0])
+        self.assertIsNotNone(self.server.policy_check(path, query, headers, "127.0.0.1"))
+        self.assertIsNone(self.server.policy_check(path, query, headers, "127.0.0.1", "POST"))
 
     # -----------------------------------------------------------------------
 
     def test_policy_check_file_without_staticspath(self):
         self.server.configure()
-        self.assertTrue(self.server.policy_check_file("README.md")[0])
-        self.assertFalse(self.server.policy_check_file("tests/httpd/test_hserver.py")[0])
+        self.assertIsNone(self.server.policy_check_file("README.md"))
+        self.assertIsNotNone(self.server.policy_check_file("tests/httpd/test_hserver.py"))
 
     # -----------------------------------------------------------------------
 
     def test_policy_check_file_with_staticspath(self):
         self.server.configure(staticspath=["tests"])
-        self.assertTrue(self.server.policy_check_file("README.md")[0])
-        self.assertTrue(self.server.policy_check_file("tests/httpd/test_hserver.py")[0])
+        self.assertIsNone(self.server.policy_check_file("README.md"))
+        self.assertIsNone(self.server.policy_check_file("tests/httpd/test_hserver.py"))
 
-        allowed, content, status, mime = self.server.policy_check_file("whakerpy/httpd/hserver.py")
-        self.assertFalse(allowed)
-        self.assertEqual(status.code, 403)
+        refusal = self.server.policy_check_file("whakerpy/httpd/hserver.py")
+        self.assertIsNotNone(refusal)
+        self.assertEqual(refusal.get_status().code, 403)
 
     # -----------------------------------------------------------------------
 
     def test_policy_check_file_config_file_is_never_served(self):
         self.server.configure(config_file="README.md")
-        self.assertFalse(self.server.policy_check_file("README.md")[0])
+        self.assertIsNotNone(self.server.policy_check_file("README.md"))
 
     # -----------------------------------------------------------------------
 
     def test_policy_check_file_entry_file_is_never_served(self):
         self.server.configure(entry_file="README.md")
-        self.assertFalse(self.server.policy_check_file("README.md")[0])
+        self.assertIsNotNone(self.server.policy_check_file("README.md"))
 
     # -----------------------------------------------------------------------
 

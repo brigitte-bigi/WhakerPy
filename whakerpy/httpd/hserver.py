@@ -9,7 +9,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2023-2025 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -31,6 +31,7 @@
 
 """
 
+from __future__ import annotations
 import http.server
 
 from .answer import HTTPDAnswer
@@ -54,6 +55,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
     This server stores:
     - dynamic pages ("_pages") used by the bakery system,
     - the default page name ("_default"),
+    - the root of the web site ("_default_path"),
     - an optional HTTP policy with:
         1. a persistent blacklist of user agents and a persistent blacklist
           of URL paths, used by HTTPDHandler to reject abusive requests as
@@ -70,6 +72,7 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
         super(BaseHTTPDServer, self).__init__(*args, **kwargs)
         self._pages = PageSet()
         self._default = "index.html"
+        self._default_path = ""
         self._policy = HTTPDPolicy()
 
     # -----------------------------------------------------------------------
@@ -95,6 +98,10 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
         :param kwargs: (dict) Configuration dictionary.
 
         """
+        self._default_path = ""
+        if kwargs.get("default_path", None) is not None:
+            self._default_path = kwargs["default_path"]
+
         self._policy.configure({
                 "blacklist": kwargs.get("blacklist", None),
                 "blacklistpath": kwargs.get("blacklistpath", None),
@@ -109,38 +116,27 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
 
     # -----------------------------------------------------------------------
 
-    def policy_check(self, path: str, query_string: str, headers, client_address: str, method: str = "GET") -> tuple:
-        """Check the request against policies and return decision and response.
-
-        Returned values are:
-            - allowed: (bool) True if request is accepted
-            - content: (bytes|None) Response body if rejected, otherwise None
-            - status: (HTTPDStatus|None) Status if rejected, otherwise None
-            - mime_type: (str|None) Mime of the body, None if the body is empty
+    def policy_check(self, path: str, query_string: str, headers, client_address: str, method: str = "GET") \
+            -> HTTPDAnswer | None:
+        """Check the request against policies and return its refusal.
 
         :param path: (str) Normalized URL path (without query).
         :param query_string: (str) Raw query string (without '?').
         :param headers: (Any) Request headers or environ. Must support ".get(...)".
         :param client_address: (str) The address of the client of the request.
         :param method: (str) The HTTP method of the request.
-        :return: (tuple) (allowed, content, status, mime_type)
+        :return: (HTTPDAnswer|None) The answer to a refused request, or None if it is accepted
 
         """
         return self._policy.check(path, query_string, headers, client_address, method)
 
     # -----------------------------------------------------------------------
 
-    def policy_check_file(self, filepath: str) -> tuple:
-        """Check a static file against policies and return decision and response.
-
-        Returned values are:
-            - allowed: (bool) True if the file can be served
-            - content: (bytes|None) Response body if rejected, otherwise None
-            - status: (HTTPDStatus|None) Status if rejected, otherwise None
-            - mime_type: (str|None) Mime of the body, None if the body is empty
+    def policy_check_file(self, filepath: str) -> HTTPDAnswer | None:
+        """Check a static file against policies and return its refusal.
 
         :param filepath: (str) Path of the file to be served.
-        :return: (tuple) (allowed, content, status, mime_type)
+        :return: (HTTPDAnswer|None) The answer to a refused file, or None if it can be served
 
         """
         return self._policy.check_file(filepath)
@@ -155,6 +151,12 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
 
     # -----------------------------------------------------------------------
 
+    def get_default_path(self) -> str:
+        """Return the root of the web site. An empty string is the current folder."""
+        return self._default_path
+
+    # -----------------------------------------------------------------------
+
     def page_bakery(self, request: HTTPDRequest) -> HTTPDAnswer:
         """Return the answer of the requested page.
 
@@ -166,11 +168,9 @@ class BaseHTTPDServer(http.server.ThreadingHTTPServer):
 
         """
         answer = self._pages.bake(request)
-        if request.is_data_expected() is True:
-            return answer
-
-        content = self._policy.finalize_html(answer.get_content(), self.default())
-        return HTTPDAnswer(answer.get_status(), content, answer.get_mime_type())
+        if request.is_data_expected() is False:
+            answer.set_content(self._policy.finalize_html(answer.get_content(), self.default()))
+        return answer
 
     # -----------------------------------------------------------------------
 

@@ -8,7 +8,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -48,6 +48,14 @@ from whakerpy.httpd.request import RequestPath
 
 
 class TestRequestPath(unittest.TestCase):
+
+    def test_is_page(self):
+        for url, expected in (("/", True), ("/page.html?a=1", True), ("/home.html", True), ("/data.json", True),
+                              ("/folder", False), ("/folder/", False), ("/folder/page.html", False),
+                              ("//page.html", False)):
+            self.assertIs(expected, RequestPath.from_url(url, "home.html").is_page(), url)
+
+    # -----------------------------------------------------------------------
 
     def test_from_url(self):
         for url, path, name in (
@@ -316,6 +324,31 @@ class TestHTTPDRequest(unittest.TestCase):
         headers = RequestHeaders({"Content-Type": "application/json", "Content-Length": "2"})
         with self.assertRaises(RequestBodyError):
             HTTPDRequest("POST", RequestPath("/"), headers, "", BytesIO(b"")).get_events()
+
+    # -----------------------------------------------------------------------
+
+    def test_get_query_string(self):
+        self.assertEqual("a=%20&b=", self.create("POST", dict(), "a=%20&b=").get_query_string())
+
+    # -----------------------------------------------------------------------
+
+    def test_discard_body(self):
+        data = b"a=" + b"1" * 20000
+        for method, length, received in (("POST", 20002, 20002), ("POST", 3, 3), ("POST", 30000, 20002),
+                                         ("GET", 20002, 0)):
+            stream = BytesIO(data)
+            headers = RequestHeaders({"Content-Type": "text/plain", "Content-Length": str(length)})
+            HTTPDRequest(method, RequestPath("/"), headers, "", stream).discard_body()
+            self.assertEqual(received, stream.tell())
+        HTTPDRequest("POST", RequestPath("/"), RequestHeaders({"Content-Length": "3"})).discard_body()
+
+    # -----------------------------------------------------------------------
+
+    def test_discard_body_already_read(self):
+        request = self.create("POST", {"Content-Type": "text/plain"}, "", b"a=1")
+        self.assertEqual({"a": "1"}, request.get_events())
+        request.discard_body()
+        self.assertEqual({"a": "1"}, request.get_events())
 
     # -----------------------------------------------------------------------
 

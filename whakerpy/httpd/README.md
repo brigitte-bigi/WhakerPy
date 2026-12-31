@@ -27,7 +27,8 @@ It implements **transport, routing, and security policies**.
 | Security / routing policies | `HTTPDPolicy`, `BlackListAgent`, `BlackListPath`, `BanList`, `SignedURL` |
 | Static file access control | `FileAccessChecker`, `UnixPermissions` |
 | What a client sends | `HTTPDRequest`, `RequestPath`, `RequestHeaders`, `RequestBody` |
-| What a client receives | `HTTPDAnswer`, `ErrorAnswer`, `FileAnswer`, `PageAnswer`, `HTTPDStatus` |
+| What a client receives | `HTTPDAnswer`, `ErrorAnswer`, `FileAnswer`, `PageAnswer`, `HeadAnswer`, `HTTPDStatus` |
+| Choice of the answer | `HTTPDResponder` |
 | Dynamic pages of an application | `PageSet` |
 | File of the disk | `StaticFile` |
 
@@ -48,7 +49,8 @@ They delegate **once** to the policy.
 
 ### 3. Identical behavior in local HTTPD and WSGI
 
-The same policy object is used by:
+`HTTPDResponder` chooses the answer to a request, and it asks the policy. It is
+the parent class of:
 
 - `HTTPDHandler` (local server)
 - `WSGIApplication` (uWSGI / production)
@@ -56,6 +58,7 @@ The same policy object is used by:
 This guarantees:
 
 - same access rules
+- same answers: status, headers and content
 - same error responses
 - same security semantics
 
@@ -86,6 +89,32 @@ It **does not**:
 - know blacklist or signed URL details
 
 
+### HTTPDResponder
+
+Role:
+
+- choose the answer to a request, whatever the server
+
+The answer is the first one of this list, for a `GET`, a `HEAD` and a `POST`:
+
+1. the refusal of the request by the policy
+2. the refusal of the requested file by the policy, even if this file does not
+   exist
+3. the static file, if it exists
+4. the dynamic page
+5. an error page, if there is neither such a file nor such a page
+
+A dynamic page is in the root of the web site: `/index.html` is the page
+`"index.html"`, but `/folder/index.html` is not, and it is answered with a 404.
+
+A static file can be kept in the caches. A dynamic page is never kept, unless
+its answer has its own `CacheControl`, and neither is the error page of a
+missing one.
+
+A server inherits from this class, and it overrides what depends on it: the
+root of the web site, its policy and its pages.
+
+
 ### HTTPDHandler
 
 Role:
@@ -94,13 +123,17 @@ Role:
 - normalize paths and queries
 - delegate decisions to the server policy
 
-Flow (GET / POST):
+Flow (GET / HEAD / POST):
 
 1. extract the query string, then normalize the path
-2. delegate the request to the server policy (`policy_check`)
-3. for a GET, serve a static file when it exists, else bake the dynamic page;
-   a POST always bakes the dynamic page
-4. send the response
+2. get the answer chosen by `HTTPDResponder`, its parent class: the policy
+   (`policy_check`, `policy_check_file`) and the pages (`page_bakery`) are the
+   ones of the server
+3. send the response
+
+The static files are searched in the root of the web site, which is the
+`default_path` key of `BaseHTTPDServer.configure()`, or the current folder
+without this key.
 
 A `GET` carries its data in the query string exactly the way a `POST`
 carries it in its body: both are parsed into the same `events` dictionary
@@ -125,7 +158,7 @@ them into its page has to escape it with `html.escape()`: see "Escaping the
 values" in the README of the `htmlmaker` package.
 
 A `HEAD` is answered with the status and the headers of a `GET` of the same
-path, without the content.
+path, and with the length of the content, but without the content.
 
 No security logic exists here.
 
@@ -168,7 +201,8 @@ file, the one that calls its constructor.
 
 Responsibilities:
 
-- accept or reject a request
+- accept or reject a request: `check()` and `check_file()` return the answer to
+  what is refused, which is an `HTTPDAnswer`, or `None` if it is accepted
 - generate standard rejection responses
 - post-process outgoing HTML (`finalize_html`): a protected link is signed as
   the browser reads it, whether its `&` is written `&` or `&amp;`, and a link
@@ -322,7 +356,9 @@ A path of a URL is not a path of a file: the first one is a `RequestPath`, and
 the second one is a `StaticFile`.
 
 The body is read when the events are requested, and only once: a request which
-is refused by the policy is never read. A body that can't be read raises a
+is refused by the policy is never read. The local server receives a body which
+was not read, without keeping it, before it sends the answer: the client could
+lose this answer otherwise. A body that can't be read raises a
 `RequestBodyError`, and it is answered with a 400 page.
 
 If a form has several files, only the first one is given in the event
@@ -341,13 +377,16 @@ Role:
 | `ErrorAnswer` | a status and a message | an error page, whose message is escaped |
 | `FileAnswer` | a `StaticFile` | the file, or an error page if it can't be sent |
 | `PageAnswer` | a page and a request | the HTML page, or its data |
+| `HeadAnswer` | another answer | empty: only the status and the headers are sent |
 
 The data of a page are sent with the type `application/json` if they are a
 dictionary. The format of a string or of bytes is unknown: they are sent with
 the type of the page.
 
-A `CacheControl` tells who can keep an answer: nobody, the browser, a shared
-cache like Varnish, or all of them.
+A `CacheControl` is the right to keep an answer. Nobody has it when the object
+is created: `allow_browser()` gives it to the browser, and `allow_shared()` to a
+shared cache like Varnish. Both can be given a duration, in seconds. It is
+required to give the right to a shared cache only: `allow_shared(3600)`.
 
 A `StaticFile` knows its type, its size, its permissions and its content, and
 nothing about HTTP. A file of 100 MiB or more is never read at once: its
@@ -399,7 +438,9 @@ HTTP request
 ↓
 HTTPDHandler / WSGIApplication
 ↓
-HTTPDPolicy.check(path, query, headers, client_address)
+HTTPDResponder
+↓
+HTTPDPolicy.check(path, query, headers, client_address), then HTTPDPolicy.check_file(filepath)
 ↓
 ├─ rejected → error response (an empty body for a blacklisted or banned request)
 └─ allowed → content resolution

@@ -174,7 +174,7 @@ class TestHTTPDHandler(unittest.TestCase):
     def test_do_get_rejected_by_policy(self):
         class PolicyServer:
             def policy_check(self, path, query_string, headers, client_address):
-                return False, b"blocked", HTTPDStatus(418), "text/html"
+                return HTTPDAnswer(418, b"blocked", "text/html")
 
         handler = make_handler(PolicyServer(), "GET", "/admin.html")
         handler.do_GET()
@@ -187,7 +187,7 @@ class TestHTTPDHandler(unittest.TestCase):
     def test_do_get_allowed_by_policy(self):
         class PolicyServer(FakeBakeryServer):
             def policy_check(self, path, query_string, headers, client_address):
-                return True, None, None, None
+                return None
 
         server = PolicyServer()
         handler = make_handler(server, "GET", "/somepage.html")
@@ -237,7 +237,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
             def policy_check(self, path, query_string, headers, client_address, method="GET"):
                 self.method = method
-                return True, None, None, None
+                return None
 
         server = PolicyServer()
         handler = make_handler(server, "POST", "/form.html")
@@ -252,7 +252,7 @@ class TestHTTPDHandler(unittest.TestCase):
     def test_do_post_rejected_by_policy(self):
         class PolicyServer:
             def policy_check(self, path, query_string, headers, client_address, method):
-                return False, b"blocked", HTTPDStatus(418), "text/html"
+                return HTTPDAnswer(418, b"blocked", "text/html")
 
         handler = make_handler(PolicyServer(), "POST", "/admin.html")
         handler.do_POST()
@@ -443,7 +443,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
             def policy_check_file(self, filepath):
                 self.checked = filepath
-                return True, None, None, None
+                return None
 
         server = PolicyServer()
         handler = make_handler(server, "GET", "/tests/httpd/test_hhandler.py")
@@ -456,7 +456,7 @@ class TestHTTPDHandler(unittest.TestCase):
     def test_do_get_static_file_refused_by_policy(self):
         class PolicyServer:
             def policy_check_file(self, filepath):
-                return False, b"", HTTPDStatus(403), None
+                return HTTPDAnswer(403, b"", None)
 
         handler = make_handler(PolicyServer(), "GET", "/tests/httpd/test_hhandler.py")
         handler.do_GET()
@@ -481,7 +481,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
             def policy_check(self, path, query_string, headers, client_address, method):
                 self.query_string = query_string
-                return True, None, None, None
+                return None
 
         server = PolicyServer()
         handler = make_handler(server, "POST", "/form.html?ts=1&sig=abc")
@@ -520,7 +520,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
             def policy_check(self, path, query_string, headers, client_address):
                 self.policy_headers = headers
-                return True, None, None, None
+                return None
 
             def page_bakery(self, request):
                 self.bakery_headers = request.get_headers().get_all()
@@ -554,7 +554,7 @@ class TestHTTPDHandler(unittest.TestCase):
     def test_do_get_rejected_by_policy_has_the_mime_type_of_the_policy(self):
         class PolicyServer:
             def policy_check(self, path, query_string, headers, client_address):
-                return False, b"blocked", HTTPDStatus(418), "text/plain"
+                return HTTPDAnswer(418, b"blocked", "text/plain")
 
         handler = make_handler(PolicyServer(), "GET", "/admin.html")
         handler.do_GET()
@@ -570,7 +570,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
             def policy_check(self, path, query_string, headers, client_address, method):
                 self.query_string = query_string
-                return True, None, None, None
+                return None
 
         server = PolicyServer()
         handler = make_handler(server, "POST", "/form.html?next=/a?b")
@@ -599,7 +599,7 @@ class TestHTTPDHandler(unittest.TestCase):
 
             def policy_check(self, path, query_string, headers, client_address, method):
                 self.policy_headers = headers
-                return True, None, None, None
+                return None
 
         server = PolicyServer()
         handler = make_handler(server, "POST", "/form.html", headers={"Accept": "text/html"})
@@ -611,7 +611,7 @@ class TestHTTPDHandler(unittest.TestCase):
     def test_do_post_rejected_by_policy_has_the_mime_type_of_the_policy(self):
         class PolicyServer:
             def policy_check(self, path, query_string, headers, client_address, method):
-                return False, b"blocked", HTTPDStatus(418), "text/plain"
+                return HTTPDAnswer(418, b"blocked", "text/plain")
 
         handler = make_handler(PolicyServer(), "POST", "/admin.html")
         handler.do_POST()
@@ -786,6 +786,11 @@ class TestHTTPDHandlerAnswers(unittest.TestCase):
     """The whole answer of each request: its status, its headers and its content."""
 
     FORM = "application/x-www-form-urlencoded"
+    # The headers of an answer which is never kept in a cache.
+    NEVER_KEPT = {"Cache-Control": "no-cache,no-store,must-revalidate,max-age=0", "Pragma": "no-cache", "Expires": "0"}
+    HTML = {"Content-Type": "text/html"}
+    PAGE = dict(HTML, **NEVER_KEPT)
+    JSON = dict({"Content-Type": "application/json"}, **NEVER_KEPT)
 
     def setUp(self):
         self.server = AnswerServer(("localhost", 0), HTTPDHandler)
@@ -797,7 +802,7 @@ class TestHTTPDHandlerAnswers(unittest.TestCase):
     # -----------------------------------------------------------------------
 
     def answer(self, method: str, path: str, content_type: str = None, body: bytes = b"", accept: str = None) -> tuple:
-        """Return the status, the Content-Type and the content of the answer of a request."""
+        """Return the status, the headers and the content of the answer of a request."""
         headers = {"Content-Length": str(len(body))}
         if content_type is not None:
             headers["Content-Type"] = content_type
@@ -809,15 +814,16 @@ class TestHTTPDHandlerAnswers(unittest.TestCase):
         head, _, content = handler.wfile.getvalue().partition(b"\r\n\r\n")
         lines = head.decode("latin-1").split("\r\n")
         sent = dict(line.split(": ", 1) for line in lines[1:])
-        self.assertEqual(set(), set(sent.keys()) - {"Server", "Date", "Content-Type"})
-        return int(lines[0].split(" ")[1]), sent.get("Content-Type", None), content
+        del sent["Server"]
+        del sent["Date"]
+        return int(lines[0].split(" ")[1]), sent, content
 
     # -----------------------------------------------------------------------
 
     @staticmethod
-    def error(status: int, message: str) -> tuple:
+    def error(status: int, message: str, headers: dict) -> tuple:
         """Return the expected answer of an error page."""
-        return status, "text/html", HTTPDStatus(status).to_html(encode=True, msg_error=message)
+        return status, headers, HTTPDStatus(status).to_html(encode=True, msg_error=message)
 
     # -----------------------------------------------------------------------
 
@@ -826,45 +832,67 @@ class TestHTTPDHandlerAnswers(unittest.TestCase):
         with open(os.path.join("tests", "httpd", "test_hhandler.py"), "rb") as fp:
             source = fp.read()
         for path, expected in (
-                ("/index.html", (200, "text/html", page)),
-                ("/", (200, "text/html", page)),
-                ("/tests/httpd/", (200, "text/html", page)),
-                ("/index.html?a=1&status=201", (201, "text/html", page)),
-                ("/index.html?status=205", (200, "text/html", page)),
-                ("/tests/httpd/test_hhandler.py?a=1", (200, "text/x-python", source)),
-                ("/whakerpy/httpd/handler.py", (403, None, b"")),
-                ("/tests/httpd", self.error(403, "Folder access is not granted: httpd")),
-                ("/data.json", self.error(404, "File not found: data.json")),
-                ("/tests/it's.txt", self.error(404, "File not found: it&#x27;s.txt")),
-                ("/it's.html", self.error(404, "Page not found: it&#x27;s.html")),
-                ("/%3Cb%3E.html", self.error(404, "Page not found: &lt;b&gt;.html")),
-                ("/a%00.html", self.error(400, "The path of the request contains a null character."))):
+                ("/index.html", (200, self.PAGE, page)),
+                ("/", (200, self.PAGE, page)),
+                ("/index.html?a=1&status=201", (201, self.PAGE, page)),
+                ("/index.html?status=205", (200, self.PAGE, page)),
+                # The type of a page is the one of its name.
+                ("/data.json", (200, self.JSON, page)),
+                ("/tests/httpd/test_hhandler.py?a=1", (200, {"Content-Type": "text/x-python"}, source)),
+                ("/whakerpy/httpd/handler.py", (403, dict(), b"")),
+                ("/tests/httpd", self.error(403, "Folder access is not granted: httpd", self.HTML)),
+                # A page is in the root of the web site, never in one of its folders.
+                ("/tests/httpd/", self.error(404, "Page not found: index.html", self.PAGE)),
+                ("/tests/httpd/index.html", self.error(404, "Page not found: index.html", self.PAGE)),
+                ("/tests/it's.txt", self.error(404, "Page not found: it&#x27;s.txt", self.PAGE)),
+                ("/it's.html", self.error(404, "Page not found: it&#x27;s.html", self.PAGE)),
+                ("/%3Cb%3E.html", self.error(404, "Page not found: &lt;b&gt;.html", self.PAGE)),
+                ("/a%00.html", self.error(400, "The path of the request contains a null character.", self.HTML))):
             with self.subTest(path=path):
                 self.assertEqual(expected, self.answer("GET", path))
-                self.assertEqual(expected[:2] + (b"",), self.answer("HEAD", path))
+                # A HEAD has the headers of the GET, and the length of its content.
+                headers = dict(expected[1], **{"Content-Length": str(len(expected[2]))})
+                self.assertEqual((expected[0], headers, b""), self.answer("HEAD", path))
 
     # -----------------------------------------------------------------------
 
     def test_answers_of_a_post(self):
         page = BaseResponseRecipe(name="index.html").bake({}).encode("utf-8")
-        unreadable = self.error(400, "The body of the POST request can't be read.")
+        with open(os.path.join("tests", "httpd", "test_hhandler.py"), "rb") as fp:
+            source = fp.read()
+        unreadable = self.error(400, "The body of the POST request can't be read.", self.PAGE)
+        missing = self.error(404, "Page not found: missing.html", self.PAGE)
         for path, args, expected in (
-                ("/index.html", (self.FORM, b"a=1"), (200, "text/html", page)),
-                ("/", (None, b""), (200, "text/html", page)),
-                ("/data.json", (self.FORM, b"a=1"), (200, "text/html", page)),
-                ("/index.html", (self.FORM, b"status=205"), (205, "text/html", page)),
-                ("/index.html?b=2", (self.FORM, b"a=1", "application/json"), (200, "application/json", b'{"a": "1"}')),
-                ("/index.html", (self.FORM, b"a=1", "image/png"), (200, "application/json", b'{"a": "1"}')),
-                ("/index.html", (self.FORM, b"a=1", "application/json,text/html"), (200, "text/html", page)),
+                ("/index.html", (self.FORM, b"a=1"), (200, self.PAGE, page)),
+                ("/", (None, b""), (200, self.PAGE, page)),
+                ("/data.json", (self.FORM, b"a=1"), (200, self.JSON, page)),
+                ("/index.html", (self.FORM, b"status=205"), (205, self.PAGE, page)),
+                ("/index.html?b=2", (self.FORM, b"a=1", "application/json"), (200, self.JSON, b'{"a": "1"}')),
+                ("/index.html", (self.FORM, b"a=1", "image/png"), (200, self.JSON, b'{"a": "1"}')),
+                ("/index.html", (self.FORM, b"a=1", "application/json,text/html"), (200, self.PAGE, page)),
                 ("/index.html", ("application/json", b"{"), unreadable),
-                # The body is read before the page is searched.
-                ("/missing.html", ("application/json", b"{"), unreadable),
-                ("/missing.html", ("application/json", b"{}"), self.error(404, "Page not found: missing.html")),
-                ("/missing.html", (None, b"", "application/json"), self.error(404, "Page not found: missing.html")),
-                ("/tests/httpd/test_hhandler.py", (None, b""), self.error(404, "Page not found: test_hhandler.py")),
-                ("/a%00.html", (None, b""), self.error(400, "The path of the request contains a null character."))):
+                # The page is searched before the body is read.
+                ("/missing.html", ("application/json", b"{"), missing),
+                ("/missing.html", ("application/json", b"{}"), missing),
+                ("/missing.html", (None, b"", "application/json"), missing),
+                ("/tests/httpd/index.html", (self.FORM, b"a=1"),
+                 self.error(404, "Page not found: index.html", self.PAGE)),
+                # A static file is served, whatever the method.
+                ("/tests/httpd/test_hhandler.py", (None, b""), (200, {"Content-Type": "text/x-python"}, source)),
+                ("/a%00.html", (None, b""),
+                 self.error(400, "The path of the request contains a null character.", self.HTML))):
             with self.subTest(path=path, args=args):
                 self.assertEqual(expected, self.answer("POST", path, *args))
+
+    # -----------------------------------------------------------------------
+
+    def test_body_is_always_received(self):
+        headers = {"Content-Type": self.FORM, "Content-Length": "3"}
+        for path in ("/index.html", "/missing.html", "/tests/httpd/test_hhandler.py", "/whakerpy/httpd/handler.py"):
+            with self.subTest(path=path):
+                handler = make_handler(self.server, "POST", path, headers=headers, body=b"a=1")
+                handler.do_POST()
+                self.assertEqual(3, handler.rfile.tell())
 
     # -----------------------------------------------------------------------
 
@@ -886,6 +914,14 @@ class TestHTTPDHandlerWithDefaultPath(unittest.TestCase):
         handler = make_handler(self.server, "GET", "/tests/httpd/test_hhandler.py")
         handler.do_GET()
         self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 403 Forbidden"))
+
+    # -----------------------------------------------------------------------
+
+    def test_do_get_static_file_of_the_root(self):
+        self.server.configure(default_path="tests", staticspath=["httpd"])
+        handler = make_handler(self.server, "GET", "/httpd/test_hhandler.py")
+        handler.do_GET()
+        self.assertTrue(handler.wfile.getvalue().startswith(b"HTTP/1.0 200 OK"))
 
     # -----------------------------------------------------------------------
 

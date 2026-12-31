@@ -8,7 +8,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -36,6 +36,7 @@ from .httpd_answer import HTTPDAnswer
 from .error_answer import ErrorAnswer
 from .file_answer import FileAnswer
 from .page_answer import PageAnswer
+from .head_answer import HeadAnswer
 
 __all__ = (
     "StaticFile",
@@ -43,5 +44,6 @@ __all__ = (
     "HTTPDAnswer",
     "ErrorAnswer",
     "FileAnswer",
-    "PageAnswer"
+    "PageAnswer",
+    "HeadAnswer"
 )

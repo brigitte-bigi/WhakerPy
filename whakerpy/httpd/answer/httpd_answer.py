@@ -8,7 +8,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -63,13 +63,8 @@ class HTTPDAnswer:
         :raises: HTTPDValueError: The status is unknown
 
         """
-        if isinstance(status, int) is True:
-            status = HTTPDStatus(status)
-        if hasattr(status, "code") is False:
-            raise TypeError("The status has to be an instance of HTTPDStatus or int. "
-                            "Got {!r} instead.".format(status))
-
-        self.__status = status
+        self.__status = None
+        self.set_status(status)
         self.__content = content
         self.__mime_type = mime_type
         self.__cache = cache
@@ -83,9 +78,52 @@ class HTTPDAnswer:
 
     # -----------------------------------------------------------------------
 
+    def set_status(self, status: HTTPDStatus | int) -> None:
+        """Change the status of the answer.
+
+        :param status: (HTTPDStatus|int) The new status
+        :raises: TypeError: The status is neither an HTTPDStatus nor an int
+        :raises: HTTPDValueError: The status is unknown
+
+        """
+        if isinstance(status, int) is True:
+            status = HTTPDStatus(status)
+        if hasattr(status, "code") is False:
+            raise TypeError("The status has to be an instance of HTTPDStatus or int. "
+                            "Got {!r} instead.".format(status))
+        self.__status = status
+
+    # -----------------------------------------------------------------------
+
     def get_content(self):
         """Return the content: bytes, or an iterator on chunks of bytes."""
         return self.__content
+
+    # -----------------------------------------------------------------------
+
+    def set_content(self, content: bytes) -> None:
+        """Change the content of the answer. Its type is not changed.
+
+        :param content: (bytes) The new content
+
+        """
+        self.__content = content
+
+    # -----------------------------------------------------------------------
+
+    def get_cache(self) -> CacheControl | None:
+        """Return who can keep the answer, or None if it is not said to the client."""
+        return self.__cache
+
+    # -----------------------------------------------------------------------
+
+    def set_cache(self, cache: CacheControl) -> None:
+        """Change the right to keep the answer.
+
+        :param cache: (CacheControl) Who can keep the answer
+
+        """
+        self.__cache = cache
 
     # -----------------------------------------------------------------------
 

@@ -168,7 +168,8 @@ Responsibilities:
 Guarantees:
 
 - identical behavior local / production
-- no duplicated logic
+- no duplicated logic: the answer is chosen by `HTTPDResponder`, the parent
+  class of `WSGIApplication` and of the local `HTTPDHandler`
 - a `GET` request carries its parameters the same way a `POST` does, and an
   unhandled `GET` event (status `205`) still serves the page with a `200`,
   exactly like the local `HTTPDHandler`

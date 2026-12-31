@@ -8,7 +8,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -118,6 +118,19 @@ class RequestPath:
         if len(os.path.splitext(name)[1]) == 0:
             return self.__default_page
         return name
+
+    # -----------------------------------------------------------------------
+
+    def is_page(self) -> bool:
+        """Return True if the path can be the one of a dynamic page.
+
+        A page is in the root of the web site, never in one of its folders:
+        "/index.html" can be a page, but "/folder/index.html" can't.
+
+        :return: (bool)
+
+        """
+        return self.get_path() == "/" + self.get_page_name()
 
     # -----------------------------------------------------------------------
 

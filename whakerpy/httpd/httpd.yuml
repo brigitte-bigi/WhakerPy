@@ -4,7 +4,7 @@
 // summary:  UML class diagram for HTTPD package.
 //
 // This file is part of WhakerPy: https://whakerpy.sf.net
-//     Copyright (C) 2011-2026 Brigitte Bigi, CNRS
+//     Copyright (C) 2023-2026 Brigitte Bigi, CNRS
 //     Laboratoire Parole et Langage, Aix-en-Provence, France
 //     Use of this software is governed by the GNU Affero Public License, version 3.
 //
@@ -23,7 +23,7 @@
 [HTTPDValueError]
 
 // The threading HTTP server: holds the pages and the security policy.
-[BaseHTTPDServer|#pages:PageSet;#default:str;#policy:HTTPDPolicy|configure();policy_check();default();page_bakery()]
+[BaseHTTPDServer|#pages:PageSet;#default:str;#default_path:str;#policy:HTTPDPolicy|configure();policy_check();policy_check_file();default();get_default_path();page_bakery()]
 
 // Base class to bake an HTML response page.
 // Intent to be used as base class for any html page.
@@ -32,9 +32,12 @@
 // The request handler: turns a GET/POST/HEAD request into a response.
 [HTTPDHandler|get_default_page();do_HEAD();do_GET();do_POST();log_request()]
 
+// Choose the answer to a request, whatever the server.
+[HTTPDResponder|#get_answer();#get_root();#check_request();#check_file();#bakery()]
+
 // A request, whatever the server which received it.
-[HTTPDRequest|get_method();get_path();get_headers();get_events();is_data_expected()]
-[RequestPath|from_url();get_path();get_page_name();get_canonical()]
+[HTTPDRequest|get_method();get_path();get_query_string();get_headers();discard_body();get_events();is_data_expected()]
+[RequestPath|from_url();get_path();get_page_name();is_page();get_canonical()]
 [RequestHeaders|get_all();get_value();get_content_type();get_content_length();get_accept();get_token()]
 [RequestBody|get_events()]
 [JsonBody]
@@ -44,11 +47,12 @@
 [RequestBodyError]
 
 // An answer, whatever the server which sends it.
-[HTTPDAnswer|get_status();get_content();get_mime_type();get_length();get_headers()]
+[HTTPDAnswer|get_status();set_status();get_content();set_content();get_cache();set_cache();get_mime_type();get_length();get_headers()]
 [ErrorAnswer]
 [FileAnswer]
 [PageAnswer]
-[CacheControl|get_headers()]
+[HeadAnswer]
+[CacheControl|allow_browser();allow_shared();get_headers()]
 
 // A file of the disk, and the dynamic pages of an application.
 [StaticFile|get_path();exists();is_folder();is_readable();get_mime_type();get_size();get_content()]
@@ -83,6 +87,13 @@
 [HTTPDHandler]->[HTTPDRequest]
 [HTTPDHandler]->[HTTPDAnswer]
 
+[HTTPDResponder]^[HTTPDHandler]
+[HTTPDResponder]->[HTTPDRequest]
+[HTTPDResponder]->[HTTPDAnswer]
+[HTTPDResponder]->[ErrorAnswer]
+[HTTPDResponder]->[FileAnswer]
+[HTTPDResponder]->[HeadAnswer]
+
 [HTTPDRequest]-1>[RequestPath]
 [HTTPDRequest]-1>[RequestHeaders]
 [HTTPDRequest]->[RequestBody]
@@ -96,11 +107,14 @@
 [HTTPDAnswer]^[ErrorAnswer]
 [HTTPDAnswer]^[FileAnswer]
 [HTTPDAnswer]^[PageAnswer]
+[HTTPDAnswer]^[HeadAnswer]
 [HTTPDAnswer]-1>[HTTPDStatus]
 [HTTPDAnswer]-0..1>[CacheControl]
 [FileAnswer]->[StaticFile]
 [PageAnswer]->[BaseResponseRecipe]
 [PageAnswer]->[HTTPDRequest]
+[PageAnswer]->[StaticFile]
+[HeadAnswer]-1>[HTTPDAnswer]
 
 [PageSet]-*>[BaseResponseRecipe]
 [PageSet]->[PageAnswer]
@@ -116,9 +130,12 @@
 [HTTPDPolicy]-1>[BlackListPath]
 [HTTPDPolicy]-1>[BanList]
 [HTTPDPolicy]-1>[SignedURL]
+[HTTPDPolicy]->[HTTPDAnswer]
+[HTTPDPolicy]->[ErrorAnswer]
 
 [HTTPDStatus]->[HTTPDValueError]
 
+[HTTPDResponder]^[WSGIApplication {bg:purple}]
 [WSGIApplication {bg:purple}]-1>[PageSet]
 [WSGIApplication {bg:purple}]->[HTTPDRequest]
 [WSGIApplication {bg:purple}]->[HTTPDAnswer]

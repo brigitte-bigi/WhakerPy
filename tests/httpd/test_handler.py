@@ -97,16 +97,16 @@ class TestHTTPDHandler(unittest.TestCase):
                           "signedurl": {"secret": "a-secret", "ttl": 60,
                                         "protect": [{"prefix": "/protected", "suffix": ".html"}],
                                         "querykeys": {"ts": "ts", "sig": "sig"}}})
-        allowed, content, status, mime_type = policy.check(path, "", {"User-Agent": user_agent}, "")
-        return content, status
+        refusal = policy.check(path, "", {"User-Agent": user_agent}, "")
+        return refusal.get_content(), refusal.get_status()
 
     # ---------------------------------------------------------------------------
 
     @staticmethod
-    def file_headers(filename: str, keeper: str = CacheControl.NONE) -> list:
+    def file_headers(filename: str, cache: CacheControl) -> list:
         """Return the headers of the answer of a file."""
         mime_type = StaticFile(filename).get_mime_type()
-        return HTTPDAnswer(200, b"", mime_type, CacheControl(keeper)).get_headers()
+        return HTTPDAnswer(200, b"", mime_type, cache).get_headers()
 
     # ---------------------------------------------------------------------------
 
@@ -326,7 +326,7 @@ class TestHTTPDHandler(unittest.TestCase):
     # ---------------------------------------------------------------------------
 
     def test_build_default_headers_no_cache(self):
-        headers = dict(self.file_headers("style.css"))
+        headers = dict(self.file_headers("style.css", CacheControl()))
         self.assertEqual(headers["Content-Type"], "text/css")
         self.assertEqual(headers["Cache-Control"], "no-cache,no-store,must-revalidate,max-age=0")
         self.assertEqual(headers["Pragma"], "no-cache")
@@ -335,7 +335,10 @@ class TestHTTPDHandler(unittest.TestCase):
     # ---------------------------------------------------------------------------
 
     def test_build_default_headers_browser_cache(self):
-        headers = dict(self.file_headers("style.css", CacheControl.ALL))
+        cache = CacheControl()
+        cache.allow_browser()
+        cache.allow_shared()
+        headers = dict(self.file_headers("style.css", cache))
         self.assertEqual(headers["Content-Type"], "text/css")
         self.assertNotIn("Cache-Control", headers)
 
@@ -358,7 +361,7 @@ class TestHTTPDHandler(unittest.TestCase):
     # ---------------------------------------------------------------------------
 
     def test_build_default_headers_without_mime_type(self):
-        headers = dict(self.file_headers("absent.txt"))
+        headers = dict(self.file_headers("absent.txt", CacheControl()))
         self.assertEqual(headers["Content-Type"], "text/plain")
 
     # ---------------------------------------------------------------------------
@@ -1142,7 +1145,9 @@ class TestHTTPDHandler(unittest.TestCase):
     # ---------------------------------------------------------------------------
 
     def test_build_default_headers_browser_cache_without_varnish(self):
-        headers = self.file_headers("style.css", CacheControl.BROWSER)
+        cache = CacheControl()
+        cache.allow_browser()
+        headers = self.file_headers("style.css", cache)
         self.assertEqual(headers, [("Content-Type", "text/css"), ("Cache-Control", "private")])
 
     # ---------------------------------------------------------------------------

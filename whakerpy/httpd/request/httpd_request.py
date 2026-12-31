@@ -8,7 +8,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -51,6 +51,8 @@ class HTTPDRequest:
 
     # The beginning of the types to be answered with data instead of HTML.
     __DATA_TYPES = ("application/json", "image/", "video/", "audio/", "application/ogg")
+    # The number of bytes received at once when the body is not kept.
+    __CHUNK_SIZE = 8192
 
     def __init__(self, method: str, path: RequestPath, headers: RequestHeaders, query_string: str = "", body=None):
         """Create a request.
@@ -93,9 +95,35 @@ class HTTPDRequest:
 
     # -----------------------------------------------------------------------
 
+    def get_query_string(self) -> str:
+        """Return what follows the question mark in the URL, as it was received."""
+        return self.__query_string
+
+    # -----------------------------------------------------------------------
+
     def get_headers(self) -> RequestHeaders:
         """Return the headers of the request."""
         return self.__headers
+
+    # -----------------------------------------------------------------------
+
+    def discard_body(self) -> None:
+        """Receive the body of a POST without keeping it, unless it is already read.
+
+        It is for a request whose answer does not need the events.
+
+        """
+        if self.__method != "POST" or self.__data is not None or self.__stream is None:
+            return
+
+        self.__data = b""
+        remaining = self.__headers.get_content_length()
+        while remaining > 0:
+            chunk = self.__stream.read(min(remaining, HTTPDRequest.__CHUNK_SIZE))
+            if len(chunk) == 0:
+                # The client sent less than the announced length.
+                break
+            remaining -= len(chunk)
 
     # -----------------------------------------------------------------------
 

@@ -10,7 +10,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2023-2024 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -51,6 +51,8 @@ from .answer import HTTPDAnswer
 from .answer import ErrorAnswer
 from .answer import FileAnswer
 from .answer import PageAnswer
+from .answer import HeadAnswer
+from .httpd_responder import HTTPDResponder
 from .handler import HTTPDHandler
 from .hserver import BaseHTTPDServer
 from .hresponse import BaseResponseRecipe
@@ -85,6 +87,8 @@ __all__ = (
     "ErrorAnswer",
     "FileAnswer",
     "PageAnswer",
+    "HeadAnswer",
+    "HTTPDResponder",
     "PageSet",
     "Blacklist",
     "BlackListAgent",

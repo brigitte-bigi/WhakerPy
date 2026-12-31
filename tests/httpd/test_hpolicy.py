@@ -59,22 +59,19 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_configure_empty_disables_all(self):
         self.policy.configure({})
-        allowed, content, status, mime_type = self.policy.check("/anything", "", {}, "")
-        self.assertTrue(allowed)
-        self.assertIsNone(content)
-        self.assertIsNone(status)
-        self.assertIsNone(mime_type)
+        refusal = self.policy.check("/anything", "", {}, "")
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
     def test_configure_without_a_key_disables_its_policy(self):
         self.policy.configure({"blacklist": ["EvilBot"], "blacklistpath": ["/wp-login.php"]})
         self.policy.configure({})
-        allowed, content, status, mime_type = self.policy.check(
+        refusal = self.policy.check(
             "/page.html", "", {"User-Agent": "EvilBot"}, "")
-        self.assertTrue(allowed)
-        allowed, content, status, mime_type = self.policy.check("/wp-login.php", "", {}, "")
-        self.assertTrue(allowed)
+        self.assertIsNone(refusal)
+        refusal = self.policy.check("/wp-login.php", "", {}, "")
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
@@ -88,9 +85,9 @@ class TestHTTPDPolicy(unittest.TestCase):
             self.policy.check("/wp-login.php", "", {}, "192.0.2.4")
 
             self.policy.configure({"blacklistpath": ["/wp-login.php"]})
-            allowed, content, status, mime_type = self.policy.check(
+            refusal = self.policy.check(
                 "/index.html", "", {}, "192.0.2.4")
-            self.assertTrue(allowed)
+            self.assertIsNone(refusal)
         finally:
             os.remove(filename)
 
@@ -107,20 +104,20 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_check_blacklisted_path(self):
         self.policy.configure({"blacklistpath": ["/admin"]})
-        allowed, content, status, mime_type = self.policy.check("/admin/panel", "", {}, "")
-        self.assertFalse(allowed)
-        self.assertEqual(status.code, 403)
-        self.assertIsNone(mime_type)
-        self.assertEqual(content, b"")
+        refusal = self.policy.check("/admin/panel", "", {}, "")
+        self.assertIsNotNone(refusal)
+        self.assertEqual(refusal.get_status().code, 403)
+        self.assertIsNone(refusal.get_mime_type())
+        self.assertEqual(refusal.get_content(), b"")
 
     # -----------------------------------------------------------------------
 
     def test_check_blacklisted_user_agent(self):
         self.policy.configure({"blacklist": ["EvilBot"]})
-        allowed, content, status, mime_type = self.policy.check(
+        refusal = self.policy.check(
             "/page.html", "", {"User-Agent": "Mozilla/5.0 EvilBot/1.0"}, "")
-        self.assertFalse(allowed)
-        self.assertEqual(status.code, 403)
+        self.assertIsNotNone(refusal)
+        self.assertEqual(refusal.get_status().code, 403)
 
     # -----------------------------------------------------------------------
 
@@ -133,34 +130,31 @@ class TestHTTPDPolicy(unittest.TestCase):
                      "/./phpmyadmin/index.html",
                      "wp-admin"]
         for path in spellings:
-            allowed, content, status, mime_type = self.policy.check(path, "", {}, "")
-            self.assertFalse(allowed, path)
-            self.assertEqual(status.code, 403)
+            refusal = self.policy.check(path, "", {}, "")
+            self.assertIsNotNone(refusal, path)
+            self.assertEqual(refusal.get_status().code, 403)
 
     # -----------------------------------------------------------------------
 
     def test_check_not_blacklisted(self):
         self.policy.configure({"blacklistpath": ["/admin"]})
-        allowed, content, status, mime_type = self.policy.check("/index.html", "", {}, "")
-        self.assertTrue(allowed)
-        self.assertIsNone(content)
+        refusal = self.policy.check("/index.html", "", {}, "")
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
     def test_check_agent_key_does_not_reject_a_path(self):
         self.policy.configure({"blacklist": ["/admin"]})
-        allowed, content, status, mime_type = self.policy.check("/admin/panel", "", {}, "")
-        self.assertTrue(allowed)
-        self.assertIsNone(content)
+        refusal = self.policy.check("/admin/panel", "", {}, "")
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
     def test_check_path_key_does_not_reject_an_agent(self):
         self.policy.configure({"blacklistpath": ["EvilBot"]})
-        allowed, content, status, mime_type = self.policy.check(
+        refusal = self.policy.check(
             "/page.html", "", {"User-Agent": "Mozilla/5.0 EvilBot/1.0"}, "")
-        self.assertTrue(allowed)
-        self.assertIsNone(content)
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
@@ -173,20 +167,20 @@ class TestHTTPDPolicy(unittest.TestCase):
                 "banlist": {"file": filename, "duration": 60}})
 
             # A forbidden path records the address of its client.
-            allowed, content, status, mime_type = self.policy.check(
+            refusal = self.policy.check(
                 "/wp-login.php", "", {}, "192.0.2.4")
-            self.assertFalse(allowed)
+            self.assertIsNotNone(refusal)
 
             # Any other request of that address is rejected too.
-            allowed, content, status, mime_type = self.policy.check(
+            refusal = self.policy.check(
                 "/index.html", "", {}, "192.0.2.4")
-            self.assertFalse(allowed)
-            self.assertEqual(status.code, 403)
+            self.assertIsNotNone(refusal)
+            self.assertEqual(refusal.get_status().code, 403)
 
             # The request of another client is not.
-            allowed, content, status, mime_type = self.policy.check(
+            refusal = self.policy.check(
                 "/index.html", "", {}, "192.0.2.5")
-            self.assertTrue(allowed)
+            self.assertIsNone(refusal)
         finally:
             os.remove(filename)
 
@@ -194,13 +188,13 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_check_does_not_ban_without_the_banlist_key(self):
         self.policy.configure({"blacklistpath": ["/wp-login.php"]})
-        allowed, content, status, mime_type = self.policy.check(
+        refusal = self.policy.check(
             "/wp-login.php", "", {}, "192.0.2.4")
-        self.assertFalse(allowed)
+        self.assertIsNotNone(refusal)
 
-        allowed, content, status, mime_type = self.policy.check(
+        refusal = self.policy.check(
             "/index.html", "", {}, "192.0.2.4")
-        self.assertTrue(allowed)
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
@@ -254,10 +248,8 @@ class TestHTTPDPolicy(unittest.TestCase):
 
     def test_check_file_without_a_config_file(self):
         self.policy.configure({})
-        allowed, content, status, mime_type = self.policy.check_file("/any/file.html")
-        self.assertTrue(allowed)
-        self.assertIsNone(content)
-        self.assertIsNone(status)
+        refusal = self.policy.check_file("/any/file.html")
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
@@ -266,11 +258,11 @@ class TestHTTPDPolicy(unittest.TestCase):
         os.close(fd)
         try:
             self.policy.configure({"config_file": filename})
-            allowed, content, status, mime_type = self.policy.check_file(filename)
-            self.assertFalse(allowed)
-            self.assertEqual(status.code, 403)
-            self.assertEqual(content, b"")
-            self.assertIsNone(mime_type)
+            refusal = self.policy.check_file(filename)
+            self.assertIsNotNone(refusal)
+            self.assertEqual(refusal.get_status().code, 403)
+            self.assertEqual(refusal.get_content(), b"")
+            self.assertIsNone(refusal.get_mime_type())
         finally:
             os.remove(filename)
 
@@ -281,10 +273,10 @@ class TestHTTPDPolicy(unittest.TestCase):
         os.close(fd)
         try:
             self.policy.configure({"entry_file": filename})
-            allowed, content, status, mime_type = self.policy.check_file(filename)
-            self.assertFalse(allowed)
-            self.assertEqual(status.code, 403)
-            self.assertEqual(content, b"")
+            refusal = self.policy.check_file(filename)
+            self.assertIsNotNone(refusal)
+            self.assertEqual(refusal.get_status().code, 403)
+            self.assertEqual(refusal.get_content(), b"")
         finally:
             os.remove(filename)
 
@@ -301,9 +293,9 @@ class TestHTTPDPolicy(unittest.TestCase):
                          os.path.join(folder, "sub", "..", name),
                          folder + "//" + name]
             for spelling in spellings:
-                allowed, content, status, mime_type = self.policy.check_file(spelling)
-                self.assertFalse(allowed, spelling)
-                self.assertEqual(status.code, 403)
+                refusal = self.policy.check_file(spelling)
+                self.assertIsNotNone(refusal, spelling)
+                self.assertEqual(refusal.get_status().code, 403)
         finally:
             os.remove(filename)
 
@@ -314,9 +306,8 @@ class TestHTTPDPolicy(unittest.TestCase):
         os.close(fd)
         try:
             self.policy.configure({"config_file": filename})
-            allowed, content, status, mime_type = self.policy.check_file(filename + ".html")
-            self.assertTrue(allowed)
-            self.assertIsNone(content)
+            refusal = self.policy.check_file(filename + ".html")
+            self.assertIsNone(refusal)
         finally:
             os.remove(filename)
 
@@ -326,9 +317,9 @@ class TestHTTPDPolicy(unittest.TestCase):
         folder = tempfile.mkdtemp()
         try:
             self.policy.configure({"static_root": folder})
-            allowed, content, status, mime_type = self.policy.check_file(
+            refusal = self.policy.check_file(
                 os.path.join(folder, "index.html"))
-            self.assertTrue(allowed)
+            self.assertIsNone(refusal)
         finally:
             shutil.rmtree(folder)
 
@@ -338,11 +329,11 @@ class TestHTTPDPolicy(unittest.TestCase):
         folder = tempfile.mkdtemp()
         try:
             self.policy.configure({"static_root": folder})
-            allowed, content, status, mime_type = self.policy.check_file(
+            refusal = self.policy.check_file(
                 os.path.join(folder, "statics", "style.css"))
-            self.assertFalse(allowed)
-            self.assertEqual(status.code, 403)
-            self.assertEqual(content, b"")
+            self.assertIsNotNone(refusal)
+            self.assertEqual(refusal.get_status().code, 403)
+            self.assertEqual(refusal.get_content(), b"")
         finally:
             shutil.rmtree(folder)
 
@@ -353,15 +344,15 @@ class TestHTTPDPolicy(unittest.TestCase):
         try:
             self.policy.configure({"static_root": folder,
                                    "staticspath": ["statics"]})
-            allowed, content, status, mime_type = self.policy.check_file(
+            refusal = self.policy.check_file(
                 os.path.join(folder, "statics", "style.css"))
-            self.assertTrue(allowed)
-            allowed, content, status, mime_type = self.policy.check_file(
+            self.assertIsNone(refusal)
+            refusal = self.policy.check_file(
                 os.path.join(folder, "statics", "css", "deeper.css"))
-            self.assertTrue(allowed)
-            allowed, content, status, mime_type = self.policy.check_file(
+            self.assertIsNone(refusal)
+            refusal = self.policy.check_file(
                 os.path.join(folder, "other", "style.css"))
-            self.assertFalse(allowed)
+            self.assertIsNotNone(refusal)
         finally:
             shutil.rmtree(folder)
 
@@ -372,9 +363,9 @@ class TestHTTPDPolicy(unittest.TestCase):
         try:
             self.policy.configure({"static_root": folder,
                                    "staticspath": [""]})
-            allowed, content, status, mime_type = self.policy.check_file(
+            refusal = self.policy.check_file(
                 os.path.join(folder, "statics", "style.css"))
-            self.assertFalse(allowed)
+            self.assertIsNotNone(refusal)
         finally:
             shutil.rmtree(folder)
 
@@ -385,9 +376,9 @@ class TestHTTPDPolicy(unittest.TestCase):
         try:
             self.policy.configure({"static_root": folder,
                                    "staticspath": ["s"]})
-            allowed, content, status, mime_type = self.policy.check_file(
+            refusal = self.policy.check_file(
                 os.path.join(folder, "s", "style.css"))
-            self.assertTrue(allowed)
+            self.assertIsNone(refusal)
         finally:
             shutil.rmtree(folder)
 
@@ -398,9 +389,9 @@ class TestHTTPDPolicy(unittest.TestCase):
         try:
             self.policy.configure({"static_root": folder,
                                    "staticspath": [5, "statics"]})
-            allowed, content, status, mime_type = self.policy.check_file(
+            refusal = self.policy.check_file(
                 os.path.join(folder, "statics", "style.css"))
-            self.assertTrue(allowed)
+            self.assertIsNone(refusal)
         finally:
             shutil.rmtree(folder)
 
@@ -412,10 +403,10 @@ class TestHTTPDPolicy(unittest.TestCase):
             self.policy.configure({"static_root": folder,
                                    "staticspath": ["statics"]})
             for name in (".env", ".npmrc", ".DS_Store"):
-                allowed, content, status, mime_type = self.policy.check_file(
+                refusal = self.policy.check_file(
                     os.path.join(folder, name))
-                self.assertFalse(allowed, name)
-                self.assertEqual(status.code, 403)
+                self.assertIsNotNone(refusal, name)
+                self.assertEqual(refusal.get_status().code, 403)
         finally:
             shutil.rmtree(folder)
 
@@ -426,9 +417,9 @@ class TestHTTPDPolicy(unittest.TestCase):
         try:
             self.policy.configure({"static_root": folder,
                                    "staticspath": ["statics"]})
-            allowed, content, status, mime_type = self.policy.check_file(
+            refusal = self.policy.check_file(
                 os.path.join(folder, "statics", ".hidden.css"))
-            self.assertTrue(allowed)
+            self.assertIsNone(refusal)
         finally:
             shutil.rmtree(folder)
 
@@ -442,9 +433,9 @@ class TestHTTPDPolicy(unittest.TestCase):
             for filepath in (os.path.join(folder, "..", "..", "etc", "passwd"),
                              "/etc/passwd",
                              os.path.join(folder, "statics", "..", "..", "etc", "passwd")):
-                allowed, content, status, mime_type = self.policy.check_file(filepath)
-                self.assertFalse(allowed, filepath)
-                self.assertEqual(status.code, 403)
+                refusal = self.policy.check_file(filepath)
+                self.assertIsNotNone(refusal, filepath)
+                self.assertEqual(refusal.get_status().code, 403)
         finally:
             shutil.rmtree(folder)
 
@@ -484,10 +475,10 @@ class TestHTTPDPolicy(unittest.TestCase):
                 "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
-        allowed, content, status, mime_type = self.policy.check("/private/doc.html", "", {}, "")
-        self.assertFalse(allowed)
-        self.assertEqual(status.code, 404)
-        self.assertEqual(mime_type, "text/html")
+        refusal = self.policy.check("/private/doc.html", "", {}, "")
+        self.assertIsNotNone(refusal)
+        self.assertEqual(refusal.get_status().code, 404)
+        self.assertEqual(refusal.get_mime_type(), "text/html")
 
     # -----------------------------------------------------------------------
 
@@ -504,9 +495,9 @@ class TestHTTPDPolicy(unittest.TestCase):
                      "/x/../private/doc.html",
                      "//private/doc.html"]
         for path in spellings:
-            allowed, content, status, mime_type = self.policy.check(path, "", {}, "")
-            self.assertFalse(allowed, path)
-            self.assertEqual(status.code, 404)
+            refusal = self.policy.check(path, "", {}, "")
+            self.assertIsNotNone(refusal, path)
+            self.assertEqual(refusal.get_status().code, 404)
 
     # -----------------------------------------------------------------------
 
@@ -524,9 +515,8 @@ class TestHTTPDPolicy(unittest.TestCase):
         signer.configure(cfg)
         signed = signer.sign("/private/doc.html", 60)
         path, query = signed.split("?", 1)
-        allowed, content, status, mime_type = self.policy.check(path, query, {}, "")
-        self.assertTrue(allowed)
-        self.assertIsNone(content)
+        refusal = self.policy.check(path, query, {}, "")
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
@@ -552,22 +542,22 @@ class TestHTTPDPolicy(unittest.TestCase):
 
         # The URL opens the page, and the page sends its requests.
         path, query = self.signed_policy(cfg, 30)
-        self.assertTrue(self.policy.check(path, query, {}, "")[0])
-        self.assertTrue(self.policy.check(path, query, {}, "", "GET")[0])
-        self.assertTrue(self.policy.check(path, query, {}, "", "POST")[0])
+        self.assertIsNone(self.policy.check(path, query, {}, ""))
+        self.assertIsNone(self.policy.check(path, query, {}, "", "GET"))
+        self.assertIsNone(self.policy.check(path, query, {}, "", "POST"))
 
         # The URL does not open the page any more, and the page is still answered.
         path, query = self.signed_policy(cfg, 1800)
-        self.assertFalse(self.policy.check(path, query, {}, "")[0])
-        self.assertFalse(self.policy.check(path, query, {}, "", "GET")[0])
-        self.assertFalse(self.policy.check(path, query, {}, "", "HEAD")[0])
-        self.assertTrue(self.policy.check(path, query, {}, "", "POST")[0])
+        self.assertIsNotNone(self.policy.check(path, query, {}, ""))
+        self.assertIsNotNone(self.policy.check(path, query, {}, "", "GET"))
+        self.assertIsNotNone(self.policy.check(path, query, {}, "", "HEAD"))
+        self.assertIsNone(self.policy.check(path, query, {}, "", "POST"))
 
         # The page is not answered any more.
         path, query = self.signed_policy(cfg, 3700)
-        allowed, content, status, mime_type = self.policy.check(path, query, {}, "", "POST")
-        self.assertFalse(allowed)
-        self.assertEqual(status.code, 404)
+        refusal = self.policy.check(path, query, {}, "", "POST")
+        self.assertIsNotNone(refusal)
+        self.assertEqual(refusal.get_status().code, 404)
 
     # -----------------------------------------------------------------------
 
@@ -576,9 +566,9 @@ class TestHTTPDPolicy(unittest.TestCase):
                "protect": [{"prefix": "/private/", "suffix": ""}],
                "querykeys": {"ts": "ts", "sig": "sig"}}
         path, query = self.signed_policy(cfg, 30)
-        self.assertFalse(self.policy.check(path, "", {}, "", "POST")[0])
-        self.assertFalse(self.policy.check(path, query + "0", {}, "", "POST")[0])
-        self.assertFalse(self.policy.check("/private/other.html", query, {}, "", "POST")[0])
+        self.assertIsNotNone(self.policy.check(path, "", {}, "", "POST"))
+        self.assertIsNotNone(self.policy.check(path, query + "0", {}, "", "POST"))
+        self.assertIsNotNone(self.policy.check("/private/other.html", query, {}, "", "POST"))
 
     # -----------------------------------------------------------------------
 
@@ -587,9 +577,9 @@ class TestHTTPDPolicy(unittest.TestCase):
                "protect": [{"prefix": "/private/", "suffix": ""}],
                "querykeys": {"ts": "ts", "sig": "sig"}}
         path, query = self.signed_policy(cfg, 30)
-        self.assertTrue(self.policy.check(path, query, {}, "", "POST")[0])
+        self.assertIsNone(self.policy.check(path, query, {}, "", "POST"))
         path, query = self.signed_policy(cfg, 90)
-        self.assertFalse(self.policy.check(path, query, {}, "", "POST")[0])
+        self.assertIsNotNone(self.policy.check(path, query, {}, "", "POST"))
 
     # -----------------------------------------------------------------------
 
@@ -608,8 +598,8 @@ class TestHTTPDPolicy(unittest.TestCase):
                 "querykeys": {"ts": "ts", "sig": "sig"}
             }
         })
-        allowed, content, status, mime_type = self.policy.check("/public/doc.html", "", {}, "")
-        self.assertTrue(allowed)
+        refusal = self.policy.check("/public/doc.html", "", {}, "")
+        self.assertIsNone(refusal)
 
     # -----------------------------------------------------------------------
 
@@ -749,7 +739,7 @@ class TestHTTPDPolicy(unittest.TestCase):
         # A signed link is not signed again, and it is accepted.
         self.assertEqual(signed, self.policy.finalize_html(signed))
         query = signed.decode("utf-8").split("?")[1].split('"')[0]
-        self.assertTrue(self.policy.check("/private/doc.html", query, {}, "")[0])
+        self.assertIsNone(self.policy.check("/private/doc.html", query, {}, ""))
         # An old signature is replaced.
         result = self.policy.finalize_html(b'<a href="/private/doc.html?s=old">doc</a>').decode("utf-8")
         self.assertNotIn("s=old", result)
@@ -782,7 +772,7 @@ class TestHTTPDPolicy(unittest.TestCase):
         self.assertTrue(link.endswith("&amp;a=1&amp;b=it%27s#top"), link)
         # The browser decodes the references, and does not send the fragment.
         path, query = html.unescape(link).split("#")[0].split("?")
-        self.assertTrue(self.policy.check(path, query, {}, "")[0])
+        self.assertIsNone(self.policy.check(path, query, {}, ""))
 
     # -----------------------------------------------------------------------
 
@@ -792,7 +782,7 @@ class TestHTTPDPolicy(unittest.TestCase):
         self.assertTrue(link.startswith("/private/caf&#233;&amp;th&#233;.html?ts="), link)
         path, query = html.unescape(link).split("?")
         self.assertEqual("/private/caf\u00e9&th\u00e9.html", path)
-        self.assertTrue(self.policy.check(path, query, {}, "")[0])
+        self.assertIsNone(self.policy.check(path, query, {}, ""))
 
     # -----------------------------------------------------------------------
 
@@ -806,7 +796,7 @@ class TestHTTPDPolicy(unittest.TestCase):
             # The server decodes the path before it checks the signature.
             query = link.split("?")[1]
             requested_path = RequestPath.from_url(link).get_path()
-            self.assertTrue(self.policy.check(requested_path, query, {}, "")[0], path)
+            self.assertIsNone(self.policy.check(requested_path, query, {}, ""), path)
 
     # -----------------------------------------------------------------------
 
@@ -821,7 +811,7 @@ class TestHTTPDPolicy(unittest.TestCase):
                 # The server adds the default page before it checks the signature.
                 path, query = signed_link.split("#")[0].split("?")
                 requested_path = RequestPath.from_url(path, default_page).get_path()
-                self.assertTrue(self.policy.check(requested_path, query, {}, "")[0], signed_link)
+                self.assertIsNone(self.policy.check(requested_path, query, {}, ""), signed_link)
 
     # -----------------------------------------------------------------------
 

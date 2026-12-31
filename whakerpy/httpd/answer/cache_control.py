@@ -8,7 +8,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -36,51 +36,111 @@ from __future__ import annotations
 
 
 class CacheControl:
-    """Who is allowed to keep an answer: the browser, a shared cache, or none.
+    """The right to keep an answer, instead of requesting it again.
 
-    A shared cache is between the server and the browsers, like Varnish.
+    Two programs can keep an answer: the browser, and a shared cache which is
+    between the server and the browsers, like Varnish. None of them has the
+    right to keep it until this right is given, with or without a duration.
 
     :example:
-    >>> CacheControl(CacheControl.BROWSER).get_headers()
+    >>> cache = CacheControl()
+    >>> cache.allow_browser()
+    >>> cache.get_headers()
     [('Cache-Control', 'private')]
+    >>> cache.allow_browser(60)
+    >>> cache.get_headers()
+    [('Cache-Control', 'private,max-age=60')]
 
     """
 
-    # Nobody keeps the answer.
-    NONE = "none"
-    # The browser does not keep the answer, but a shared cache can.
-    SHARED = "shared"
-    # The browser can keep the answer, but a shared cache can't.
-    BROWSER = "browser"
-    # Everybody can keep the answer.
-    ALL = "all"
+    def __init__(self):
+        """Create the control of an answer that nobody has the right to keep."""
+        self.__browser_allowed = False
+        self.__browser_duration = None
+        self.__shared_allowed = False
+        self.__shared_duration = None
 
-    __NOT_KEPT = "no-cache,no-store,must-revalidate"
+    # -----------------------------------------------------------------------
 
-    __HEADERS = {
-        NONE: (("Cache-Control", __NOT_KEPT + ",max-age=0"), ("Pragma", "no-cache"), ("Expires", "0")),
-        SHARED: (("Cache-Control", __NOT_KEPT), ("Pragma", "no-cache"), ("Expires", "0")),
-        BROWSER: (("Cache-Control", "private"),),
-        ALL: ()
-    }
+    def allow_browser(self, duration: int | None = None) -> None:
+        """Give the browser the right to keep the answer.
 
-    def __init__(self, keeper: str):
-        """Create the control of the cache.
-
-        :param keeper: (str) One of NONE, SHARED, BROWSER and ALL
-        :raises: ValueError: The keeper is unknown
+        :param duration: (int|None) Number of seconds, or None if it is not said to the client
+        :raises: TypeError: The duration is not an integer
 
         """
-        if keeper not in CacheControl.__HEADERS:
-            raise ValueError("Unknown keeper of an answer: {!r}".format(keeper))
-        self.__keeper = keeper
+        self.__check_duration(duration)
+        self.__browser_allowed = True
+        self.__browser_duration = duration
+
+    # -----------------------------------------------------------------------
+
+    def allow_shared(self, duration: int | None = None) -> None:
+        """Give a shared cache the right to keep the answer.
+
+        If the browser does not have this right, the duration is required:
+        without it, the headers do not allow the shared cache to keep the
+        answer.
+
+        :param duration: (int|None) Number of seconds, or None if it is not said to the client
+        :raises: TypeError: The duration is not an integer
+
+        """
+        self.__check_duration(duration)
+        self.__shared_allowed = True
+        self.__shared_duration = duration
 
     # -----------------------------------------------------------------------
 
     def get_headers(self) -> list:
-        """Return the HTTP headers.
+        """Return the HTTP headers that tell the given rights.
+
+        There is no header if both the browser and a shared cache have the
+        right to keep the answer, without any duration.
 
         :return: (list) Tuples with the name and the value of each header
 
         """
-        return list(CacheControl.__HEADERS[self.__keeper])
+        durations = self.__get_durations()
+
+        if self.__browser_allowed is True and self.__shared_allowed is True:
+            if len(durations) == 0:
+                return list()
+            return [("Cache-Control", ",".join(["public"] + durations))]
+
+        if self.__browser_allowed is True:
+            return [("Cache-Control", ",".join(["private"] + durations))]
+
+        if len(durations) > 0:
+            return [("Cache-Control", ",".join(["must-revalidate", "max-age=0"] + durations))]
+
+        directives = "no-cache,no-store,must-revalidate"
+        if self.__shared_allowed is False:
+            directives += ",max-age=0"
+        return [("Cache-Control", directives), ("Pragma", "no-cache"), ("Expires", "0")]
+
+    # -----------------------------------------------------------------------
+    # Private
+    # -----------------------------------------------------------------------
+
+    def __get_durations(self) -> list:
+        """Return the directives of the durations which are given."""
+        directives = list()
+        if self.__browser_duration is not None:
+            directives.append("max-age={:d}".format(self.__browser_duration))
+        if self.__shared_duration is not None:
+            directives.append("s-maxage={:d}".format(self.__shared_duration))
+        return directives
+
+    # -----------------------------------------------------------------------
+
+    @staticmethod
+    def __check_duration(duration: int | None) -> None:
+        """Raise an exception if the duration is neither an integer nor None.
+
+        :param duration: (int|None) Number of seconds
+        :raises: TypeError: The duration is not an integer
+
+        """
+        if duration is not None and isinstance(duration, int) is False:
+            raise TypeError("The duration of a cache must be an integer. Got {!r} instead.".format(duration))
