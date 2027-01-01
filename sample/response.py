@@ -10,7 +10,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2027 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -134,6 +134,39 @@ class SampleWebResponse(WebSiteResponse):
         """
         self._htree.set_body_nav(SampleNavNode(self._htree.body_main.identifier))
         self._htree.head.script(src="sample/request.js", script_type="application/javascript")
+
+    # -----------------------------------------------------------------------
+
+    def set_title(self, title: str) -> None:
+        """Set the title of the page. It is written when the page is baked.
+
+        :param title: (str) The title of the page
+
+        """
+        self._title = title
+
+    # -----------------------------------------------------------------------
+
+    def set_description(self, description: str) -> None:
+        """Set the description of the page. It is written when the page is baked.
+
+        :param description: (str) The description of the page, empty if it has none
+
+        """
+        self._description = description
+
+    # -----------------------------------------------------------------------
+
+    def _bake(self) -> None:
+        """Override. Create the dynamic page content in HTML.
+
+        The same tree can be shared by several pages: its title and its
+        description have to be the ones of the page which is baked.
+
+        """
+        super(SampleWebResponse, self)._bake()
+        self._htree.head.title(self._title)
+        self._htree.head.remove_child("description")
         if len(self._description) > 0:
             self._htree.head.description(self._description)
 
@@ -229,7 +262,7 @@ class SampleAppResponse(BaseResponseRecipe):
                 print(f"Mime type of the file : {file_data['mime_type']}")
 
                 # very simple example of saving files
-                path = os.path.join("samples", file_data['filename'])
+                path = os.path.join("sample", file_data['filename'])
 
                 if os.path.exists(path) is False:
                     # check if it's a text file or a binary file

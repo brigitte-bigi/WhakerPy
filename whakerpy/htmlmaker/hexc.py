@@ -9,7 +9,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2027 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -31,8 +31,6 @@
 
 """
 
-from whakerpy.messages import error
-
 # -----------------------------------------------------------------------
 
 
@@ -45,7 +43,8 @@ class NodeTypeError(TypeError):
 
     def __init__(self, rtype):
         self._status = 9110
-        self.parameter = error(self._status).format(rtype)
+        message = ":ERROR {:04d}: {!s:s} is not of the expected type 'HTMLNode'."
+        self.parameter = message.format(self._status, rtype)
 
     def __str__(self):
         return repr(self.parameter)
@@ -67,7 +66,8 @@ class NodeInvalidIdentifierError(ValueError):
 
     def __init__(self, value):
         self._status = 9310
-        self.parameter = error(self._status).format(value)
+        message = ":ERROR {:04d}: Invalid HTML node identifier '{!s:s}'."
+        self.parameter = message.format(self._status, value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -89,7 +89,8 @@ class NodeIdentifierError(KeyError):
 
     def __init__(self, expected, value):
         self._status = 9410
-        self.parameter = error(self._status).format(expected, value)
+        message = ":ERROR {:04d}: Expected HTML node identifier {:s}. Got '{!s:s}' instead."
+        self.parameter = message.format(self._status, expected, value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -111,7 +112,8 @@ class NodeParentIdentifierError(ValueError):
 
     def __init__(self, expected, value):
         self._status = 9312
-        self.parameter = error(self._status).format(expected, value)
+        message = ":ERROR {:04d}: Expected HTML Parent node identifier {:s}. Got '{!s:s}' instead."
+        self.parameter = message.format(self._status, expected, value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -133,7 +135,8 @@ class NodeTagError(ValueError):
 
     def __init__(self, value):
         self._status = 9320
-        self.parameter = error(self._status).format(value)
+        message = ":ERROR {:04d}: Invalid HTML node tag '{!s:s}'."
+        self.parameter = message.format(self._status, value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -155,7 +158,8 @@ class NodeChildTagError(ValueError):
 
     def __init__(self, value):
         self._status = 9325
-        self.parameter = error(self._status).format(value)
+        message = ":ERROR {:04d}: Invalid HTML child node tag '{!s:s}'."
+        self.parameter = message.format(self._status, value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -177,7 +181,8 @@ class NodeAttributeError(ValueError):
 
     def __init__(self, value):
         self._status = 9330
-        self.parameter = error(self._status).format(value)
+        message = ":ERROR {:04d}: Invalid HTML node attribute '{!s:s}'."
+        self.parameter = message.format(self._status, value)
 
     def __str__(self):
         return repr(self.parameter)
@@ -199,7 +204,8 @@ class NodeKeyError(KeyError):
 
     def __init__(self, data_name, value):
         self._status = 9400
-        self.parameter = error(self._status).format(value, data_name)
+        message = ":ERROR {:04d}: Invalid node '{!s:s}' for data '{!s:s}'."
+        self.parameter = message.format(self._status, value, data_name)
 
     def __str__(self):
         return repr(self.parameter)

@@ -8,7 +8,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2027 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -105,16 +105,40 @@ class PageSet(MutableMapping):
     # -----------------------------------------------------------------------
 
     def __getitem__(self, name: str) -> BaseResponseRecipe:
+        """Return the page with the given name.
+
+        :param name: (str) Name of the page
+        :raises: KeyError: There is no page with this name
+        :return: (BaseResponseRecipe) The page
+
+        """
         return self.__pages[name]
 
     def __setitem__(self, name: str, page: BaseResponseRecipe) -> None:
+        """Set the page with the given name.
+
+        The page which already has this name is replaced. Nothing is checked,
+        unlike with add().
+
+        :param name: (str) Name of the page
+        :param page: (BaseResponseRecipe) The page
+
+        """
         self.__pages[name] = page
 
     def __delitem__(self, name: str) -> None:
+        """Remove the page with the given name.
+
+        :param name: (str) Name of the page
+        :raises: KeyError: There is no page with this name
+
+        """
         del self.__pages[name]
 
     def __iter__(self):
+        """Return an iterator over the names of the pages."""
         return iter(self.__pages)
 
     def __len__(self) -> int:
+        """Return the number of pages."""
         return len(self.__pages)

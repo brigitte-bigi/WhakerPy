@@ -3,23 +3,22 @@
 # Allows to create the WhakerPy distribution with:
 # python -m build
 # ---------------------------------------------------------------------------
-# Copyright (C) 2023-2026 Brigitte Bigi, CNRS, Laboratoire Parole et Langage,
+# Copyright (C) 2023-2027 Brigitte Bigi, CNRS, Laboratoire Parole et Langage,
 # Aix-en-Provence, France. Governed by the GNU Affero General Public License,
-# version 3 or later. See the LICENSE file for details.
+# version 3 or later. See the LICENSE.md file for details.
 # ---------------------------------------------------------------------------
 
 [project]
     name = "WhakerPy"
-    version = "4.0"
+    dynamic = ["version"]
     authors = [{ name="Brigitte Bigi", email="contact@sppas.org" }]
     description = "Web HTML maker in Python - a light web application framework"
     readme = "README.md"
     requires-python = ">=3.9"
-    license = {file = "LICENSE"}
+    license = "AGPL-3.0-or-later"
     keywords = ["python", "html", "httpd", "dynamic", "web", "app", "ui"]
     classifiers = [
         "Programming Language :: Python :: 3",
-        "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
         "Operating System :: OS Independent",
         "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
         "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
@@ -42,16 +41,19 @@
         "markdown2",
         "ClammingPy >= 3.3"]
     tests = [
-        "coverage ~=7.3.0",
-        "python-dotenv ~=1.0.0"]
+        "coverage >= 7.3",
+        "selenium"]
 
 [build-system]
-    requires = ["setuptools", "wheel"]
+    requires = ["setuptools >= 77.0.3"]
     build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+    version = {attr = "whakerpy.__version__"}
 
 [tool.setuptools.packages.find]
     where = ["."]
-    exclude = ["tests*", "samples*"]
+    include = ["whakerpy*"]
 
 #[tool.setuptools.packages.find]
 #where = ["."]  # list of folders that contain the packages (["."] by default)
@@ -103,7 +105,7 @@
         "C0114", # (missing-module-docstring)
         "C0115", # (missing-class-docstring)
         "C0116", # (missing-function-docstring)
-        "C0209", #
+        "C0209", # (consider-using-f-string)
         "R0903", # (too-few-public-methods)
         "R0904", # (too-many-public-methods)
         "R0913", # (too-many-arguments)
@@ -131,7 +133,7 @@
 
 [tool.pylint.format]
     # Maximum number of characters on a single line.
-    max-line-length = 120
+    max-line-length = 119
     max-module-lines = 1500
 
 [tool.pylint.main]

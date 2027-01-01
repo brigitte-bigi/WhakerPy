@@ -46,9 +46,11 @@ class SampleServer(BaseHTTPDServer):
         self._default = app_bakery.page()
 
         # Create the dynamic tree for each page described in data
-        self._pages.update(
-            web_site_data.create_pages(web_response=SampleWebResponse, default_path="sample")
-        )
+        pages = web_site_data.create_pages(web_response=SampleWebResponse, default_path="sample")
+        for page_name in pages:
+            pages[page_name].set_title(web_site_data.title(page_name))
+            pages[page_name].set_description(web_site_data.short_description(page_name))
+        self._pages.update(pages)
 
 # ---------------------------------------------------------------------------
 
@@ -91,7 +93,10 @@ else:
                 return SampleAppResponse(description=self.short_description(page_name))
 
             elif page_name in self._pages:
-                return SampleWebResponse(os.path.join(default, self.filename(page_name)))
+                response = SampleWebResponse(os.path.join(default, self.filename(page_name)))
+                response.set_title(self.title(page_name))
+                response.set_description(self.short_description(page_name))
+                return response
 
             else:
                 return None

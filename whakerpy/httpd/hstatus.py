@@ -10,7 +10,7 @@
 ..
     -------------------------------------------------------------------------
 
-    Copyright (C) 2023-2026 Brigitte Bigi, CNRS
+    Copyright (C) 2023-2027 Brigitte Bigi, CNRS
     Laboratoire Parole et Langage, Aix-en-Provence, France
 
     This program is free software: you can redistribute it and/or modify
@@ -33,7 +33,6 @@
 """
 
 from __future__ import annotations
-from whakerpy.messages import error
 
 # -----------------------------------------------------------------------
 
@@ -47,7 +46,8 @@ class HTTPDValueError(ValueError):
 
     def __init__(self, value):
         self._status = 377
-        self.parameter = error(self._status).format(value)
+        message = ":ERROR {:04d}: Invalid HTTPD status code value '{!s:s}'."
+        self.parameter = message.format(self._status, value)
 
     def __str__(self):
         return repr(self.parameter)
